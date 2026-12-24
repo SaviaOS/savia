@@ -7,46 +7,74 @@
 </p>
 
 <p align="center">
-  <strong>Savia 0.1</strong> — distribuição Linux limpa, acolhedora e AI-first construída sobre <strong>Debian 13 (Trixie)</strong>.
+  <strong>Savia</strong> — distribuição Linux limpa, acolhedora e AI-first construída sobre <strong>Debian 13 (Trixie)</strong>.
+</p>
+
+<p align="center">
+  <a href="https://github.com/SaviaOS/savia/releases/latest"><img alt="Última Release" src="https://img.shields.io/github/v/release/SaviaOS/savia?color=E55935&label=SaviaOS&style=flat-square" /></a>
+  <a href="https://github.com/SaviaOS/savia/actions/workflows/release.yml"><img alt="Pipeline de Release" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/savia/release.yml?label=Release%20CI&style=flat-square" /></a>
 </p>
 
 ---
 
-## Download da Imagem (ISO v0.1.0)
+## Download da Imagem (Releases Oficiais)
 
-Baixe a ISO correspondente à sua máquina diretamente em [**GitHub Releases (`v0.1.0`)**](https://github.com/SaviaOS/savia/releases/tag/v0.1.0):
+Baixe sempre a versão mais recente diretamente em [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/savia/releases/latest):
 
-| Arquitetura | Onde usar | Arquivo |
+| Arquitetura | Onde usar | Arquivos na Release |
 | :--- | :--- | :--- |
-| **`amd64` (`x86_64`)** | PCs e notebooks Intel / AMD (UEFI e BIOS Legacy), VirtualBox, VMware, Proxmox | `savia-0.1-amd64.iso` |
-| **`arm64` (`aarch64`)** | Mac Apple Silicon (UTM / QEMU), VMs e máquinas ARM64 (UEFI) | `savia-0.1-arm64.iso` |
+| **Intel / AMD (`x86_64`)** | PCs e notebooks Intel / AMD (UEFI e BIOS Legacy), VirtualBox, VMware, Proxmox | `saviaos-vX.Y.Z-intel-x86_64.iso` + `saviaos-update-vX.Y.Z-amd64.tar.gz` |
+| **ARM64 (`aarch64`)** | Mac Apple Silicon (UTM / QEMU), VMs e máquinas ARM64 (UEFI) | `saviaos-vX.Y.Z-arm64.iso` + `saviaos-update-vX.Y.Z-arm64.tar.gz` |
 
-Verifique a integridade com `SHA256SUMS.txt` disponível na mesma release:
+> Release dedicada **Intel / x86_64** também disponível em [`v0.1.0-intel`](https://github.com/SaviaOS/savia/releases/tag/v0.1.0-intel).
+
+Verifique a integridade com o `SHA256SUMS.txt` disponível na release:
 
 ```bash
-sha256sum -c SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
+
+---
+
+## Versionamento & Atualizações Automáticas (OTA)
+
+A **SaviaOS** usa **SemVer** (`VERSION` + `Cargo.toml` + tags `vX.Y.Z` no GitHub) com pipeline automático em [`.github/workflows/release.yml`](.github/workflows/release.yml), notas categorizadas em [`.github/release.yml`](.github/release.yml) e atualizador nativo [`savia-update`](os/installer/savia-update):
+
+- **Publicar uma nova versão com 1 comando (dispara CI + OTA + ISOs automaticamente):**
+  ```bash
+  bash scripts/release.sh 0.1.2
+  ```
+  O GitHub Actions roda os testes, gera os pacotes leves **OTA (`~3 MB`, `amd64` e `arm64`)**, gera as **ISOs completas (`intel-x86_64` e `arm64`)**, calcula `SHA256SUMS.txt` e publica a Release automaticamente com changelog.
+- **No sistema operacional instalado (atualização automática):**
+  - O timer `saviaos-updater.timer` (`systemd`) verifica novas releases a cada 6 horas, valida obrigatoriamente o **SHA-256**, faz backup em `/var/lib/saviaos/backups/` e aplica a atualização em segundo plano (com reload suave sem derrubar sua sessão).
+  - Pode ser controlado em **Ajustes → Sistema** ou via terminal:
+    ```bash
+    savia-update status        # mostra versão atual e último check
+    savia-update check         # consulta última Release no GitHub
+    sudo savia-update apply    # baixa, valida SHA-256 e atualiza agora
+    sudo savia-update rollback # volta instantaneamente para a versão anterior
+    ```
 
 ---
 
 ## Como instalar
 
-### Em um PC ou Notebook real (`savia-0.1-amd64.iso`)
-1. Grave `savia-0.1-amd64.iso` em um pendrive (4 GB+) usando **BalenaEtcher**, **Rufus** (modo DD/ISO), **Ventoy** ou `dd`:
+### Em um PC ou Notebook real (`saviaos-vX.Y.Z-intel-x86_64.iso`)
+1. Grave a ISO em um pendrive (4 GB+) usando **BalenaEtcher**, **Rufus** (modo DD/ISO), **Ventoy** ou `dd`:
    ```bash
-   sudo dd if=savia-0.1-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+   sudo dd if=saviaos-vX.Y.Z-intel-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 2. Dê boot pelo pendrive (UEFI ou Legacy BIOS; se necessário, desative *Secure Boot* no BIOS).
-3. No menu GRUB, selecione **`Instalar Savia 0.1 (PC / Notebook - Escolher Disco e Wi-Fi)`**:
+3. No menu GRUB, selecione **`Instalar SaviaOS X.Y.Z (PC / Notebook - Escolher Disco e Wi-Fi)`**:
    - Permite escolher rede **Wi-Fi/Ethernet**, criar seu **usuário/senha** e escolher o **disco/partição** com segurança (não apaga discos sem confirmação).
    - Se a tela piscar/ficar preta em alguma GPU antiga ou NVIDIA, use **`Modo Seguro Video nomodeset`**.
 4. Ao concluir e reiniciar, a máquina entra direto no desktop Wayland da **Savia**.
 
-> **Requisito durante a instalação:** conexão com a internet (Wi-Fi ou cabo), pois o instalador baixa os pacotes atualizados do Debian 13 + firmware `non-free-firmware` + ambiente Wayland.
+> **Requisito durante a instalação:** conexão com a internet (Wi-Fi ou cabo), pois o instalador baixa os pacotes atualizados do Debian 13 + firmware `non-free-firmware` (microcode Intel/AMD, `iwlwifi`, áudio SOF, Vulkan/VA-API) + ambiente Wayland.
 
 ### Em VM (UTM no Mac Apple Silicon, VirtualBox, QEMU)
-- Selecione `savia-0.1-arm64.iso` (Mac Apple Silicon) ou `savia-0.1-amd64.iso` (x86_64).
-- No GRUB, você pode usar **`Instalar Savia 0.1 (Automatico - VM / Disco Dedicado)`** para instalação 100% desassistida (conta padrão: `savia` / senha `savia`, troca livre após o boot).
+- Selecione `saviaos-vX.Y.Z-arm64.iso` (Mac Apple Silicon) ou `saviaos-vX.Y.Z-intel-x86_64.iso` (x86_64).
+- No GRUB, você pode usar **`Instalar SaviaOS X.Y.Z (Automatico - VM / Disco Dedicado)`** para instalação 100% desassistida (conta padrão: `savia` / senha `savia`, troca livre após o boot).
 
 ---
 
@@ -64,7 +92,7 @@ sha256sum -c SHA256SUMS.txt
 Requer Docker (funciona no macOS Apple Silicon e em Linux):
 
 ```bash
-# Gera savia-0.1-amd64.iso e savia-0.1-arm64.iso + SHA256SUMS.txt
+# Gera saviaos-vX.Y.Z-intel-x86_64.iso e saviaos-vX.Y.Z-arm64.iso + SHA256SUMS.txt
 bash os/installer/build-iso.sh all
 
 # Ou individualmente:

@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""SaviaOS OTA Updater (check | apply | status | rollback)
+Verifica e aplica automaticamente novas Releases oficiais de github.com/SaviaOS/savia
+com validação obrigatória de SHA-256 e backup/rollback local."""
+import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+from pathlib import Path
+
+REPO = os.environ.get("SAVIAOS_UPDATE_REPO", "SaviaOS/savia")
+API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
+VERSION_FILE = Path("/etc/saviaos-version")
+FALLBACK_VERSION_FILE = Path("/usr/local/share/saviaos/VERSION")
+BACKUP_ROOT = Path("/var/lib/saviaos/backups")
+STATE_FILE = Path("/var/lib/saviaos/updater-state.json")
+USER_CFG_CANDIDATES = [
+    Path("/etc/saviaos-updater.json"),
+    Path.home() / ".config/saviaos/updater.json",
+]
+
+
+def arch_slug() -> str:
+    m = platform.machine().lower()
+    if m in ("x86_64", "amd64"):
+        return "amd64"
+    if m in ("aarch64", "arm64"):
+        return "arm64"
+    return m
+
+
+def parse_semver(ver: str) -> tuple[int, int, int]:
+    clean = ver.strip().lstrip("vV").split("-", 1)[0]
+    parts = clean.split(".")
+    nums = []
+    for p in parts[:3]:
+        try:
+            nums.append(int(p))
+        except ValueError:
+            nums.append(0)
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums)  # type: ignore[return-value]
+
+
+def current_version() -> str:
+    for p in (VERSION_FILE, FALLBACK_VERSION_FILE):
+        if p.exists():
+            txt = p.read_text(encoding="utf-8").strip()
+            if txt:
+                return txt.lstrip("vV")
+    return "0.1.0"
+
+
+def load_prefs() -> dict:
+    for p in USER_CFG_CANDIDATES:
+        if p.exists():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return {"auto_update": bool(data.get("auto_update", True)), "channel": str(data.get("channel", "stable"))}
+            except Exception:
+                pass
+    return {"auto_update": True, "channel": "stable"}
+
+
+def http_get_json(url: str, timeout: int = 15) -> dict:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"SaviaOS-Updater/{current_version()}",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def download_file(url: str, dst: Path, timeout: int = 120) -> None:
+    req = urllib.request.Request(url, headers={"User-Agent": f"SaviaOS-Updater/{current_version()}"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp, open(dst, "wb") as out:
+        shutil.copyfileobj(resp, out)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_release() -> dict:
+    cur = current_version()
+    arch = arch_slug()
+    prefs = load_prefs()
+    try:
+        rel = http_get_json(API_LATEST)
+    except Exception as e:
+        return {
+            "ok": False,
+            "error": str(e),
+            "current_version": cur,
+            "arch": arch,
+            "update_available": False,
+            "auto_update": prefs["auto_update"],
+        }
+
+    tag = str(rel.get("tag_name") or "").strip()
+    latest = tag.lstrip("vV")
+    assets = rel.get("assets") or []
+    tar_asset = None
+    sums_asset = None
+    for a in assets:
+        name = str(a.get("name") or "")
+        if name.startswith("saviaos-update-") and name.endswith(f"-{arch}.tar.gz"):
+            tar_asset = a
+        elif name == "SHA256SUMS.txt":
+            sums_asset = a
+
+    available = bool(latest) and parse_semver(latest) > parse_semver(cur) and tar_asset is not None
+    info = {
+        "ok": True,
+        "repo": REPO,
+        "current_version": cur,
+        "latest_version": latest or cur,
+        "tag": tag,
+        "arch": arch,
+        "update_available": available,
+        "auto_update": prefs["auto_update"],
+        "release_url": rel.get("html_url") or f"https://github.com/{REPO}/releases",
+        "release_name": rel.get("name") or tag,
+        "published_at": rel.get("published_at") or "",
+        "notes": (rel.get("body") or "")[:1500],
+        "asset_name": tar_asset.get("name") if tar_asset else "",
+        "asset_url": tar_asset.get("browser_download_url") if tar_asset else "",
+        "asset_size": tar_asset.get("size", 0) if tar_asset else 0,
+        "sha256sums_url": sums_asset.get("browser_download_url") if sums_asset else "",
+    }
+    try:
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(json.dumps(info, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    return info
+
+
+def run_install(src: Path, dst: Path, mode: str) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["install", "-m", mode, str(src), str(dst)], check=True)
+
+
+def backup_current(cur_ver: str) -> Path:
+    bdir = BACKUP_ROOT / cur_ver
+    if bdir.exists():
+        shutil.rmtree(bdir)
+    (bdir / "bin").mkdir(parents=True, exist_ok=True)
+    (bdir / "share").mkdir(parents=True, exist_ok=True)
+    for b in ("saviaos", "savia-hud", "savia-topbar", "savia-dock", "savia-theme", "savia-launchpad", "savia-update"):
+        src = Path("/usr/local/bin") / b
+        if src.exists() and not src.is_symlink():
+            shutil.copy2(src, bdir / "bin" / b)
+    share = Path("/usr/local/share/saviaos")
+    if share.exists():
+        shutil.copytree(share, bdir / "share" / "saviaos", dirs_exist_ok=True)
+    (bdir / "VERSION").write_text(cur_ver + "\n", encoding="utf-8")
+    return bdir
+
+
+def save_prefs(auto_update: bool, channel: str = "stable") -> dict:
+    payload = {"auto_update": bool(auto_update), "channel": channel or "stable"}
+    raw = json.dumps(payload, indent=2) + "\n"
+    if os.geteuid() == 0:
+        dst = Path("/etc/saviaos-updater.json")
+        dst.write_text(raw, encoding="utf-8")
+        os.chmod(dst, 0o644)
+    else:
+        dst = Path.home() / ".config/saviaos/updater.json"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(raw, encoding="utf-8")
+    return {"ok": True, **payload, "path": str(dst)}
+
+
+def reload_live_components(reload_ui_server: bool = False) -> None:
+    # Recarrega barra, dock e HUD sem derrubar a sessão Wayland
+    subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/savia-topbar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/savia-dock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/savia-hud"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if reload_ui_server:
+        subprocess.run(["pkill", "-HUP", "-f", "/usr/local/share/saviaos/savia-ui-server.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def apply_update(force: bool = False, reload_ui_server: bool = False) -> dict:
+    if os.geteuid() != 0:
+        return {"ok": False, "error": "Execute com sudo: sudo savia-update apply"}
+
+    info = check_release()
+    if not info.get("ok"):
+        return info
+    if not info.get("update_available") and not force:
+        return {**info, "updated": False, "message": f"SaviaOS já está na última versão ({info['current_version']})."}
+    if not info.get("asset_url") or not info.get("sha256sums_url"):
+        return {**info, "ok": False, "error": "Pacote OTA ou SHA256SUMS.txt não encontrado nesta Release."}
+
+    with tempfile.TemporaryDirectory(prefix="savia-ota-") as td:
+        tmp = Path(td)
+        tar_path = tmp / info["asset_name"]
+        sums_path = tmp / "SHA256SUMS.txt"
+
+        download_file(info["sha256sums_url"], sums_path, timeout=30)
+        expected_hash = ""
+        for line in sums_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 2 and parts[-1].lstrip("*") == info["asset_name"]:
+                expected_hash = parts[0].lower()
+                break
+        if not expected_hash:
+            return {"ok": False, "error": f"Checksum SHA-256 ausente para {info['asset_name']} em SHA256SUMS.txt."}
+
+        download_file(info["asset_url"], tar_path, timeout=180)
+        actual_hash = sha256_file(tar_path).lower()
+        if actual_hash != expected_hash:
+            return {"ok": False, "error": f"Falha na verificação SHA-256! Esperado {expected_hash}, obtido {actual_hash}."}
+
+        extract_dir = tmp / "pkg"
+        extract_dir.mkdir()
+        with tarfile.open(tar_path, "r:gz") as tf:
+            # Proteção contra path traversal
+            for member in tf.getmembers():
+                dest = (extract_dir / member.name).resolve()
+                dest.relative_to(extract_dir.resolve())
+            tf.extractall(extract_dir)
+
+        backup_current(info["current_version"])
+
+        # Instala binários
+        bin_dir = extract_dir / "bin"
+        if bin_dir.is_dir():
+            for item in bin_dir.iterdir():
+                if item.is_file():
+                    run_install(item, Path("/usr/local/bin") / item.name, "0755")
+            if Path("/usr/local/bin/saviaos").exists():
+                symlink = Path("/usr/local/bin/savia")
+                symlink.unlink(missing_ok=True)
+                symlink.symlink_to("/usr/local/bin/saviaos")
+
+        # Instala ativos de UI, ícones, wallpapers e catálogo
+        share_src = extract_dir / "share" / "saviaos"
+        if share_src.is_dir():
+            for root, _, files in os.walk(share_src):
+                rel = Path(root).relative_to(share_src)
+                for fname in files:
+                    src_f = Path(root) / fname
+                    dst_f = Path("/usr/local/share/saviaos") / rel / fname
+                    mode = "0755" if fname.endswith(".py") or fname.endswith(".sh") else "0644"
+                    run_install(src_f, dst_f, mode)
+
+        # Instala atalhos .desktop
+        desk_src = extract_dir / "applications"
+        if desk_src.is_dir():
+            for df in desk_src.glob("*.desktop"):
+                run_install(df, Path("/usr/share/applications") / df.name, "0644")
+
+        # Atualiza units systemd do updater se presentes no pacote OTA
+        sysd_src = extract_dir / "systemd"
+        if sysd_src.is_dir():
+            changed_units = False
+            for uf in sysd_src.glob("saviaos-updater.*"):
+                run_install(uf, Path("/etc/systemd/system") / uf.name, "0644")
+                changed_units = True
+            if changed_units:
+                subprocess.run(["systemctl", "daemon-reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        new_ver = info["latest_version"]
+        VERSION_FILE.write_text(new_ver + "\n", encoding="utf-8")
+        FALLBACK_VERSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+        FALLBACK_VERSION_FILE.write_text(new_ver + "\n", encoding="utf-8")
+
+        reload_live_components(reload_ui_server=reload_ui_server)
+        return {
+            "ok": True,
+            "updated": True,
+            "previous_version": info["current_version"],
+            "current_version": new_ver,
+            "sha256": actual_hash,
+            "message": f"SaviaOS atualizado de v{info['current_version']} para v{new_ver}.",
+        }
+
+
+def rollback() -> dict:
+    if os.geteuid() != 0:
+        return {"ok": False, "error": "Execute com sudo: sudo savia-update rollback"}
+    if not BACKUP_ROOT.exists():
+        return {"ok": False, "error": "Nenhum backup anterior encontrado."}
+    dirs = sorted([d for d in BACKUP_ROOT.iterdir() if d.is_dir()], key=lambda d: d.stat().st_mtime, reverse=True)
+    if not dirs:
+        return {"ok": False, "error": "Nenhum backup anterior encontrado."}
+    bdir = dirs[0]
+    for f in (bdir / "bin").glob("*"):
+        run_install(f, Path("/usr/local/bin") / f.name, "0755")
+    share_b = bdir / "share" / "saviaos"
+    if share_b.is_dir():
+        shutil.copytree(share_b, Path("/usr/local/share/saviaos"), dirs_exist_ok=True)
+    old_ver = (bdir / "VERSION").read_text(encoding="utf-8").strip() if (bdir / "VERSION").exists() else "0.1.0"
+    VERSION_FILE.write_text(old_ver + "\n", encoding="utf-8")
+    reload_live_components()
+    return {"ok": True, "rolled_back_to": old_ver}
+
+
+def main() -> int:
+    cmd = sys.argv[1].lower() if len(sys.argv) > 1 else "status"
+    if cmd == "status":
+        out = {
+            "ok": True,
+            "current_version": current_version(),
+            "arch": arch_slug(),
+            "repo": REPO,
+            **load_prefs(),
+        }
+        if STATE_FILE.exists():
+            try:
+                cached = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+                out["last_check"] = cached
+            except Exception:
+                pass
+        print(json.dumps(out, ensure_ascii=False))
+        return 0
+    if cmd == "check":
+        res = check_release()
+        print(json.dumps(res, ensure_ascii=False))
+        return 0 if res.get("ok") else 1
+    if cmd == "apply":
+        force = "--force" in sys.argv[2:]
+        is_auto = "--auto" in sys.argv[2:]
+        if is_auto and not load_prefs().get("auto_update", True):
+            print(json.dumps({"ok": True, "skipped": True, "reason": "auto_update disabled"}))
+            return 0
+        res = apply_update(force=force, reload_ui_server=is_auto)
+        print(json.dumps(res, ensure_ascii=False))
+        return 0 if res.get("ok") else 1
+    if cmd == "config":
+        auto_val = load_prefs().get("auto_update", True)
+        args = sys.argv[2:]
+        for i, a in enumerate(args):
+            if a == "--auto" and i + 1 < len(args):
+                auto_val = args[i + 1].lower() in ("1", "true", "yes", "on")
+        res = save_prefs(auto_val)
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+    if cmd == "rollback":
+        res = rollback()
+        print(json.dumps(res, ensure_ascii=False))
+        return 0 if res.get("ok") else 1
+    print("Uso: savia-update [status|check|apply [--auto|--force]|config --auto true|false|rollback]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

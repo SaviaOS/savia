@@ -1,0 +1,179 @@
+name: Release SaviaOS (OTA + ISOs)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (ex: v0.1.1)"
+        required: true
+      build_isos:
+        description: "Gerar também as ISOs completas (Intel x86_64 + ARM64)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    name: Validar código e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes Rust (saviaos)
+        run: cargo test
+      - name: Validar scripts Python, Shell, JSON e XML
+        run: |
+          python3 -m py_compile \
+            os/installer/savia-ui-server.py \
+            os/installer/savia-hud \
+            os/installer/savia-topbar \
+            os/installer/savia-dock \
+            os/installer/savia-launchpad \
+            os/installer/savia-theme \
+            os/installer/savia-update
+          bash -n os/bootstrap.sh os/installer/build-iso.sh os/installer/install-savia.sh os/docker/entrypoint-node.sh os/utm/build-utm.sh scripts/release.sh
+          sh -n os/installer/labwc/autostart
+
+  build-ota:
+    name: Empacotar OTA (${{ matrix.arch }})
+    needs: validate
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Definir versão da tag
+        id: ver
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Garantir toolchain Rust
+        run: |
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Compilar binário Rust nativo (${{ matrix.arch }})
+        run: cargo build --release
+
+      - name: Montar pacote OTA saviaos-update-${{ steps.ver.outputs.tag }}-${{ matrix.arch }}.tar.gz
+        run: |
+          PKG="dist/saviaos-update-${{ steps.ver.outputs.tag }}-${{ matrix.arch }}.tar.gz"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/bin" "$STAGE/share/saviaos/icons/menu" "$STAGE/share/saviaos/catalog" "$STAGE/applications" "$STAGE/systemd" dist
+          cp target/release/saviaos "$STAGE/bin/saviaos"
+          for f in savia-hud savia-topbar savia-dock savia-theme savia-launchpad savia-update; do
+            cp "os/installer/${f}" "$STAGE/bin/${f}"
+            chmod 0755 "$STAGE/bin/${f}"
+          done
+          cp os/installer/savia-ui-server.py "$STAGE/share/saviaos/savia-ui-server.py"
+          cp os/installer/savia-shell.html "$STAGE/share/saviaos/index.html"
+          cp os/installer/savia-settings.html "$STAGE/share/saviaos/settings.html"
+          cp os/installer/savia-files.html "$STAGE/share/saviaos/files.html"
+          cp os/installer/savia-docs.html "$STAGE/share/saviaos/docs.html"
+          cp os/installer/models-catalog.json "$STAGE/share/saviaos/models-catalog.json"
+          cp catalog/models.json "$STAGE/share/saviaos/catalog/models.json"
+          cp os/installer/icons/*.svg "$STAGE/share/saviaos/icons/"
+          cp os/installer/icons/menu/*.svg "$STAGE/share/saviaos/icons/menu/"
+          cp os/installer/wallpapers/wallpaper-dark.png "$STAGE/share/saviaos/wallpaper-dark.png"
+          cp os/installer/wallpapers/wallpaper-light.png "$STAGE/share/saviaos/wallpaper-light.png"
+          cp os/installer/wallpapers/wallpaper-dark.png "$STAGE/share/saviaos/wallpaper.png"
+          cp os/installer/desktop/*.desktop "$STAGE/applications/"
+          cp os/systemd/saviaos-updater.service os/systemd/saviaos-updater.timer "$STAGE/systemd/"
+          printf '%s\n' "${{ steps.ver.outputs.ver }}" > "$STAGE/share/saviaos/VERSION"
+          tar -czf "$PKG" -C "$STAGE" .
+          ls -lh "$PKG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ota-${{ matrix.arch }}
+          path: dist/saviaos-update-*.tar.gz
+
+  build-iso:
+    name: Gerar ISO (${{ matrix.label }})
+    needs: validate
+    if: ${{ github.event_name == 'push' || inputs.build_isos }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            label: Intel / x86_64
+            runner: ubuntu-latest
+            out_name: intel-x86_64
+          - arch: arm64
+            label: ARM64
+            runner: ubuntu-24.04-arm
+            out_name: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Definir versão da tag
+        id: ver
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar xorriso, cpio e Rust
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xorriso cpio gzip curl
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Construir ISO ${{ matrix.arch }}
+        run: |
+          SAVIAOS_VERSION="${{ steps.ver.outputs.ver }}" bash os/installer/build-iso.sh ${{ matrix.arch }}
+          mkdir -p dist
+          mv "os/iso/saviaos-${{ steps.ver.outputs.tag }}-${{ matrix.out_name }}.iso" "dist/saviaos-${{ steps.ver.outputs.tag }}-${{ matrix.out_name }}.iso"
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iso-${{ matrix.arch }}
+          path: dist/saviaos-*.iso
+
+  publish-release:
+    name: Publicar Release oficial no GitHub
+    needs: [build-ota, build-iso]
+    if: always() && needs.build-ota.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Gerar SHA256SUMS.txt
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Criar/atualizar Release com notas automáticas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          gh release create "$TAG" release-assets/* \
+            --title "SaviaOS ${TAG}" \
+            --generate-notes \
+            --latest || \
+          gh release upload "$TAG" release-assets/* --clobber

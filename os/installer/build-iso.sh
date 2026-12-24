@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Constrói as ISOs bootáveis oficiais da Savia 0.1 a partir do Debian 13 (Trixie):
-#   bash os/installer/build-iso.sh amd64   -> os/iso/savia-0.1-amd64.iso (PC / Notebook Intel/AMD — UEFI + BIOS)
-#   bash os/installer/build-iso.sh arm64   -> os/iso/savia-0.1-arm64.iso (Mac Apple Silicon UTM / ARM64 — UEFI)
+# Constrói as ISOs bootáveis oficiais do SaviaOS a partir do Debian 13 (Trixie):
+#   bash os/installer/build-iso.sh amd64   -> os/iso/saviaos-vX.Y.Z-intel-x86_64.iso (PC / Notebook Intel/AMD — UEFI + BIOS)
+#   bash os/installer/build-iso.sh arm64   -> os/iso/saviaos-vX.Y.Z-arm64.iso (Mac Apple Silicon UTM / ARM64 — UEFI)
 #   bash os/installer/build-iso.sh all     -> gera ambas + SHA256SUMS.txt
 set -euo pipefail
 
@@ -9,14 +9,33 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 ISO_DIR="${REPO_DIR}/os/iso"
 DEBIAN_VER="13.8.0"
+SAVIAOS_VERSION="${SAVIAOS_VERSION:-$(tr -d '[:space:]' < "${REPO_DIR}/VERSION" 2>/dev/null || echo '0.1.0')}"
+SAVIAOS_VERSION="${SAVIAOS_VERSION#v}"
+VER_SLUG="${SAVIAOS_VERSION//./_}"
+
+sha256_check() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -c -
+  else
+    shasum -a 256 -c -
+  fi
+}
+
+sha256_list() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$@"
+  else
+    shasum -a 256 "$@"
+  fi
+}
 
 ARCH_ARG="${1:-all}"
 INSIDE_FLAG="${2:-}"
 
 if [[ "$ARCH_ARG" == "all" && "$INSIDE_FLAG" != "--inside-linux" ]]; then
-  bash "$0" amd64
-  bash "$0" arm64
-  (cd "$ISO_DIR" && shasum -a 256 savia-0.1-amd64.iso savia-0.1-arm64.iso > SHA256SUMS.txt)
+  SAVIAOS_VERSION="$SAVIAOS_VERSION" bash "$0" amd64
+  SAVIAOS_VERSION="$SAVIAOS_VERSION" bash "$0" arm64
+  (cd "$ISO_DIR" && sha256_list "saviaos-v${SAVIAOS_VERSION}-intel-x86_64.iso" "saviaos-v${SAVIAOS_VERSION}-arm64.iso" > SHA256SUMS.txt)
   echo "==> SHA256SUMS.txt gerado:"
   cat "${ISO_DIR}/SHA256SUMS.txt"
   exit 0
@@ -25,17 +44,19 @@ fi
 case "$ARCH_ARG" in
   amd64|x86_64)
     TARGET_ARCH="amd64"
+    OUT_SUFFIX="intel-x86_64"
     DOCKER_PLAT="linux/amd64"
     INSTALL_SUB="install.amd"
     BASE_SHA256="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
-    VOLID="SAVIA_0_1_AMD64"
+    VOLID="SAVIA_${VER_SLUG}_AMD64"
     ;;
   arm64|aarch64)
     TARGET_ARCH="arm64"
+    OUT_SUFFIX="arm64"
     DOCKER_PLAT="linux/arm64"
     INSTALL_SUB="install.a64"
     BASE_SHA256="f4e05f67b5c74e3ff7b24c2a8f889960f9eb31fe0c1ac8513d27d5656958b6b3"
-    VOLID="SAVIA_0_1_ARM64"
+    VOLID="SAVIA_${VER_SLUG}_ARM64"
     ;;
   *)
     echo "Uso: $0 [amd64|arm64|all]" >&2
@@ -45,7 +66,8 @@ esac
 
 BASE_ISO="${ISO_DIR}/debian-${DEBIAN_VER}-${TARGET_ARCH}-netinst.iso"
 BASE_URL="https://cdimage.debian.org/debian-cd/current/${TARGET_ARCH}/iso-cd/debian-${DEBIAN_VER}-${TARGET_ARCH}-netinst.iso"
-OUT_ISO="${ISO_DIR}/savia-0.1-${TARGET_ARCH}.iso"
+ARCHIVE_URL="https://cdimage.debian.org/cdimage/archive/${DEBIAN_VER}/${TARGET_ARCH}/iso-cd/debian-${DEBIAN_VER}-${TARGET_ARCH}-netinst.iso"
+OUT_ISO="${ISO_DIR}/saviaos-v${SAVIAOS_VERSION}-${OUT_SUFFIX}.iso"
 
 mkdir -p "$ISO_DIR"
 
@@ -53,14 +75,15 @@ mkdir -p "$ISO_DIR"
 if [[ "$INSIDE_FLAG" != "--inside-linux" ]]; then
   if [[ ! -f "$BASE_ISO" ]]; then
     echo "==> [${TARGET_ARCH}] Baixando ISO oficial Debian ${DEBIAN_VER} (${TARGET_ARCH})..."
-    curl -fL --retry 3 -C - -o "$BASE_ISO" "$BASE_URL"
+    curl -fL --retry 3 -C - -o "$BASE_ISO" "$BASE_URL" || curl -fL --retry 3 -C - -o "$BASE_ISO" "$ARCHIVE_URL"
   fi
   echo "==> [${TARGET_ARCH}] Verificando SHA256 da ISO base..."
-  echo "${BASE_SHA256}  ${BASE_ISO}" | shasum -a 256 -c -
+  echo "${BASE_SHA256}  ${BASE_ISO}" | sha256_check
 
   if [[ "$(uname -s)" == "Darwin" ]]; then
     echo "==> [${TARGET_ARCH}] Rodando remasterização dentro do Docker (${DOCKER_PLAT})..."
     exec docker run --rm --platform "$DOCKER_PLAT" \
+      -e "SAVIAOS_VERSION=${SAVIAOS_VERSION}" \
       -v "${REPO_DIR}:/work" \
       debian:trixie-slim \
       bash /work/os/installer/build-iso.sh "$TARGET_ARCH" --inside-linux
@@ -68,9 +91,11 @@ if [[ "$INSIDE_FLAG" != "--inside-linux" ]]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
-echo "==> [${TARGET_ARCH}] [1/4] Instalando ferramentas de build (xorriso, cpio, rustc, cargo)..."
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends xorriso cpio gzip rustc cargo >/dev/null
+echo "==> [${TARGET_ARCH}] [1/4] Verificando ferramentas de build (xorriso, cpio, rustc, cargo)..."
+if ! command -v xorriso >/dev/null 2>&1 || ! command -v cpio >/dev/null 2>&1 || ! command -v cargo >/dev/null 2>&1; then
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends xorriso cpio gzip rustc cargo >/dev/null
+fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -80,7 +105,7 @@ CARGO_TARGET_DIR="${WORK}/cargo-target" cargo build --release --manifest-path "$
 SAVIAOS_BIN="${WORK}/cargo-target/release/saviaos"
 
 echo "==> [${TARGET_ARCH}] [3/4] Injetando preseeds nos initrds e montando payload /savia..."
-mkdir -p "${WORK}/initrd-patch" "${WORK}/savia-payload/icons/menu" "${WORK}/savia-payload/catalog" "${WORK}/savia-payload/wallpapers" "${WORK}/savia-payload/desktop" "${WORK}/savia-payload/labwc" "${WORK}/grub"
+mkdir -p "${WORK}/initrd-patch" "${WORK}/savia-payload/icons/menu" "${WORK}/savia-payload/catalog" "${WORK}/savia-payload/wallpapers" "${WORK}/savia-payload/desktop" "${WORK}/savia-payload/labwc" "${WORK}/savia-payload/systemd" "${WORK}/grub"
 
 cp "${REPO_DIR}/os/installer/preseed-pc.cfg" "${WORK}/initrd-patch/preseed-pc.cfg"
 cp "${REPO_DIR}/os/installer/preseed-auto.cfg" "${WORK}/initrd-patch/preseed-auto.cfg"
@@ -97,10 +122,12 @@ cat "${WORK}/preseed.cpio.gz" >> "${WORK}/cli-initrd.gz"
 # Payload completo Savia 0.1
 cp "$SAVIAOS_BIN" "${WORK}/savia-payload/saviaos"
 chmod 0755 "${WORK}/savia-payload/saviaos"
-for f in install-savia.sh savia-hud savia-topbar savia-dock savia-theme savia-launchpad savia-ui-server.py; do
+for f in install-savia.sh savia-hud savia-topbar savia-dock savia-theme savia-launchpad savia-update savia-ui-server.py; do
   cp "${REPO_DIR}/os/installer/${f}" "${WORK}/savia-payload/${f}"
   chmod 0755 "${WORK}/savia-payload/${f}"
 done
+printf '%s\n' "${SAVIAOS_VERSION}" > "${WORK}/savia-payload/VERSION"
+cp "${REPO_DIR}/os/systemd/saviaos-updater.service" "${REPO_DIR}/os/systemd/saviaos-updater.timer" "${WORK}/savia-payload/systemd/"
 for f in savia-shell.html savia-settings.html savia-files.html savia-docs.html models-catalog.json waybar-topbar.jsonc waybar-topbar.css fuzzel.ini; do
   cp "${REPO_DIR}/os/installer/${f}" "${WORK}/savia-payload/${f}"
 done
@@ -123,25 +150,25 @@ set timeout=6
 
 insmod gzio
 
-menuentry "Instalar Savia 0.1 (PC / Notebook - Escolher Disco e Wi-Fi)" {
+menuentry "Instalar SaviaOS ${SAVIAOS_VERSION} (PC / Notebook - Escolher Disco e Wi-Fi)" {
     set background_color=black
     linux  /${INSTALL_SUB}/vmlinuz auto=true priority=high preseed/file=/preseed-pc.cfg --- quiet
     initrd /${INSTALL_SUB}/gtk/initrd.gz
 }
 
-menuentry "Instalar Savia 0.1 (Automatico - VM / Disco Dedicado)" {
+menuentry "Instalar SaviaOS ${SAVIAOS_VERSION} (Automatico - VM / Disco Dedicado)" {
     set background_color=black
     linux  /${INSTALL_SUB}/vmlinuz auto=true priority=critical preseed/file=/preseed-auto.cfg console=tty0 fb=false --- console=tty0
     initrd /${INSTALL_SUB}/initrd.gz
 }
 
-menuentry "Instalar Savia 0.1 (PC / Notebook - Modo Seguro Video nomodeset)" {
+menuentry "Instalar SaviaOS ${SAVIAOS_VERSION} (PC / Notebook - Modo Seguro Video nomodeset)" {
     set background_color=black
     linux  /${INSTALL_SUB}/vmlinuz auto=true priority=high preseed/file=/preseed-pc.cfg nomodeset --- quiet
     initrd /${INSTALL_SUB}/gtk/initrd.gz
 }
 
-menuentry "Instalar Savia 0.1 (Modo Texto CLI)" {
+menuentry "Instalar SaviaOS ${SAVIAOS_VERSION} (Modo Texto CLI)" {
     set background_color=black
     linux  /${INSTALL_SUB}/vmlinuz auto=true priority=high preseed/file=/preseed-pc.cfg --- quiet
     initrd /${INSTALL_SUB}/initrd.gz
@@ -157,17 +184,17 @@ TIMEOUT 60
 PROMPT 0
 
 LABEL savia-pc
-  MENU LABEL Instalar Savia 0.1 (PC / Notebook - Escolher Disco e Wi-Fi)
+  MENU LABEL Instalar SaviaOS ${SAVIAOS_VERSION} (PC / Notebook - Escolher Disco e Wi-Fi)
   KERNEL /${INSTALL_SUB}/vmlinuz
   APPEND initrd=/${INSTALL_SUB}/gtk/initrd.gz auto=true priority=high preseed/file=/preseed-pc.cfg --- quiet
 
 LABEL savia-auto
-  MENU LABEL Instalar Savia 0.1 (Automatico - VM / Disco Dedicado)
+  MENU LABEL Instalar SaviaOS ${SAVIAOS_VERSION} (Automatico - VM / Disco Dedicado)
   KERNEL /${INSTALL_SUB}/vmlinuz
   APPEND initrd=/${INSTALL_SUB}/initrd.gz auto=true priority=critical preseed/file=/preseed-auto.cfg --- quiet
 
 LABEL savia-safe
-  MENU LABEL Instalar Savia 0.1 (Modo Seguro Video - nomodeset)
+  MENU LABEL Instalar SaviaOS ${SAVIAOS_VERSION} (Modo Seguro Video - nomodeset)
   KERNEL /${INSTALL_SUB}/vmlinuz
   APPEND initrd=/${INSTALL_SUB}/gtk/initrd.gz auto=true priority=high preseed/file=/preseed-pc.cfg nomodeset --- quiet
 EOF
@@ -189,4 +216,4 @@ xorriso \
   -commit >/dev/null 2>&1
 
 ls -lh "$OUT_ISO"
-echo "==> ISO Savia 0.1 (${TARGET_ARCH}) pronta: ${OUT_ISO}"
+echo "==> ISO SaviaOS ${SAVIAOS_VERSION} (${TARGET_ARCH}) pronta: ${OUT_ISO}"

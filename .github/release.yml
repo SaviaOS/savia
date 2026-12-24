@@ -1,0 +1,23 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+  categories:
+    - title: "Novidades"
+      labels:
+        - enhancement
+        - feature
+    - title: "Correções"
+      labels:
+        - bug
+        - fix
+    - title: "Sistema, Kernel & Hardware"
+      labels:
+        - hardware
+        - installer
+        - os
+    - title: "Outras Melhorias"
+      labels:
+        - "*"

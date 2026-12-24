@@ -5,8 +5,9 @@ set -euo pipefail
 exec > >(tee -a /var/log/savia-install.log) 2>&1
 export DEBIAN_FRONTEND=noninteractive
 PAYLOAD="/tmp/savia-payload"
+SAVIA_VER="$(tr -d '[:space:]' < "${PAYLOAD}/VERSION" 2>/dev/null || echo '0.1.0')"
 
-echo "==> [Savia 0.1] Iniciando pós-instalação..."
+echo "==> [SaviaOS ${SAVIA_VER}] Iniciando pós-instalação..."
 
 # 1. Garante repositórios contrib + non-free-firmware para Wi-Fi, áudio SOF e GPUs Intel/AMD
 if [[ -f /etc/apt/sources.list ]]; then
@@ -93,6 +94,23 @@ install -m 0755 "${PAYLOAD}/savia-topbar" /usr/local/bin/savia-topbar
 install -m 0755 "${PAYLOAD}/savia-dock" /usr/local/bin/savia-dock
 install -m 0755 "${PAYLOAD}/savia-theme" /usr/local/bin/savia-theme
 install -m 0755 "${PAYLOAD}/savia-launchpad" /usr/local/bin/savia-launchpad
+install -m 0755 "${PAYLOAD}/savia-update" /usr/local/bin/savia-update
+if [[ -f "${PAYLOAD}/VERSION" ]]; then
+  install -m 0644 "${PAYLOAD}/VERSION" /etc/saviaos-version
+  install -m 0644 "${PAYLOAD}/VERSION" /usr/local/share/saviaos/VERSION
+fi
+if [[ -d "${PAYLOAD}/systemd" ]]; then
+  install -m 0644 "${PAYLOAD}/systemd/saviaos-updater.service" /etc/systemd/system/saviaos-updater.service
+  install -m 0644 "${PAYLOAD}/systemd/saviaos-updater.timer" /etc/systemd/system/saviaos-updater.timer
+fi
+printf '{"auto_update": true, "channel": "stable"}\n' > /etc/saviaos-updater.json
+chmod 0644 /etc/saviaos-updater.json
+mkdir -p /etc/sudoers.d
+cat > /etc/sudoers.d/saviaos-updater <<'EOF'
+# Permite atualizar o SaviaOS via Ajustes -> Sistema sem exigir senha interativa
+%sudo ALL=(root) NOPASSWD: /usr/local/bin/savia-update
+EOF
+chmod 0440 /etc/sudoers.d/saviaos-updater
 
 install -m 0755 "${PAYLOAD}/savia-ui-server.py" /usr/local/share/saviaos/savia-ui-server.py
 install -m 0644 "${PAYLOAD}/savia-shell.html" /usr/local/share/saviaos/index.html
@@ -245,8 +263,8 @@ curl -fsSL https://ollama.com/install.sh | sh || true
 # 10. Flathub e serviços systemd
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
 systemctl disable getty@tty1 2>/dev/null || true
-systemctl enable NetworkManager seatd greetd ssh 2>/dev/null || true
+systemctl enable NetworkManager seatd greetd ssh saviaos-updater.timer 2>/dev/null || true
 
 apt-get clean
 rm -rf /var/lib/apt/lists/* "${PAYLOAD}"
-echo "==> [Savia 0.1] Pós-instalação concluída com sucesso!"
+echo "==> [SaviaOS ${SAVIA_VER}] Pós-instalação concluída com sucesso!"

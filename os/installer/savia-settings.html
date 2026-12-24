@@ -153,22 +153,56 @@
     let cat = null;
     let engInfo = null;
     let theme = 'dark';
+    let updInfo = null;
+    let updBusy = false;
     let dockTimer = null;
 
     function esc(s) {
       return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
     async function load() {
-      const [sRes, tRes, cRes, eRes] = await Promise.all([
+      const [sRes, tRes, cRes, eRes, uRes] = await Promise.all([
         fetch('/api/settings'), fetch('/api/theme'), fetch('/api/catalog'), fetch('/api/engines'),
+        fetch('/api/system/update').catch(() => null),
       ]);
       info = await sRes.json();
       const td = await tRes.json();
       cat = await cRes.json();
       engInfo = await eRes.json();
+      if (uRes && uRes.ok) { try { updInfo = await uRes.json(); } catch (_) {} }
       theme = td.theme || 'dark';
       document.documentElement.dataset.theme = theme;
       render();
+    }
+    async function checkSystemUpdate() {
+      updBusy = true; render();
+      try {
+        const res = await fetch('/api/system/update?check=1');
+        updInfo = await res.json();
+      } catch (e) {
+        updInfo = { ok: false, error: String(e), current_version: (updInfo && updInfo.current_version) || '0.1.0' };
+      }
+      updBusy = false; render();
+    }
+    async function toggleAutoUpdate() {
+      const next = !(updInfo ? updInfo.auto_update !== false : true);
+      await fetch('/api/system/update/config', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ auto_update: next }),
+      });
+      if (!updInfo) updInfo = { ok: true, current_version: '0.1.0' };
+      updInfo.auto_update = next;
+      render();
+    }
+    async function applySystemUpdate() {
+      updBusy = true; render();
+      try {
+        const res = await fetch('/api/system/update/apply', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+        updInfo = await res.json();
+      } catch (e) {
+        updInfo = { ok: false, error: String(e), current_version: (updInfo && updInfo.current_version) || '0.1.0' };
+      }
+      updBusy = false; render();
     }
     async function setTheme(mode) {
       theme = mode;
@@ -429,6 +463,12 @@
         const archLabel = (sys.arch || 'aarch64') === 'aarch64' ? 'ARM64' : (sys.arch || 'ARM64').toUpperCase();
         const distroTitle = sys.os_title || `Savia 0.1 · Baseado em Debian 13 (${archLabel})`;
         const distroBase = sys.os_base || 'Distribuição Linux baseada em Debian 13 (trixie)';
+        const u = updInfo || {};
+        const curVer = u.current_version || '0.1.0';
+        const latestVer = u.latest_version || (u.last_check && u.last_check.latest_version) || curVer;
+        const hasUpd = !!(u.update_available || (u.last_check && u.last_check.update_available));
+        const autoOn = u.auto_update !== false;
+        const updMsg = u.message || u.error || (hasUpd ? `Nova versão v${latestVer} disponível no GitHub (SHA-256 verificado).` : `SaviaOS v${curVer} está atualizado (canal stable · SaviaOS/savia).`);
         c.innerHTML = `
           <h1>Sistema</h1>
           <div class="card">
@@ -441,7 +481,27 @@
                   <div class="muted">${esc(sys.kernel || '')} · ${esc(sys.hostname || 'savia')} · ${sys.disk_free_gb || info.disk_free_gb || ''} GB livres</div>
                 </div>
               </div>
-              <span class="pill on">Sandbox</span>
+              <span class="pill on">v${esc(curVer)}</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row">
+              <div>
+                <strong>Atualizações Automáticas (GitHub Releases)</strong>
+                <div class="muted">${esc(updMsg)}</div>
+              </div>
+              <span class="pill ${hasUpd ? 'off' : 'on'}">${updBusy ? 'Verificando...' : (hasUpd ? 'v' + esc(latestVer) + ' disponível' : 'Atualizado')}</span>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>Atualizar automaticamente novas releases</strong>
+                <div class="muted">Timer systemd a cada 6h com validação SHA-256 e backup para rollback</div>
+              </div>
+              <button class="btn ${autoOn ? 'primary' : ''}" onclick="toggleAutoUpdate()">${autoOn ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="row div-row" style="justify-content:flex-start; gap:8px;">
+              <button class="btn" onclick="checkSystemUpdate()" ${updBusy ? 'disabled' : ''}>Verificar agora</button>
+              ${hasUpd ? `<button class="btn primary" onclick="applySystemUpdate()" ${updBusy ? 'disabled' : ''}>Atualizar para v${esc(latestVer)}</button>` : ''}
             </div>
           </div>
         `;

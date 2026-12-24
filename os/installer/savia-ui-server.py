@@ -3461,6 +3461,22 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             self._json(200, {"theme": "light" if t == "light" else "dark"})
             return
+        if path == "/api/system/update":
+            action = "check" if (qs.get("check") or [""])[0] in ("1", "true") else "status"
+            updater = Path("/usr/local/bin/savia-update")
+            if updater.exists():
+                try:
+                    proc = subprocess.run([str(updater), action], capture_output=True, text=True, timeout=20)
+                    out = json.loads(proc.stdout.strip() or "{}")
+                    self._json(200, out)
+                    return
+                except Exception as e:
+                    self._json(200, {"ok": False, "error": str(e), "current_version": "0.1.0", "auto_update": True})
+                    return
+            ver_f = Path("/etc/saviaos-version")
+            ver = ver_f.read_text(encoding="utf-8").strip() if ver_f.exists() else "0.1.0"
+            self._json(200, {"ok": True, "current_version": ver, "update_available": False, "auto_update": True})
+            return
         if path == "/api/catalog":
             self._json(200, get_catalog_state())
             return
@@ -3721,6 +3737,46 @@ class Handler(BaseHTTPRequestHandler):
             mode = "light" if str(data.get("theme", "")).lower() == "light" else "dark"
             subprocess.run(["/usr/local/bin/savia-theme", mode], env=wayland_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self._json(200, {"ok": True, "theme": mode})
+            return
+
+        if path == "/api/system/update/config":
+            auto_upd = bool(data.get("auto_update", True))
+            payload = json.dumps({"auto_update": auto_upd, "channel": "stable"}, indent=2) + "\n"
+            ucfg = HOME / ".config/saviaos/updater.json"
+            ucfg.parent.mkdir(parents=True, exist_ok=True)
+            ucfg.write_text(payload, encoding="utf-8")
+            updater = Path("/usr/local/bin/savia-update")
+            if updater.exists():
+                try:
+                    subprocess.run(
+                        ["sudo", "-n", str(updater), "config", "--auto", "true" if auto_upd else "false"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=10,
+                    )
+                except Exception:
+                    pass
+            self._json(200, {"ok": True, "auto_update": auto_upd})
+            return
+
+        if path == "/api/system/update/apply":
+            updater = Path("/usr/local/bin/savia-update")
+            if not updater.exists():
+                self._json(400, {"ok": False, "error": "savia-update não instalado."})
+                return
+            try:
+                proc = subprocess.run(["sudo", "-n", str(updater), "apply"], capture_output=True, text=True, timeout=180)
+                raw = proc.stdout.strip()
+                if raw:
+                    res = json.loads(raw)
+                else:
+                    err = (proc.stderr or "").strip() or "Execute `sudo savia-update apply` no terminal."
+                    res = {"ok": False, "error": err}
+                self._json(200 if res.get("ok") else 500, res)
+                if res.get("ok") and res.get("updated"):
+                    _schedule_self_reload(1.2)
+            except Exception as e:
+                self._json(500, {"ok": False, "error": str(e)})
             return
 
         if path == "/api/settings/dock":
@@ -4042,7 +4098,31 @@ class Handler(BaseHTTPRequestHandler):
         return
 
 
+_HTTP_SERVER = None
+
+
+def _schedule_self_reload(delay_s: float = 1.0) -> None:
+    def _do_reload() -> None:
+        time.sleep(delay_s)
+        try:
+            if _HTTP_SERVER is not None:
+                _HTTP_SERVER.server_close()
+        except Exception:
+            pass
+        os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve())])
+
+    threading.Thread(target=_do_reload, daemon=True).start()
+
+
 if __name__ == "__main__":
+    import signal
+
+    def _on_sighup(_signum, _frame) -> None:
+        _schedule_self_reload(0.3)
+
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, _on_sighup)
+
     if os.environ.get("SAVIAOS_NODE_ONLY") != "1":
         try:
             apply_file_manager_settings(load_config(), restart_if_running=False)
@@ -4052,4 +4132,6 @@ if __name__ == "__main__":
         threading.Thread(target=_agent_scheduler_loop, daemon=True).start()
         threading.Thread(target=_audio_rules_watcher, daemon=True).start()
     host = os.environ.get("SAVIAOS_HOST", "0.0.0.0")
-    ThreadingHTTPServer((host, 7777), Handler).serve_forever()
+    ThreadingHTTPServer.allow_reuse_address = True
+    _HTTP_SERVER = ThreadingHTTPServer((host, 7777), Handler)
+    _HTTP_SERVER.serve_forever()
