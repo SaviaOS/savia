@@ -8,9 +8,12 @@ PAYLOAD="/tmp/savia-payload"
 
 echo "==> [Savia 0.1] Iniciando pós-instalação..."
 
-# 1. Garante repositórios contrib + non-free-firmware para Wi-Fi e GPUs de hardware real
+# 1. Garante repositórios contrib + non-free-firmware para Wi-Fi, áudio SOF e GPUs Intel/AMD
 if [[ -f /etc/apt/sources.list ]]; then
   sed -i -E 's/^(deb(-src)?\s+\S+\s+\S+\s+main)(\s*)$/\1 contrib non-free non-free-firmware/g' /etc/apt/sources.list || true
+fi
+if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+  sed -i -E 's/^Components:\s*main$/Components: main contrib non-free non-free-firmware/g' /etc/apt/sources.list.d/debian.sources || true
 fi
 
 # 2. Detecta usuário principal criado pelo instalador (ou cria 'savia')
@@ -47,9 +50,30 @@ apt-get install -y -qq --no-install-recommends \
   flatpak chromium chromium-l10n evince aria2 xdg-utils greetd \
   fonts-dejavu-core fonts-inter fonts-jetbrains-mono
 
-# Firmware comum de notebooks/PCs (best-effort; não falha se algum pacote não existir na arch)
-apt-get install -y -qq --no-install-recommends \
-  firmware-linux-free firmware-iwlwifi firmware-realtek firmware-amd-graphics firmware-misc-nonfree || true
+# Firmware e aceleração de hardware real (notebooks/PCs Intel e AMD — best-effort por pacote)
+HW_PKGS=(
+  firmware-linux-free
+  firmware-iwlwifi
+  firmware-realtek
+  firmware-amd-graphics
+  firmware-misc-nonfree
+  mesa-vulkan-drivers
+  mesa-va-drivers
+  bluez
+)
+if [[ "$(dpkg --print-architecture)" == "amd64" ]]; then
+  HW_PKGS+=(
+    intel-microcode
+    amd64-microcode
+    firmware-intel-graphics
+    firmware-intel-sound
+    firmware-sof-signed
+    intel-media-va-driver
+  )
+fi
+for pkg in "${HW_PKGS[@]}"; do
+  apt-get install -y -qq --no-install-recommends "$pkg" || true
+done
 
 update-alternatives --set x-www-browser /usr/bin/chromium 2>/dev/null || true
 
