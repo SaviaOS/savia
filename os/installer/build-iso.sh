@@ -115,6 +115,7 @@ cp "${REPO_DIR}/os/installer/preseed-auto.cfg" "${WORK}/initrd-patch/preseed-aut
 xorriso -osirrox on -indev "$BASE_ISO" \
   -extract "/${INSTALL_SUB}/gtk/initrd.gz" "${WORK}/gtk-initrd.gz" \
   -extract "/${INSTALL_SUB}/initrd.gz" "${WORK}/cli-initrd.gz" >/dev/null 2>&1
+chmod 0644 "${WORK}/gtk-initrd.gz" "${WORK}/cli-initrd.gz"
 
 cat "${WORK}/preseed.cpio.gz" >> "${WORK}/gtk-initrd.gz"
 cat "${WORK}/preseed.cpio.gz" >> "${WORK}/cli-initrd.gz"
