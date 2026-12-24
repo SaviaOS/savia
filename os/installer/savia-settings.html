@@ -213,6 +213,11 @@
         body: JSON.stringify({ theme: mode }),
       });
     }
+    window.__saviaSetTheme = (mode) => {
+      theme = mode === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = theme;
+      render();
+    };
     async function installModel(id) {
       await fetch('/api/catalog/install', {
         method: 'POST', headers: {'Content-Type':'application/json'},

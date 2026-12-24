@@ -56,7 +56,7 @@ WATCHER_XML = """
 
 CSS_DARK = """
 *:focus { outline: none; }
-window {
+window.topbar-win {
   background-color: rgba(17, 17, 19, 0.90);
   border-bottom: 1px solid #26262a;
   color: #e4e4e7;
@@ -64,6 +64,19 @@ window {
   font-size: 12.5px;
   font-weight: 500;
 }
+window.popup, window.popup.background, window.csd.popup, decoration {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+tooltip, tooltip.background {
+  background-color: rgba(24, 24, 27, 0.96);
+  color: #f4f4f5;
+  border: 1px solid #35353a;
+  border-radius: 8px;
+}
+tooltip label { color: #f4f4f5; padding: 2px 4px; font-size: 12px; }
 .bar-root { padding: 0 8px; }
 .bar-btn {
   background: transparent; border: none; border-radius: 6px; padding: 2px 9px;
@@ -80,12 +93,31 @@ window {
 .tray-btn.menu-open { background-color: #323238; }
 .tray-btn.agent-busy { background-color: rgba(244, 244, 245, 0.14); border: 1px solid #52525b; }
 .clock-btn { font-weight: 600; color: #f4f4f5; padding: 2px 9px; }
-menu { background-color: #18181b; color: #e4e4e7; border: 1px solid #2e2e33; border-radius: 10px; padding: 5px; }
-menuitem { padding: 6px 12px 6px 10px; border-radius: 6px; font-family: "Inter", "DejaVu Sans", sans-serif; font-size: 12.8px; font-weight: 500; }
-menuitem:hover { background-color: #27272a; color: #ffffff; }
-menuitem:disabled label { color: #71717a; font-size: 11.8px; }
-.menu-row-danger { color: #fca5a5; }
-separator { background-color: #26262a; margin: 4px 8px; min-height: 1px; }
+menu, .menu, .context-menu {
+  background-color: #18181b;
+  background-image: none;
+  color: #e4e4e7;
+  border: 1px solid #2e2e33;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: none;
+}
+menu menuitem, .menu menuitem {
+  background-color: transparent;
+  background-image: none;
+  color: #e4e4e7;
+  padding: 6px 12px 6px 10px;
+  border-radius: 7px;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 12.8px;
+  font-weight: 500;
+}
+menu menuitem label, .menu menuitem label { color: #e4e4e7; }
+menu menuitem:hover, .menu menuitem:hover { background-color: #27272a; color: #ffffff; }
+menu menuitem:hover label, .menu menuitem:hover label { color: #ffffff; }
+menu menuitem:disabled label { color: #71717a; font-size: 11.8px; }
+menu menuitem label.menu-row-danger { color: #fca5a5; }
+menu separator, separator { background-color: #26262a; margin: 4px 8px; min-height: 1px; }
 window.audio-overlay { background-color: transparent; border: none; }
 .audio-card {
   background-color: rgba(24, 24, 28, 0.97);
@@ -97,7 +129,7 @@ window.audio-overlay { background-color: transparent; border: none; }
 .audio-title { font-size: 13px; font-weight: 700; color: #f4f4f5; }
 .audio-sec { font-size: 10.5px; font-weight: 700; color: #71717a; margin-top: 4px; }
 .audio-app-name { font-size: 12px; font-weight: 600; color: #e4e4e7; }
-.audio-pct { font-size: 11.5px; font-weight: 600; color: #60a5fa; font-family: "JetBrains Mono", monospace; }
+.audio-pct { font-size: 11.5px; font-weight: 600; color: #f4a158; font-family: "JetBrains Mono", monospace; }
 .audio-muted { font-size: 11.5px; color: #71717a; }
 .audio-icon-btn {
   background-color: rgba(255, 255, 255, 0.07);
@@ -120,7 +152,7 @@ window.audio-overlay { background-color: transparent; border: none; }
   font-weight: 500;
   box-shadow: none;
 }
-.audio-foot-btn:hover { background-color: #0a84ff; border-color: #0a84ff; color: #ffffff; }
+.audio-foot-btn:hover { background-color: #e55935; border-color: #e55935; color: #ffffff; }
 scale.vol-slider { padding: 4px 0; }
 scale.vol-slider trough {
   min-height: 12px;
@@ -132,7 +164,7 @@ scale.vol-slider highlight {
   min-height: 12px;
   border-radius: 999px;
   background-image: none;
-  background-color: #0a84ff;
+  background-color: #e55935;
 }
 scale.vol-slider slider {
   min-width: 18px;
@@ -149,39 +181,71 @@ scale.vol-slider-sm slider { min-width: 14px; min-height: 14px; }
 
 CSS_LIGHT = """
 *:focus { outline: none; }
-window {
-  background-color: rgba(248, 248, 250, 0.92);
-  border-bottom: 1px solid #e4e4e7;
+window.topbar-win {
+  background-color: rgba(250, 247, 242, 0.92);
+  border-bottom: 1px solid #e4dfd7;
   color: #18181b;
   font-family: "Inter", "DejaVu Sans", sans-serif;
   font-size: 12.5px;
   font-weight: 500;
 }
+window.popup, window.popup.background, window.csd.popup, decoration {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+tooltip, tooltip.background {
+  background-color: rgba(255, 255, 255, 0.98);
+  color: #18181b;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+}
+tooltip label { color: #18181b; padding: 2px 4px; font-size: 12px; }
 .bar-root { padding: 0 8px; }
 .bar-btn {
   background: transparent; border: none; border-radius: 6px; padding: 2px 9px;
   margin: 2px 1px; color: #3f3f46; box-shadow: none; min-height: 22px;
 }
-.bar-btn:hover { background-color: #e4e4e7; color: #111113; }
-.bar-btn.menu-open { background-color: #d4d4d8; color: #111113; }
+.bar-btn:hover { background-color: rgba(24, 24, 27, 0.08); color: #111113; }
+.bar-btn.menu-open { background-color: rgba(24, 24, 27, 0.13); color: #111113; }
 .bar-brand { font-weight: 700; color: #111113; padding: 2px 10px; }
 .tray-btn {
   background: transparent; border: none; border-radius: 6px; padding: 2px 7px;
   margin: 2px 1px; box-shadow: none; min-height: 22px;
 }
-.tray-btn:hover { background-color: #e4e4e7; }
-.tray-btn.menu-open { background-color: #d4d4d8; }
-.tray-btn.agent-busy { background-color: rgba(24, 24, 27, 0.12); border: 1px solid #a1a1aa; }
+.tray-btn:hover { background-color: rgba(24, 24, 27, 0.08); }
+.tray-btn.menu-open { background-color: rgba(24, 24, 27, 0.13); }
+.tray-btn.agent-busy { background-color: rgba(229, 89, 53, 0.14); border: 1px solid rgba(229, 89, 53, 0.40); }
 .clock-btn { font-weight: 600; color: #111113; padding: 2px 9px; }
-menu { background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 5px; }
-menuitem { padding: 6px 12px 6px 10px; border-radius: 6px; font-family: "Inter", "DejaVu Sans", sans-serif; font-size: 12.8px; font-weight: 500; }
-menuitem:hover { background-color: #ececef; color: #111113; }
-menuitem:disabled label { color: #71717a; font-size: 11.8px; }
-.menu-row-danger { color: #dc2626; }
-separator { background-color: #e4e4e7; margin: 4px 8px; min-height: 1px; }
+menu, .menu, .context-menu {
+  background-color: #ffffff;
+  background-image: none;
+  color: #18181b;
+  border: 1px solid #d4d4d8;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: none;
+}
+menu menuitem, .menu menuitem {
+  background-color: transparent;
+  background-image: none;
+  color: #18181b;
+  padding: 6px 12px 6px 10px;
+  border-radius: 7px;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 12.8px;
+  font-weight: 500;
+}
+menu menuitem label, .menu menuitem label { color: #18181b; }
+menu menuitem:hover, .menu menuitem:hover { background-color: #f1efec; color: #111113; }
+menu menuitem:hover label, .menu menuitem:hover label { color: #111113; }
+menu menuitem:disabled label { color: #71717a; font-size: 11.8px; }
+menu menuitem label.menu-row-danger { color: #dc2626; }
+menu separator, separator { background-color: #e4e4e7; margin: 4px 8px; min-height: 1px; }
 window.audio-overlay { background-color: transparent; border: none; }
 .audio-card {
-  background-color: rgba(255, 255, 255, 0.97);
+  background-color: rgba(255, 255, 255, 0.98);
   border: 1px solid #d4d4d8;
   border-radius: 14px;
   padding: 12px 14px;
@@ -190,10 +254,10 @@ window.audio-overlay { background-color: transparent; border: none; }
 .audio-title { font-size: 13px; font-weight: 700; color: #18181b; }
 .audio-sec { font-size: 10.5px; font-weight: 700; color: #71717a; margin-top: 4px; }
 .audio-app-name { font-size: 12px; font-weight: 600; color: #27272a; }
-.audio-pct { font-size: 11.5px; font-weight: 600; color: #007aff; font-family: "JetBrains Mono", monospace; }
+.audio-pct { font-size: 11.5px; font-weight: 600; color: #c2411f; font-family: "JetBrains Mono", monospace; }
 .audio-muted { font-size: 11.5px; color: #71717a; }
 .audio-icon-btn {
-  background-color: #f1f1f4;
+  background-color: #f4f2ee;
   border: 1px solid #d4d4d8;
   border-radius: 8px;
   padding: 3px 7px;
@@ -201,10 +265,10 @@ window.audio-overlay { background-color: transparent; border: none; }
   box-shadow: none;
   min-height: 24px;
 }
-.audio-icon-btn:hover { background-color: #e4e4e7; color: #111113; }
-.audio-icon-btn.is-muted { background-color: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #dc2626; }
+.audio-icon-btn:hover { background-color: #e8e5df; color: #111113; }
+.audio-icon-btn.is-muted { background-color: rgba(220, 38, 38, 0.12); border-color: rgba(220, 38, 38, 0.4); color: #dc2626; }
 .audio-foot-btn {
-  background-color: #f1f1f4;
+  background-color: #f4f2ee;
   border: 1px solid #d4d4d8;
   border-radius: 8px;
   padding: 6px 10px;
@@ -213,7 +277,7 @@ window.audio-overlay { background-color: transparent; border: none; }
   font-weight: 500;
   box-shadow: none;
 }
-.audio-foot-btn:hover { background-color: #007aff; border-color: #007aff; color: #ffffff; }
+.audio-foot-btn:hover { background-color: #e55935; border-color: #e55935; color: #ffffff; }
 scale.vol-slider { padding: 4px 0; }
 scale.vol-slider trough {
   min-height: 12px;
@@ -225,7 +289,7 @@ scale.vol-slider highlight {
   min-height: 12px;
   border-radius: 999px;
   background-image: none;
-  background-color: #007aff;
+  background-color: #e55935;
 }
 scale.vol-slider slider {
   min-width: 18px;
@@ -283,7 +347,7 @@ def load_menu_pixbuf(name: str, size: int = 15, tone: str = "default") -> GdkPix
     is_light = read_theme() == "light"
     palette = {
         "default": "#3F3F46" if is_light else "#D4D4D8",
-        "accent": "#0070F2" if is_light else "#38BDF8",
+        "accent": "#C2411F" if is_light else "#F4A158",
         "danger": "#DC2626" if is_light else "#F87171",
         "success": "#16A34A" if is_light else "#4ADE80",
         "muted": "#71717A",
@@ -757,6 +821,7 @@ class SaviaTopBar(Gtk.Window):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.set_title("Savia Menu Bar")
         self.set_app_paintable(True)
+        self.get_style_context().add_class("topbar-win")
         screen = self.get_screen()
         vis = screen.get_rgba_visual()
         if vis:
@@ -772,7 +837,7 @@ class SaviaTopBar(Gtk.Window):
         self.set_size_request(-1, 30)
 
         self.css_prov = Gtk.CssProvider()
-        Gtk.StyleContext.add_provider_for_screen(screen, self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.StyleContext.add_provider_for_screen(screen, self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         self._apply_theme()
 
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
@@ -860,7 +925,14 @@ class SaviaTopBar(Gtk.Window):
                 self.audio_img.set_from_icon_name("audio-volume-high-symbolic", Gtk.IconSize.MENU)
 
     def _apply_theme(self) -> bool:
-        css = CSS_LIGHT if read_theme() == "light" else CSS_DARK
+        mode = read_theme()
+        settings = Gtk.Settings.get_default()
+        if settings is not None:
+            try:
+                settings.set_property("gtk-application-prefer-dark-theme", mode != "light")
+            except Exception:
+                pass
+        css = CSS_LIGHT if mode == "light" else CSS_DARK
         self.css_prov.load_from_data(css.encode("utf-8"))
         self._refresh_bar_icons()
         return True
@@ -948,6 +1020,8 @@ class SaviaTopBar(Gtk.Window):
                 self._active_menu.popdown()
             except Exception:
                 pass
+        if self._active_btn is not None:
+            self._active_btn.get_style_context().remove_class("menu-open")
         btn.get_style_context().add_class("menu-open")
         self._active_btn = btn
         self._active_menu = menu
@@ -959,6 +1033,12 @@ class SaviaTopBar(Gtk.Window):
                 self._active_btn = None
 
         menu.connect("deactivate", on_deactivate)
+        top = menu.get_toplevel()
+        if isinstance(top, Gtk.Window):
+            top.set_app_paintable(True)
+            vis = top.get_screen().get_rgba_visual()
+            if vis:
+                top.set_visual(vis)
         menu.show_all()
         if align_right:
             menu.popup_at_widget(btn, Gdk.Gravity.SOUTH_EAST, Gdk.Gravity.NORTH_EAST, event)

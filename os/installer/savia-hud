@@ -139,6 +139,12 @@ class SaviaWindowApp(Gtk.Application):
 
     def _apply_theme(self) -> bool:
         mode = read_theme()
+        settings = Gtk.Settings.get_default()
+        if settings is not None:
+            try:
+                settings.set_property("gtk-application-prefer-dark-theme", mode != "light")
+            except Exception:
+                pass
         if self.css_prov is not None:
             self.css_prov.load_from_data(CSS_LIGHT if mode == "light" else CSS_DARK)
         if self.webview is not None:
@@ -146,7 +152,10 @@ class SaviaWindowApp(Gtk.Application):
             bg.parse("#ffffff" if mode == "light" else "#131316")
             self.webview.set_background_color(bg)
             try:
-                self.webview.evaluate_javascript(f"document.documentElement.dataset.theme='{mode}';", -1, None, None, None, None, None)
+                self.webview.evaluate_javascript(
+                    f"document.documentElement.dataset.theme='{mode}';if(window.__saviaSetTheme)window.__saviaSetTheme('{mode}');",
+                    -1, None, None, None, None, None,
+                )
             except Exception:
                 pass
         return True
@@ -171,7 +180,7 @@ class SaviaWindowApp(Gtk.Application):
         if not win:
             self.css_prov = Gtk.CssProvider()
             Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                Gdk.Display.get_default(), self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
             )
 
             title = {"settings": "Ajustes", "files": "Arquivos", "docs": "Savia Docs"}.get(self.mode, "Savia")

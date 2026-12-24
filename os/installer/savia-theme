@@ -182,26 +182,30 @@ def apply_theme(mode: str) -> str:
         )
     gtk3_css = (
         "*:focus { outline: none; }\n"
-        "window, .background { background-color: #ffffff; color: #18181b; }\n"
+        "window.background:not(.popup):not(.csd) { background-color: #ffffff; color: #18181b; }\n"
+        "window.popup, window.popup.background, window.csd.popup, decoration { background-color: transparent; background-image: none; border: none; box-shadow: none; }\n"
+        "tooltip, tooltip.background { background-color: rgba(255,255,255,0.98); color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; }\n"
         "toolbar, menubar, headerbar, .sidebar, paned > widget:first-child { background-color: #f7f7f8; border-color: #e4e4e7; }\n"
         "treeview.view, iconview.view { background-color: #ffffff; color: #18181b; }\n"
         "treeview.view:selected, iconview.view:selected, row:selected { background-color: #ececef; color: #111113; }\n"
         "entry { background-color: #fafafa; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; padding: 5px 9px; }\n"
         "combobox button.combo, combobox > box > button { background-color: #f7f7f8; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; padding: 5px 10px; box-shadow: none; background-image: none; }\n"
         "combobox button.combo:hover, combobox > box > button:hover { background-color: #ececef; border-color: #e55935; }\n"
-        "menu, .menu, .context-menu, popover.background { background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 4px; box-shadow: 0 10px 26px rgba(24,24,27,0.14); }\n"
+        "menu, .menu, .context-menu, popover.background { background-color: #ffffff; background-image: none; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 4px; box-shadow: none; }\n"
         "menu menuitem, .menu menuitem, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #18181b; }\n"
-        "menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #ececef; color: #111113; }\n"
+        "menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #f1efec; color: #111113; }\n"
     ) if mode == "light" else (
         "*:focus { outline: none; }\n"
-        "window, .background { background-color: #111113; color: #f4f4f5; }\n"
+        "window.background:not(.popup):not(.csd) { background-color: #111113; color: #f4f4f5; }\n"
+        "window.popup, window.popup.background, window.csd.popup, decoration { background-color: transparent; background-image: none; border: none; box-shadow: none; }\n"
+        "tooltip, tooltip.background { background-color: rgba(24,24,27,0.96); color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; }\n"
         "toolbar, menubar, headerbar, .sidebar, paned > widget:first-child { background-color: #18181b; border-color: #26262a; }\n"
         "treeview.view, iconview.view { background-color: #111113; color: #e4e4e7; }\n"
         "treeview.view:selected, iconview.view:selected, row:selected { background-color: #27272a; color: #f4f4f5; }\n"
         "entry { background-color: #161618; color: #f4f4f5; border: 1px solid #2e2e33; border-radius: 8px; padding: 5px 9px; }\n"
         "combobox button.combo, combobox > box > button { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; padding: 5px 10px; box-shadow: none; background-image: none; }\n"
         "combobox button.combo:hover, combobox > box > button:hover { background-color: #27272a; border-color: #e55935; }\n"
-        "menu, .menu, .context-menu, popover.background { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0,0,0,0.50); }\n"
+        "menu, .menu, .context-menu, popover.background { background-color: #18181b; background-image: none; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: none; }\n"
         "menu menuitem, .menu menuitem, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #e4e4e7; }\n"
         "menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #27272a; color: #ffffff; }\n"
     )
@@ -225,13 +229,25 @@ def apply_theme(mode: str) -> str:
     (HOME / ".config/gtk-3.0/gtk.css").write_text(gtk3_css, encoding="utf-8")
     (HOME / ".config/gtk-4.0/gtk.css").write_text(gtk4_css, encoding="utf-8")
 
-    # 3. Terminal foot
+    # 3. Terminal foot + launcher fuzzel
     foot_dir = HOME / ".config/foot"
     foot_dir.mkdir(parents=True, exist_ok=True)
+    fuzzel_dir = HOME / ".config/fuzzel"
+    fuzzel_dir.mkdir(parents=True, exist_ok=True)
     if mode == "light":
         (foot_dir / "foot.ini").write_text("[main]\nfont=JetBrains Mono:size=10.5\npad=12x10\n\n[colors]\nbackground=ffffff\nforeground=18181b\nselection-background=e4e4e7\nselection-foreground=111113\n", encoding="utf-8")
+        (fuzzel_dir / "fuzzel.ini").write_text(
+            '[main]\nfont=Inter:size=12\nicon-theme=Papirus-Light\nprompt="  Buscar app...  "\nwidth=38\nlines=10\nhorizontal-pad=18\nvertical-pad=14\ninner-pad=8\nborder-width=1\nborder-radius=14\n\n'
+            "[colors]\nbackground=faf7f2f5\ntext=18181bff\nprompt=c2411fff\ninput=111113ff\nmatch=e55935ff\nselection=ece7e0ff\nselection-text=111113ff\nselection-match=c2411fff\nborder=d4cdc4ff\n",
+            encoding="utf-8",
+        )
     else:
         (foot_dir / "foot.ini").write_text("[main]\nfont=JetBrains Mono:size=10.5\npad=12x10\n\n[colors]\nbackground=111113\nforeground=e4e4e7\nselection-background=27272a\nselection-foreground=f4f4f5\n", encoding="utf-8")
+        (fuzzel_dir / "fuzzel.ini").write_text(
+            '[main]\nfont=Inter:size=12\nicon-theme=Papirus-Dark\nprompt="  Buscar app...  "\nwidth=38\nlines=10\nhorizontal-pad=18\nvertical-pad=14\ninner-pad=8\nborder-width=1\nborder-radius=14\n\n'
+            "[colors]\nbackground=18181bf2\ntext=e4e4e7ff\nprompt=f4a158ff\ninput=f4f4f5ff\nmatch=f4a158ff\nselection=27272aff\nselection-text=ffffffff\nselection-match=f4a158ff\nborder=35353aff\n",
+            encoding="utf-8",
+        )
 
     # 4. Wallpaper
     wall = WALL_LIGHT if mode == "light" else WALL_DARK
@@ -247,7 +263,7 @@ def apply_theme(mode: str) -> str:
     subprocess.Popen(["swaybg", "-i", str(wall), "-m", "fill"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # 5. Notifica barra superior, dock e janelas SaviaOS (SIGUSR2)
-    for pat in ("/usr/local/bin/savia-topbar", "/usr/local/bin/savia-dock", "/usr/local/bin/savia-hud"):
+    for pat in ("^python3 /usr/local/bin/savia-topbar", "^python3 /usr/local/bin/savia-dock", "^python3 /usr/local/bin/savia-hud"):
         subprocess.run(["pkill", "-USR2", "-f", pat], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return mode
 

@@ -205,14 +205,16 @@ done
 
 cat > "${TARGET_HOME}/.config/gtk-3.0/gtk.css" <<'EOF'
 *:focus { outline: none; }
-window, .background { background-color: #111113; color: #f4f4f5; }
+window.background:not(.popup):not(.csd) { background-color: #111113; color: #f4f4f5; }
+window.popup, window.popup.background, window.csd.popup, decoration { background-color: transparent; background-image: none; border: none; box-shadow: none; }
+tooltip, tooltip.background { background-color: rgba(24,24,27,0.96); color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; }
 toolbar, menubar, headerbar, .sidebar, paned > widget:first-child { background-color: #18181b; border-color: #26262a; }
 treeview.view, iconview.view { background-color: #111113; color: #e4e4e7; }
 treeview.view:selected, iconview.view:selected, row:selected { background-color: #27272a; color: #f4f4f5; }
 entry { background-color: #161618; color: #f4f4f5; border: 1px solid #2e2e33; border-radius: 8px; padding: 5px 9px; }
 combobox button.combo, combobox > box > button { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; padding: 5px 10px; box-shadow: none; background-image: none; }
 combobox button.combo:hover, combobox > box > button:hover { background-color: #27272a; border-color: #e55935; }
-menu, .menu, .context-menu, popover.background { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0,0,0,0.50); }
+menu, .menu, .context-menu, popover.background { background-color: #18181b; background-image: none; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: none; }
 menu menuitem, .menu menuitem, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #e4e4e7; }
 menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #27272a; color: #ffffff; }
 EOF

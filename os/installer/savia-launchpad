@@ -134,7 +134,7 @@ class Launchpad(Gtk.Window):
 
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS_LIGHT if read_theme() == "light" else CSS_DARK)
-        Gtk.StyleContext.add_provider_for_screen(screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.StyleContext.add_provider_for_screen(screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
         self.all_apps = collect_apps()
         self.visible_apps = list(self.all_apps)
