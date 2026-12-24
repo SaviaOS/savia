@@ -7,28 +7,32 @@
 </p>
 
 <p align="center">
-  <strong>Savia</strong> — distribuição Linux limpa, acolhedora e AI-first construída sobre <strong>Debian 13 (Trixie)</strong>.
+  <strong>English</strong> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.es.md">Español</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SaviaOS/savia/releases/latest"><img alt="Última Release" src="https://img.shields.io/github/v/release/SaviaOS/savia?color=E55935&label=SaviaOS&style=flat-square" /></a>
-  <a href="https://github.com/SaviaOS/savia/actions/workflows/release.yml"><img alt="Pipeline de Release" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/savia/release.yml?label=Release%20CI&style=flat-square" /></a>
+  <strong>Savia</strong> — a clean, welcoming, AI-first Linux distribution built on <strong>Debian 13 (Trixie)</strong>.
+</p>
+
+<p align="center">
+  <a href="https://github.com/SaviaOS/savia/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/SaviaOS/savia?color=E55935&label=SaviaOS&style=flat-square" /></a>
+  <a href="https://github.com/SaviaOS/savia/actions/workflows/release.yml"><img alt="Release Pipeline" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/savia/release.yml?label=Release%20CI&style=flat-square" /></a>
 </p>
 
 ---
 
-## Download da Imagem (Releases Oficiais)
+## Download Image (Official Releases)
 
-Baixe sempre a versão mais recente diretamente em [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/savia/releases/latest):
+Always download the latest release directly from [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/savia/releases/latest):
 
-| Arquitetura | Onde usar | Arquivos na Release |
+| Architecture | Where to use | Release Files |
 | :--- | :--- | :--- |
-| **Intel / AMD (`x86_64`)** | PCs e notebooks Intel / AMD (UEFI e BIOS Legacy), VirtualBox, VMware, Proxmox | `saviaos-vX.Y.Z-intel-x86_64.iso` + `saviaos-update-vX.Y.Z-amd64.tar.gz` |
-| **ARM64 (`aarch64`)** | Mac Apple Silicon (UTM / QEMU), VMs e máquinas ARM64 (UEFI) | `saviaos-vX.Y.Z-arm64.iso` + `saviaos-update-vX.Y.Z-arm64.tar.gz` |
+| **Intel / AMD (`x86_64`)** | Intel / AMD PCs and laptops (UEFI and Legacy BIOS), VirtualBox, VMware, Proxmox | `saviaos-vX.Y.Z-intel-x86_64.iso` + `saviaos-update-vX.Y.Z-amd64.tar.gz` |
+| **ARM64 (`aarch64`)** | Apple Silicon Macs (UTM / QEMU), ARM64 VMs and hardware (UEFI) | `saviaos-vX.Y.Z-arm64.iso` + `saviaos-update-vX.Y.Z-arm64.tar.gz` |
 
-> Release dedicada **Intel / x86_64** também disponível em [`v0.1.0-intel`](https://github.com/SaviaOS/savia/releases/tag/v0.1.0-intel).
+> Dedicated **Intel / x86_64** release is also available at [`v0.1.0-intel`](https://github.com/SaviaOS/savia/releases/tag/v0.1.0-intel).
 
-Verifique a integridade com o `SHA256SUMS.txt` disponível na release:
+Verify file integrity with `SHA256SUMS.txt` included in the release:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS.txt
@@ -36,71 +40,71 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ---
 
-## Versionamento & Atualizações Automáticas (OTA)
+## Versioning & Automatic Updates (OTA)
 
-A **SaviaOS** usa **SemVer** (`VERSION` + `Cargo.toml` + tags `vX.Y.Z` no GitHub) com pipeline automático em [`.github/workflows/release.yml`](.github/workflows/release.yml), notas categorizadas em [`.github/release.yml`](.github/release.yml) e atualizador nativo [`savia-update`](os/installer/savia-update):
+**SaviaOS** uses **SemVer** (`VERSION` + `Cargo.toml` + `vX.Y.Z` tags on GitHub) with an automated pipeline in [`.github/workflows/release.yml`](.github/workflows/release.yml), categorized release notes in [`.github/release.yml`](.github/release.yml), and the native updater [`savia-update`](os/installer/savia-update):
 
-- **Publicar uma nova versão com 1 comando (dispara CI + OTA + ISOs automaticamente):**
+- **Publish a new version with 1 command (automatically triggers CI + OTA + ISOs):**
   ```bash
   bash scripts/release.sh 0.1.2
   ```
-  O GitHub Actions roda os testes, gera os pacotes leves **OTA (`~3 MB`, `amd64` e `arm64`)**, gera as **ISOs completas (`intel-x86_64` e `arm64`)**, calcula `SHA256SUMS.txt` e publica a Release automaticamente com changelog.
-- **No sistema operacional instalado (atualização automática):**
-  - O timer `saviaos-updater.timer` (`systemd`) verifica novas releases a cada 6 horas, valida obrigatoriamente o **SHA-256**, faz backup em `/var/lib/saviaos/backups/` e aplica a atualização em segundo plano (com reload suave sem derrubar sua sessão).
-  - Pode ser controlado em **Ajustes → Sistema** ou via terminal:
+  GitHub Actions runs tests, builds lightweight **OTA packages (`~3 MB`, `amd64` and `arm64`)**, builds full **ISOs (`intel-x86_64` and `arm64`)**, generates `SHA256SUMS.txt`, and publishes the Release automatically with changelog.
+- **On an installed OS (automatic updates):**
+  - The `saviaos-updater.timer` (`systemd`) checks for new releases every 6 hours, enforces **SHA-256** verification, creates a backup in `/var/lib/saviaos/backups/`, and applies the update in the background (with a soft reload without dropping your session).
+  - Controlled via **Settings → System** or the terminal:
     ```bash
-    savia-update status        # mostra versão atual e último check
-    savia-update check         # consulta última Release no GitHub
-    sudo savia-update apply    # baixa, valida SHA-256 e atualiza agora
-    sudo savia-update rollback # volta instantaneamente para a versão anterior
+    savia-update status        # show current version and last check
+    savia-update check         # check latest Release on GitHub
+    sudo savia-update apply    # download, verify SHA-256, and update now
+    sudo savia-update rollback # instantly revert to the previous version
     ```
 
 ---
 
-## Como instalar
+## How to Install
 
-### Em um PC ou Notebook real (`saviaos-vX.Y.Z-intel-x86_64.iso`)
-1. Grave a ISO em um pendrive (4 GB+) usando **BalenaEtcher**, **Rufus** (modo DD/ISO), **Ventoy** ou `dd`:
+### On a Real PC or Laptop (`saviaos-vX.Y.Z-intel-x86_64.iso`)
+1. Flash the ISO to a USB drive (4 GB+) using **BalenaEtcher**, **Rufus** (DD/ISO mode), **Ventoy**, or `dd`:
    ```bash
    sudo dd if=saviaos-vX.Y.Z-intel-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
-2. Dê boot pelo pendrive (UEFI ou Legacy BIOS; se necessário, desative *Secure Boot* no BIOS).
-3. No menu GRUB, selecione **`Instalar SaviaOS X.Y.Z (PC / Notebook - Escolher Disco e Wi-Fi)`**:
-   - Permite escolher rede **Wi-Fi/Ethernet**, criar seu **usuário/senha** e escolher o **disco/partição** com segurança (não apaga discos sem confirmação).
-   - Se a tela piscar/ficar preta em alguma GPU antiga ou NVIDIA, use **`Modo Seguro Video nomodeset`**.
-4. Ao concluir e reiniciar, a máquina entra direto no desktop Wayland da **Savia**.
+2. Boot from the USB drive (UEFI or Legacy BIOS; disable *Secure Boot* in BIOS if needed).
+3. In the GRUB menu, select **`Instalar SaviaOS X.Y.Z (PC / Notebook - Escolher Disco e Wi-Fi)`**:
+   - Lets you choose **Wi-Fi/Ethernet**, create your **user/password**, and safely pick the **disk/partition** (never wipes disks without confirmation).
+   - If the screen flickers or turns black on older or NVIDIA GPUs, use **`Modo Seguro Video nomodeset`**.
+4. Once finished and rebooted, the machine boots straight into the **Savia** Wayland desktop.
 
-> **Requisito durante a instalação:** conexão com a internet (Wi-Fi ou cabo), pois o instalador baixa os pacotes atualizados do Debian 13 + firmware `non-free-firmware` (microcode Intel/AMD, `iwlwifi`, áudio SOF, Vulkan/VA-API) + ambiente Wayland.
+> **Installation requirement:** an active internet connection (Wi-Fi or Ethernet), since the installer fetches up-to-date Debian 13 packages + `non-free-firmware` (Intel/AMD microcode, `iwlwifi`, SOF audio, Vulkan/VA-API) + the Wayland desktop stack.
 
-### Em VM (UTM no Mac Apple Silicon, VirtualBox, QEMU)
-- Selecione `saviaos-vX.Y.Z-arm64.iso` (Mac Apple Silicon) ou `saviaos-vX.Y.Z-intel-x86_64.iso` (x86_64).
-- No GRUB, você pode usar **`Instalar SaviaOS X.Y.Z (Automatico - VM / Disco Dedicado)`** para instalação 100% desassistida (conta padrão: `savia` / senha `savia`, troca livre após o boot).
-
----
-
-## O que vem na Savia 0.1
-
-- **Base limpa Debian 13 Minimal:** zero Snap, áudio **PipeWire**, isolamento com **Bubblewrap** e **Podman**, suporte a **Flatpak (Flathub)** e **NetworkManager** + firmware de hardware real.
-- **Desktop Wayland (`labwc`) com identidade Terracota:** barra superior nativa, Dock, Launchpad em grid, alternância de tema **Escuro / Claro** ao vivo e papéis de parede exclusivos (*Terracota Dusk* e *Alabaster Dawn*).
-- **Chat da Savia & Cérebro Híbrido:** formatação Markdown editorial com syntax highlighting, **Ollama** local + **Mesh** para nós remotos (com token de cluster e seleção por RTT) + integração para CLIs externos (`@antigravity`, `@codex`, `@claude`).
-- **Documentos & Produtividade:** **Savia Docs** (leitor/editor local de Markdown, planilhas `.csv` editáveis, código e preview/exportação `.docx` via `pandoc`), **Evince** (PDF) e Web Apps dedicados do **Google Documentos** e **Google Planilhas**.
+### In a VM (UTM on Apple Silicon Mac, VirtualBox, QEMU)
+- Select `saviaos-vX.Y.Z-arm64.iso` (Apple Silicon Mac) or `saviaos-vX.Y.Z-intel-x86_64.iso` (x86_64).
+- In GRUB, you can pick **`Instalar SaviaOS X.Y.Z (Automatico - VM / Disco Dedicado)`** for a 100% unattended installation (default account: `savia` / password `savia`, changeable anytime after boot).
 
 ---
 
-## Compilar suas próprias ISOs a partir do código
+## What's Inside Savia 0.1
 
-Requer Docker (funciona no macOS Apple Silicon e em Linux):
+- **Clean Debian 13 Minimal base:** zero Snap, **PipeWire** audio, **Bubblewrap** and **Podman** isolation, **Flatpak (Flathub)** support, and **NetworkManager** + real hardware firmware.
+- **Wayland desktop (`labwc`) with Terracota identity:** native top bar, Dock, grid Launchpad, live **Dark / Light** theme switching, and custom wallpapers (*Terracota Dusk* and *Alabaster Dawn*).
+- **Savia Chat & Hybrid Brain:** editorial Markdown formatting with syntax highlighting, local **Ollama** + **Mesh** for remote nodes (with cluster token and RTT-based routing) + native slots for external official CLIs (`@antigravity`, `@codex`, `@claude`).
+- **Documents & Productivity:** **Savia Docs** (local Markdown reader/editor, editable `.csv` spreadsheets, code viewer, and `.docx` preview/export via `pandoc`), **Evince** (PDF), and dedicated Web Apps for **Google Docs** and **Google Sheets**.
+
+---
+
+## Build Your Own ISOs from Source
+
+Requires Docker (works on Apple Silicon macOS and Linux):
 
 ```bash
-# Gera saviaos-vX.Y.Z-intel-x86_64.iso e saviaos-vX.Y.Z-arm64.iso + SHA256SUMS.txt
+# Builds saviaos-vX.Y.Z-intel-x86_64.iso and saviaos-vX.Y.Z-arm64.iso + SHA256SUMS.txt
 bash os/installer/build-iso.sh all
 
-# Ou individualmente:
+# Or individually:
 bash os/installer/build-iso.sh amd64
 bash os/installer/build-iso.sh arm64
 ```
 
-Para subir apenas um **nó Mesh em Docker** em uma VPS:
+To spin up only a **Mesh node in Docker** on a VPS:
 
 ```bash
 cd os/docker
@@ -110,8 +114,10 @@ docker compose up -d --build
 
 ---
 
-## Documentação
+## Documentation
 
-- [Arquitetura técnica (`docs/RFC-001-architecture.md`)](docs/RFC-001-architecture.md)
-- [Visão geral dos componentes (`docs/OVERVIEW.md`)](docs/OVERVIEW.md)
-- [Identidade visual Terracota (`SaviaOS/.github`)](https://github.com/SaviaOS/.github/blob/main/BRAND.md)
+| Document | English | Português (Brasil) | Español |
+| :--- | :--- | :--- | :--- |
+| **Technical Architecture (RFC-001)** | [`docs/RFC-001-architecture.md`](docs/RFC-001-architecture.md) | [`docs/pt-BR/RFC-001-architecture.md`](docs/pt-BR/RFC-001-architecture.md) | [`docs/es/RFC-001-architecture.md`](docs/es/RFC-001-architecture.md) |
+| **Project Overview** | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) | [`docs/pt-BR/OVERVIEW.md`](docs/pt-BR/OVERVIEW.md) | [`docs/es/OVERVIEW.md`](docs/es/OVERVIEW.md) |
+| **Terracota Brand Identity** | [`SaviaOS/.github/BRAND.md`](https://github.com/SaviaOS/.github/blob/main/BRAND.md) | [`BRAND.pt-BR.md`](https://github.com/SaviaOS/.github/blob/main/BRAND.pt-BR.md) | [`BRAND.es.md`](https://github.com/SaviaOS/.github/blob/main/BRAND.es.md) |

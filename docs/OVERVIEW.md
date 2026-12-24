@@ -1,43 +1,47 @@
-# SaviaOS — Visão Geral do Projeto
+<p align="center">
+  <strong>English</strong> · <a href="pt-BR/OVERVIEW.md">Português (Brasil)</a> · <a href="es/OVERVIEW.md">Español</a> · <a href="../README.md">README</a>
+</p>
 
-**SaviaOS** é um sistema operacional open-source **AI-first** construído sobre **Debian 13 Minimal** (zero Snap, zero bloat), com desktop Wayland nativo, assistente executivo capaz de disparar tarefas reais no sistema, central de agentes autônomos e catálogo vivo de modelos open-source — mantendo a fronteira real de segurança e privilégios no kernel Linux.
+# SaviaOS — Project Overview
 
----
-
-## 1. Proposta de Valor
-
-1. **Assistente Executivo Nativo do OS:** conversa naturalmente (texto ou voz), pesquisa dados ao vivo e **executa ações reais** na máquina — abrir sites/apps/pastas, criar e resumir documentos, controlar volume por programa, ajustar a Dock, capturar tela e criar agentes recorrentes.
-2. **Agentes & Automações do Dia a Dia com Aprovação Humana:** rotinas em segundo plano (começando pelo **Agente de E-mail por Temas** via IMAP/SMTP, **Resumo Diário** e **Organizador de Documentos**) que classificam, resumem e enviam rascunhos editáveis para uma **Fila de Aprovações** antes de qualquer ação externa sensível.
-3. **Cérebro Híbrido & Open-Source Global:** roda localmente de graça via **Ollama** + **SaviaOS Mesh (P2P LAN/WireGuard)** com catálogo selecionável de modelos (**Qwen 3, Gemma 3, Llama 3.2, DeepSeek R1**), além de aceitar chaves de API na nuvem (**Gemini, OpenAI, Claude, OpenRouter**) e os **3 slots nativos CLI** (`@antigravity`, `@codex`, `@claude`).
-4. **Segurança no OS, nunca só no prompt:** sistema de **Privilégios e Execução de Ferramentas** nos Ajustes (`Desativado` | `Aprovar` | `Automático`), registro de auditoria, bloqueio determinístico de comandos destrutivos em Rust e isolamento em sandbox Linux (`bubblewrap` + hardening `systemd`).
+**SaviaOS** is an open-source, **AI-first** operating system built on **Debian 13 Minimal** (zero Snap, zero bloat), featuring a native Wayland desktop, an executive assistant capable of running real tasks on the system, an autonomous agent hub, and a live open-source model catalog — while keeping the true security and privilege boundary in the Linux kernel.
 
 ---
 
-## 2. Arquitetura em Camadas
+## 1. Value Proposition
+
+1. **Native OS Executive Assistant:** talks naturally (text or voice), searches live data, and **executes real actions** on the machine — opening sites/apps/folders, creating and summarizing documents, controlling per-app volume, customizing the Dock, taking screenshots, and creating recurring agents.
+2. **Everyday Agents & Automations with Human Approval:** background routines (starting with the **Topic-based Email Agent** over IMAP/SMTP, **Daily Digest**, and **Document Organizer**) that classify, summarize, and push editable drafts to an **Approval Queue** before any sensitive external action.
+3. **Hybrid Brain & Global Open-Source Ecosystem:** runs locally for free via **Ollama** + **SaviaOS Mesh (P2P LAN/WireGuard)** with a selectable model catalog (**Qwen 3, Gemma 3, Llama 3.2, DeepSeek R1**), plus cloud API keys (**Gemini, OpenAI, Claude, OpenRouter**) and **3 native CLI slots** (`@antigravity`, `@codex`, `@claude`).
+4. **Security in the OS, Never Only in the Prompt:** a **Tool Privileges & Execution** system in Settings (`Disabled` | `Approve` | `Automatic`), audit logging, deterministic blocking of destructive commands in Rust, and Linux sandbox isolation (`bubblewrap` + `systemd` hardening).
+
+---
+
+## 2. Layered Architecture
 
 ```mermaid
 flowchart TD
-    subgraph UI["Camada 4 — Desktop Wayland & Apps Nativos"]
-        Topbar["savia-topbar (Menu Bar + Tray SNI + Mixer Rapido)"]
-        Dock["savia-dock (Glass Dock + Stack + Lixeira XDG)"]
-        Launchpad["savia-launchpad (Grid de Apps)"]
+    subgraph UI["Layer 4 — Wayland Desktop & Native Apps"]
+        Topbar["savia-topbar (Menu Bar + SNI Tray + Quick Mixer)"]
+        Dock["savia-dock (Glass Dock + Stack + XDG Trash)"]
+        Launchpad["savia-launchpad (App Grid)"]
         HUD["savia-hud (GTK4 + WebKitGTK)"]
-        Chat["savia-shell.html (Chat + Agentes + Aprovacoes)"]
-        Files["savia-files.html (SaviaOS Arquivos estilo Finder)"]
-        Settings["savia-settings.html (Ajustes estilo macOS)"]
-        Theme["savia-theme (Dark / Light ao vivo via SIGUSR2)"]
+        Chat["savia-shell.html (Chat + Agents + Approvals)"]
+        Files["savia-files.html (Finder-style SaviaOS Files)"]
+        Settings["savia-settings.html (macOS-style Settings)"]
+        Theme["savia-theme (Live Dark / Light via SIGUSR2)"]
         HUD --> Chat
         HUD --> Files
         HUD --> Settings
     end
 
-    subgraph Bridge["Camada 3 — SaviaOS Local Bridge (porta 7777)"]
+    subgraph Bridge["Layer 3 — SaviaOS Local Bridge (port 7777)"]
         Server["savia-ui-server.py (ThreadingHTTPServer)"]
-        Exec["Motor Executivo de Tarefas + Protocolo ACAO"]
-        Agents["Agendador de Agentes + Email IMAP/SMTP + Fila de Aprovacoes"]
-        Policy["Gate de Privilegios (permissions.json + audit.json)"]
-        Audio["Mixer PipeWire por Programa (pw-dump + wpctl)"]
-        Models["Catalogo Vivo de Modelos + Pull Ollama + SaviaOS Mesh UDP 7789"]
+        Exec["Executive Task Engine + ACAO Protocol"]
+        Agents["Agent Scheduler + IMAP/SMTP Email + Approval Queue"]
+        Policy["Privilege Gate (permissions.json + audit.json)"]
+        Audio["Per-App PipeWire Mixer (pw-dump + wpctl)"]
+        Models["Live Model Catalog + Ollama Pull + SaviaOS Mesh UDP 7789"]
         Server --> Policy
         Policy --> Exec
         Policy --> Agents
@@ -45,13 +49,13 @@ flowchart TD
         Server --> Models
     end
 
-    subgraph Core["Camada 2 — SaviaOS Core (Rust) & Isolamento Linux"]
+    subgraph Core["Layer 2 — SaviaOS Core (Rust) & Linux Isolation"]
         RustCore["saviaos CLI / Router / Sandbox (main.rs, router.rs, sandbox.rs)"]
         Kernel["Linux Sandbox: bubblewrap (bwrap) + systemd hardening + Polkit"]
         RustCore --> Kernel
     end
 
-    subgraph Base["Camada 1 — Base Debian 13 Minimal (ARM64 / AMD64)"]
+    subgraph Base["Layer 1 — Debian 13 Minimal Base (ARM64 / AMD64)"]
         OS["Debian Trixie + labwc (Wayland) + PipeWire + Podman + WireGuard + Chromium + ArtCraft"]
     end
 
@@ -63,46 +67,46 @@ flowchart TD
 
 ---
 
-## 3. Componentes do Repositório
+## 3. Repository Components
 
-| Camada | Arquivos | Papel |
+| Layer | Files | Role |
 | :--- | :--- | :--- |
-| **Core Rust** | `src/main.rs`, `src/router.rs`, `src/sandbox.rs` | CLI `saviaos` (`doctor`, `ask`, `voice`, `check-skill`), roteador híbrido, trava anti-comandos destrutivos, wrapper `bwrap` e validador de manifesto de skills. |
-| **Backend Local** | `os/installer/savia-ui-server.py` | Servidor HTTP local (`127.0.0.1:7777`): chat conversacional multi-provedor, motor executivo de ações do OS, agendador de agentes, IMAP/SMTP, fila de aprovações, privilégios/auditoria, SaviaOS Mesh P2P, catálogo de modelos Ollama, APIs do SaviaOS Arquivos e mixer PipeWire por programa. |
-| **Container Nativo** | `os/installer/savia-hud` | Janela GTK4 + WebKitGTK com 3 modos (`Chat`, `--settings=<aba>`, `--files=<local>`), voz (`--voice`), execuções (`--run`) e tema escuro/claro ao vivo (`SIGUSR2`). |
-| **Interfaces** | `os/installer/savia-shell.html`, `savia-files.html`, `savia-settings.html` | Chat + Execuções, SaviaOS Arquivos estilo macOS Finder (barra de diretórios oculta por padrão + Quick Look + Lixeira XDG) e Ajustes do Sistema com Privilégios, Catálogo de Modelos, Conhecimento P2P e Som por programa. |
-| **Desktop Wayland** | `os/installer/savia-topbar`, `savia-dock`, `savia-launchpad`, `savia-theme` | Menu Bar superior com tray SNI + mixer rápido de som, Dock glass com Stack e Lixeira, Launchpad em grid e alternador global de tema Dark/Light. |
-| **Catálogos** | `os/installer/models-catalog.json`, `catalog/models.json` | Manifestos leves da distro para seleção e download em 1 clique de modelos open-source (`qwen3:8b`, `gemma3:4b`, `qwen3:4b`, `llama3.2:3b`, `qwen3:1.7b`, `qwen2.5:1.5b`, `gemma3:12b`, `deepseek-r1:8b`). |
-| **Build & Imagem** | `os/utm/build-utm.sh`, `os/installer/build-iso.sh`, `os/mkosi.conf`, `os/systemd/saviaosd.service` | Build da VM UTM (`SaviaOS.utm` Debian 13 ARM64), ISO bootável automatizada e perfis `mkosi` (`personal` e `enterprise`). |
+| **Rust Core** | `src/main.rs`, `src/router.rs`, `src/sandbox.rs` | `saviaos` CLI (`doctor`, `ask`, `voice`, `check-skill`), hybrid router, destructive-command guard, `bwrap` wrapper, and skill manifest validator. |
+| **Local Backend** | `os/installer/savia-ui-server.py` | Local HTTP server (`127.0.0.1:7777`): multi-provider conversational chat, OS action execution engine, agent scheduler, IMAP/SMTP, approval queue, privileges/auditing, SaviaOS Mesh P2P, Ollama model catalog, SaviaOS Files APIs, and per-app PipeWire mixer. |
+| **Native Container** | `os/installer/savia-hud` | GTK4 + WebKitGTK window with 3 modes (`Chat`, `--settings=<tab>`, `--files=<path>`), voice (`--voice`), runs (`--run`), and live Dark/Light theme switching (`SIGUSR2`). |
+| **Interfaces** | `os/installer/savia-shell.html`, `savia-files.html`, `savia-settings.html` | Chat + Runs, macOS Finder-style SaviaOS Files (hidden directory bar by default + Quick Look + XDG Trash), and System Settings with Privileges, Model Catalog, P2P Knowledge, and per-app Sound. |
+| **Wayland Desktop** | `os/installer/savia-topbar`, `savia-dock`, `savia-launchpad`, `savia-theme` | Top menu bar with SNI tray + quick audio mixer, glass Dock with Stack and Trash, grid Launchpad, and global Dark/Light theme switcher. |
+| **Catalogs** | `os/installer/models-catalog.json`, `catalog/models.json` | Lightweight distro manifests for 1-click selection and download of open-source models (`qwen3:8b`, `gemma3:4b`, `qwen3:4b`, `llama3.2:3b`, `qwen3:1.7b`, `qwen2.5:1.5b`, `gemma3:12b`, `deepseek-r1:8b`). |
+| **Build & Images** | `os/utm/build-utm.sh`, `os/installer/build-iso.sh`, `os/mkosi.conf`, `os/systemd/saviaosd.service` | UTM VM builder (`SaviaOS.utm` Debian 13 ARM64), automated bootable ISOs, and `mkosi` profiles (`personal` and `enterprise`). |
 
 ---
 
-## 4. Segurança, Privilégios e Armazenamento P2P
+## 4. Security, Privileges & P2P Storage
 
-- **Privilégios por ferramenta (`~/.config/saviaos/permissions.json`):** cada capacidade (Busca Web, Leitura/Escrita de Arquivos, Apps Desktop, Leitura/Envio de E-mails, Terminal, Containers) pode ser configurada em `Desativado`, `Aprovar` ou `Automático`, com registro em `~/.config/saviaos/audit.json`.
-- **3 Camadas de Dados (detalhadas na Seção 4.3 da `docs/RFC-001-architecture.md`):**
-  1. **Cofre Privado Local (`~/.config/saviaos/`):** e-mails, senhas (`chmod 600`), conversas e arquivos pessoais — **0% compartilhado no P2P**.
-  2. **Pesos Open-Source (`models-catalog.json`):** baixados via registries abertos (Ollama / Hugging Face) ou compartilhados via SaviaOS Mesh na LAN/WireGuard.
-  3. **Conhecimento Coletivo P2P (`~/.local/share/saviaos/p2p-knowledge/`):** apenas skills, playbooks e LoRAs públicos endereçados por `sha256`, assinados com Ed25519 e validados em sandbox (`saviaos check-skill`).
+- **Per-tool privileges (`~/.config/saviaos/permissions.json`):** each capability (Web Search, File Read/Write, Desktop Apps, Email Read/Send, Terminal, Containers) can be set to `Disabled`, `Approve`, or `Automatic`, logged to `~/.config/saviaos/audit.json`.
+- **3 Data Layers (detailed in Section 4.3 of [`RFC-001-architecture.md`](RFC-001-architecture.md)):**
+  1. **Local Private Vault (`~/.config/saviaos/`):** emails, credentials (`chmod 600`), conversations, and personal files — **0% shared over P2P**.
+  2. **Open-Source Weights (`models-catalog.json`):** downloaded from open registries (Ollama / Hugging Face) or shared over SaviaOS Mesh on LAN/WireGuard.
+  3. **Collective P2P Knowledge (`~/.local/share/saviaos/p2p-knowledge/`):** only public skills, playbooks, and LoRAs addressed by `sha256`, signed with Ed25519, and validated inside a sandbox (`saviaos check-skill`).
 
 ---
 
-## 5. Como Executar e Evoluir
+## 5. Running & Contributing
 
 ```bash
-# 1. Testes unitários do núcleo Rust
+# 1. Rust core unit tests
 cargo test
 cargo run -- doctor
 
-# 2. Build da VM pré-instalada para UTM (ARM64)
+# 2. Build pre-installed UTM VM (ARM64)
 bash os/utm/build-utm.sh
 
-# 3. Build Debian Minimal via mkosi (host Linux)
+# 3. Build Debian Minimal via mkosi (Linux host)
 mkosi -C os --profile=personal build
 ```
 
-### Próximos Marcos
-1. **Browser Agent (CDP/Playwright no Chromium):** automação assistida em abas logadas com permissão dedicada e confirmação humana antes de envios.
-2. **Pareamento 1-clique com GPU do Host / SaviaOS Mesh:** rodar `qwen3:8b` / `gemma3:4b` com aceleração Metal/GPU.
-3. **Daemon Rust `saviaosd` + MCP Server nativo:** expor as ferramentas do OS com política uniforme para `@antigravity`, `@codex` e `@claude`.
-4. **Distribuição P2P real de Skills assinadas (Ed25519)** + **Voz offline completa (`whisper.cpp` + `Piper`)**.
+### Next Milestones
+1. **Browser Agent (CDP/Playwright on Chromium):** assisted automation in logged-in tabs with dedicated permissions and human confirmation before submissions.
+2. **1-click Host GPU / SaviaOS Mesh pairing:** run `qwen3:8b` / `gemma3:4b` with Metal/GPU acceleration.
+3. **Rust `saviaosd` Daemon + Native MCP Server:** expose OS tools under a unified security policy to `@antigravity`, `@codex`, and `@claude`.
+4. **Full P2P distribution of signed Skills (Ed25519)** + **Complete offline voice (`whisper.cpp` + `Piper`)**.
