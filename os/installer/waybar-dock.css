@@ -1,0 +1,70 @@
+* {
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: none;
+  min-height: 0;
+}
+
+window#waybar {
+  background: rgba(18, 25, 38, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 18px;
+  color: #e2e8f0;
+}
+
+#custom-apps,
+#custom-chat,
+#custom-files,
+#custom-browser,
+#custom-photo,
+#custom-term {
+  padding: 7px 12px;
+  margin: 7px 2px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+}
+
+#custom-apps {
+  margin-left: 10px;
+}
+
+#custom-chat {
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+#custom-apps:hover,
+#custom-files:hover,
+#custom-browser:hover,
+#custom-photo:hover,
+#custom-term:hover {
+  background: rgba(59, 130, 246, 0.35);
+  color: #ffffff;
+}
+
+#taskbar {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+#taskbar button {
+  padding: 6px 11px;
+  margin: 7px 3px;
+  border-radius: 11px;
+  background: rgba(30, 41, 59, 0.55);
+  color: #cbd5e1;
+}
+
+#taskbar button.active {
+  background: rgba(59, 130, 246, 0.28);
+  color: #ffffff;
+  border-bottom: 2px solid #60a5fa;
+}
+
+#taskbar button.minimized {
+  opacity: 0.6;
+}

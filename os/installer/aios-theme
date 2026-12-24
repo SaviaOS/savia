@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""AIOS Global Theme Switcher (dark | light | toggle)
+Atualiza ao vivo: wallpaper, labwc (janelas + menu botão direito), GTK3/4, foot,
+aios-topbar, aios-dock e aios-hud sem reiniciar a sessão."""
+import json
+import math
+import os
+import struct
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+HOME = Path.home()
+CFG_FILE = HOME / ".config/aios/theme.json"
+WALL_DARK = Path("/usr/local/share/aios/wallpaper-dark.png")
+WALL_LIGHT = Path("/usr/local/share/aios/wallpaper-light.png")
+THEMERC = HOME / ".local/share/themes/AIOS-Mac/openbox-3/themerc"
+
+
+def get_theme() -> str:
+    try:
+        t = json.loads(CFG_FILE.read_text(encoding="utf-8")).get("theme", "dark")
+        return "light" if t == "light" else "dark"
+    except Exception:
+        return "dark"
+
+
+def make_wallpaper(path: Path, mode: str) -> None:
+    if path.exists() and path.stat().st_size > 40000:
+        return
+    W, H = 1280, 800
+    rows = bytearray()
+    for y in range(H):
+        rows.append(0)
+        ny = y / H
+        for x in range(W):
+            nx = x / W
+            d1 = math.hypot((nx - 0.56) * 1.15, (ny - 0.42) * 1.25)
+            g1 = max(0.0, 1.0 - d1 * 1.05) ** 2.2
+            d2 = math.hypot((nx - 0.34) * 1.35, (ny - 0.64) * 1.30)
+            g2 = max(0.0, 1.0 - d2 * 1.15) ** 2.4
+            if mode == "light":
+                r = int(min(255, 248 - g1 * 6 + g2 * 5))
+                g = int(min(255, 242 - g1 * 28 - g2 * 14))
+                b = int(min(255, 234 - g1 * 42 - g2 * 24))
+                rows.extend((r, g, b))
+            else:
+                r = int(min(255, 24 + g1 * 96 + g2 * 58))
+                g = int(min(255, 16 + g1 * 36 + g2 * 34))
+                b = int(min(255, 24 + g1 * 22 + g2 * 18))
+                rows.extend((r, g, b))
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+    raw = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b"")
+    tmp = Path(f"/tmp/aios-wall-{mode}.png")
+    tmp.write_bytes(raw)
+    subprocess.run(["sudo", "install", "-m", "0644", str(tmp), str(path)], check=False)
+    tmp.unlink(missing_ok=True)
+
+
+THEMERC_DARK = """border.width: 1
+window.titlebar.padding.width: 12
+window.titlebar.padding.height: 6
+window.active.border.color: #2e2e33
+window.inactive.border.color: #222226
+window.active.title.bg.color: #18181b
+window.inactive.title.bg.color: #131316
+window.active.label.text.color: #f4f4f5
+window.inactive.label.text.color: #71717a
+window.label.text.justify: center
+window.button.width: 28
+window.button.height: 26
+window.button.spacing: 2
+window.button.hover.bg.corner-radius: 6
+window.active.button.unpressed.image.color: #a1a1aa
+window.inactive.button.unpressed.image.color: #52525b
+window.active.button.hover.bg.color: #27272a
+window.active.button.hover.image.color: #f4f4f5
+window.active.button.close.hover.bg.color: #dc2626
+window.active.button.close.hover.image.color: #ffffff
+window.active.shadow.size: 46
+window.inactive.shadow.size: 24
+window.active.shadow.color: #0000008c
+window.inactive.shadow.color: #0000004d
+menu.width.min: 196
+menu.width.max: 240
+menu.border.width: 1
+menu.border.color: #2e2e33
+menu.items.bg.color: #18181b
+menu.items.text.color: #e4e4e7
+menu.items.disabled.text.color: #71717a
+menu.items.active.bg.color: #27272a
+menu.items.active.text.color: #ffffff
+menu.items.padding.x: 12
+menu.items.padding.y: 7
+menu.separator.width: 1
+menu.separator.padding.width: 8
+menu.separator.padding.height: 4
+menu.separator.color: #26262a
+osd.bg.color: #18181bf2
+osd.border.color: #3f3f46
+osd.border.width: 1
+osd.label.text.color: #f4f4f5
+osd.window-switcher.width: 520
+osd.window-switcher.padding: 12
+osd.window-switcher.item.active.bg.color: #27272a
+osd.window-switcher.preview.border.width: 1
+osd.window-switcher.preview.border.color: #52525b
+"""
+
+THEMERC_LIGHT = """border.width: 1
+window.titlebar.padding.width: 12
+window.titlebar.padding.height: 6
+window.active.border.color: #d4d4d8
+window.inactive.border.color: #e4e4e7
+window.active.title.bg.color: #f7f7f8
+window.inactive.title.bg.color: #f1f1f3
+window.active.label.text.color: #18181b
+window.inactive.label.text.color: #71717a
+window.label.text.justify: center
+window.button.width: 28
+window.button.height: 26
+window.button.spacing: 2
+window.button.hover.bg.corner-radius: 6
+window.active.button.unpressed.image.color: #52525b
+window.inactive.button.unpressed.image.color: #a1a1aa
+window.active.button.hover.bg.color: #e4e4e7
+window.active.button.hover.image.color: #18181b
+window.active.button.close.hover.bg.color: #dc2626
+window.active.button.close.hover.image.color: #ffffff
+window.active.shadow.size: 42
+window.inactive.shadow.size: 20
+window.active.shadow.color: #0000002e
+window.inactive.shadow.color: #00000018
+menu.width.min: 196
+menu.width.max: 240
+menu.border.width: 1
+menu.border.color: #d4d4d8
+menu.items.bg.color: #ffffff
+menu.items.text.color: #18181b
+menu.items.disabled.text.color: #a1a1aa
+menu.items.active.bg.color: #ececef
+menu.items.active.text.color: #111113
+menu.items.padding.x: 12
+menu.items.padding.y: 7
+menu.separator.width: 1
+menu.separator.padding.width: 8
+menu.separator.padding.height: 4
+menu.separator.color: #e4e4e7
+osd.bg.color: #fffffff2
+osd.border.color: #d4d4d8
+osd.border.width: 1
+osd.label.text.color: #18181b
+osd.window-switcher.width: 520
+osd.window-switcher.padding: 12
+osd.window-switcher.item.active.bg.color: #ececef
+osd.window-switcher.preview.border.width: 1
+osd.window-switcher.preview.border.color: #a1a1aa
+"""
+
+
+def apply_theme(mode: str) -> str:
+    mode = "light" if mode == "light" else "dark"
+    CFG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CFG_FILE.write_text(json.dumps({"theme": mode}), encoding="utf-8")
+
+    # 1. labwc theme (janelas + menu botão direito do desktop)
+    THEMERC.parent.mkdir(parents=True, exist_ok=True)
+    THEMERC.write_text(THEMERC_LIGHT if mode == "light" else THEMERC_DARK, encoding="utf-8")
+    subprocess.run(["pkill", "-HUP", "-x", "labwc"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # 2. GTK3 / GTK4 + PCManFM
+    dark_flag = "0" if mode == "light" else "1"
+    icon_theme = "Papirus-Light" if (mode == "light" and Path("/usr/share/icons/Papirus-Light").exists()) else "Papirus-Dark"
+    for d in ("gtk-3.0", "gtk-4.0"):
+        p = HOME / ".config" / d
+        p.mkdir(parents=True, exist_ok=True)
+        (p / "settings.ini").write_text(
+            f"[Settings]\ngtk-application-prefer-dark-theme={dark_flag}\ngtk-icon-theme-name={icon_theme}\ngtk-font-name=Inter 10\ngtk-decoration-layout=:minimize,maximize,close\n",
+            encoding="utf-8",
+        )
+    gtk3_css = (
+        "*:focus { outline: none; }\n"
+        "window, .background { background-color: #ffffff; color: #18181b; }\n"
+        "toolbar, menubar, headerbar, .sidebar, paned > widget:first-child { background-color: #f7f7f8; border-color: #e4e4e7; }\n"
+        "treeview.view, iconview.view { background-color: #ffffff; color: #18181b; }\n"
+        "treeview.view:selected, iconview.view:selected, row:selected { background-color: #ececef; color: #111113; }\n"
+        "entry { background-color: #fafafa; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; padding: 5px 9px; }\n"
+        "combobox button.combo, combobox > box > button { background-color: #f7f7f8; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; padding: 5px 10px; box-shadow: none; background-image: none; }\n"
+        "combobox button.combo:hover, combobox > box > button:hover { background-color: #ececef; border-color: #e55935; }\n"
+        "menu, .menu, .context-menu, popover.background { background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 4px; box-shadow: 0 10px 26px rgba(24,24,27,0.14); }\n"
+        "menu menuitem, .menu menuitem, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #18181b; }\n"
+        "menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #ececef; color: #111113; }\n"
+    ) if mode == "light" else (
+        "*:focus { outline: none; }\n"
+        "window, .background { background-color: #111113; color: #f4f4f5; }\n"
+        "toolbar, menubar, headerbar, .sidebar, paned > widget:first-child { background-color: #18181b; border-color: #26262a; }\n"
+        "treeview.view, iconview.view { background-color: #111113; color: #e4e4e7; }\n"
+        "treeview.view:selected, iconview.view:selected, row:selected { background-color: #27272a; color: #f4f4f5; }\n"
+        "entry { background-color: #161618; color: #f4f4f5; border: 1px solid #2e2e33; border-radius: 8px; padding: 5px 9px; }\n"
+        "combobox button.combo, combobox > box > button { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; padding: 5px 10px; box-shadow: none; background-image: none; }\n"
+        "combobox button.combo:hover, combobox > box > button:hover { background-color: #27272a; border-color: #e55935; }\n"
+        "menu, .menu, .context-menu, popover.background { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0,0,0,0.50); }\n"
+        "menu menuitem, .menu menuitem, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #e4e4e7; }\n"
+        "menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #27272a; color: #ffffff; }\n"
+    )
+    gtk4_css = (
+        "*:focus { outline: none; }\n"
+        "dropdown > button, combobox button.combo { background-color: #f7f7f8; color: #18181b; border: 1px solid #d4d4d8; border-radius: 8px; padding: 5px 10px; box-shadow: none; }\n"
+        "dropdown > button:hover, combobox button.combo:hover { background-color: #ececef; border-color: #e55935; }\n"
+        "popover > contents, popover.menu > contents { background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 4px; box-shadow: 0 10px 26px rgba(24,24,27,0.14); }\n"
+        "popover > arrow { background-color: #ffffff; border: 1px solid #d4d4d8; }\n"
+        "popover listview > row, popover list > row, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #18181b; }\n"
+        "popover listview > row:hover, popover list > row:hover, popover modelbutton:hover, popover listview > row:selected { background-color: #ececef; color: #111113; }\n"
+    ) if mode == "light" else (
+        "*:focus { outline: none; }\n"
+        "dropdown > button, combobox button.combo { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; padding: 5px 10px; box-shadow: none; }\n"
+        "dropdown > button:hover, combobox button.combo:hover { background-color: #27272a; border-color: #e55935; }\n"
+        "popover > contents, popover.menu > contents { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0,0,0,0.50); }\n"
+        "popover > arrow { background-color: #18181b; border: 1px solid #35353a; }\n"
+        "popover listview > row, popover list > row, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #e4e4e7; }\n"
+        "popover listview > row:hover, popover list > row:hover, popover modelbutton:hover, popover listview > row:selected { background-color: #27272a; color: #ffffff; }\n"
+    )
+    (HOME / ".config/gtk-3.0/gtk.css").write_text(gtk3_css, encoding="utf-8")
+    (HOME / ".config/gtk-4.0/gtk.css").write_text(gtk4_css, encoding="utf-8")
+
+    # 3. Terminal foot
+    foot_dir = HOME / ".config/foot"
+    foot_dir.mkdir(parents=True, exist_ok=True)
+    if mode == "light":
+        (foot_dir / "foot.ini").write_text("[main]\nfont=JetBrains Mono:size=10.5\npad=12x10\n\n[colors]\nbackground=ffffff\nforeground=18181b\nselection-background=e4e4e7\nselection-foreground=111113\n", encoding="utf-8")
+    else:
+        (foot_dir / "foot.ini").write_text("[main]\nfont=JetBrains Mono:size=10.5\npad=12x10\n\n[colors]\nbackground=111113\nforeground=e4e4e7\nselection-background=27272a\nselection-foreground=f4f4f5\n", encoding="utf-8")
+
+    # 4. Wallpaper
+    wall = WALL_LIGHT if mode == "light" else WALL_DARK
+    make_wallpaper(wall, mode)
+    env = os.environ.copy()
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    if not env.get("WAYLAND_DISPLAY"):
+        for sock in sorted(Path(env["XDG_RUNTIME_DIR"]).glob("wayland-*")):
+            if not sock.name.endswith(".lock"):
+                env["WAYLAND_DISPLAY"] = sock.name
+                break
+    subprocess.run(["pkill", "-x", "swaybg"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["swaybg", "-i", str(wall), "-m", "fill"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # 5. Notifica barra superior, dock e janelas AIOS (SIGUSR2)
+    for pat in ("/usr/local/bin/aios-topbar", "/usr/local/bin/aios-dock", "/usr/local/bin/aios-hud"):
+        subprocess.run(["pkill", "-USR2", "-f", pat], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return mode
+
+
+if __name__ == "__main__":
+    arg = sys.argv[1].lower() if len(sys.argv) > 1 else "get"
+    if arg == "get":
+        print(get_theme())
+    elif arg == "toggle":
+        print(apply_theme("light" if get_theme() == "dark" else "dark"))
+    else:
+        print(apply_theme(arg))

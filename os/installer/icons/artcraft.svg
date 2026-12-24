@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="artcraft_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F4F7FC"/>
+      <stop offset="100%" stop-color="#E5EDF8"/>
+    </linearGradient>
+    <filter id="artcraft_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="ac_grad" x1="20%" y1="10%" x2="84%" y2="90%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="46%" stop-color="#3B68F5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#artcraft_bg)" stroke="#D5E0EE" stroke-width="6" filter="url(#artcraft_sh)"/>
+  <g transform="translate(241.1, 275.3) scale(4.45)">
+    <path fill="url(#ac_grad)" d="M104.28,49.49L81.55,0h-31.23l-3.17,4.76L14.75,53.63,0,75.85l21.55,21.55,63.79-36.94,16.99,37.04,14.01-21.74-12.06-26.27ZM32.89,65.66l32.42-48.87,10.91,23.77-43.32,25.09Z"/>
+  </g>
+</svg>

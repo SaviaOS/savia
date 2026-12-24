@@ -1,0 +1,46 @@
+{
+  "schema": "aios.catalog.v1",
+  "repo": "https://github.com/aios-os/aios-catalog",
+  "updated_at": "2026-12-23",
+  "models": [
+    {
+      "id": "qwen2.5:1.5b",
+      "name": "Qwen 2.5 1.5B",
+      "tier": "cpu",
+      "min_ram_gb": 4,
+      "size_mb": 986,
+      "format": "gguf",
+      "filename": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "webseed": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "magnet": "",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970f434e9407e",
+      "default": true
+    },
+    {
+      "id": "qwen2.5:7b",
+      "name": "Qwen 2.5 7B",
+      "tier": "gpu-8gb",
+      "min_ram_gb": 8,
+      "size_mb": 4680,
+      "format": "gguf",
+      "filename": "qwen2.5-7b-instruct-q4_k_m.gguf",
+      "webseed": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/main/qwen2.5-7b-instruct-q4_k_m.gguf",
+      "magnet": "",
+      "sha256": "",
+      "default": false
+    },
+    {
+      "id": "qwen2.5:14b",
+      "name": "Qwen 2.5 14B",
+      "tier": "gpu-16gb",
+      "min_ram_gb": 16,
+      "size_mb": 8990,
+      "format": "gguf",
+      "filename": "qwen2.5-14b-instruct-q4_k_m.gguf",
+      "webseed": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/main/qwen2.5-14b-instruct-q4_k_m.gguf",
+      "magnet": "",
+      "sha256": "",
+      "default": false
+    }
+  ]
+}

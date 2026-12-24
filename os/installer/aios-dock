@@ -1,0 +1,752 @@
+#!/usr/bin/env python3
+"""AIOS Native macOS Sonoma-style Glass Dock (GTK3 + GtkLayerShell)
+- Apps fixados em ícones squircle limpos com ponto azul (•) nos apps abertos
+- Separador | + Stack estilo macOS (lista vertical flutuante de janelas abertas e arquivos recentes)
+- Lixeira funcional (XDG Trash) no canto direito com botão direito para Abrir / Esvaziar."""
+import json
+import os
+import shutil
+import signal
+import subprocess
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell
+
+ICON_DIR = Path("/usr/local/share/aios/icons")
+DOCS_DIR = Path.home() / "Documentos"
+TRASH_FILES = Path.home() / ".local/share/Trash/files"
+TRASH_INFO = Path.home() / ".local/share/Trash/info"
+CONFIG_FILE = Path.home() / ".config/aios/dock.json"
+THEME_FILE = Path.home() / ".config/aios/theme.json"
+MIN_ICON, MAX_ICON, DEFAULT_ICON = 26, 64, 44
+
+
+def read_theme() -> str:
+    try:
+        return "light" if json.loads(THEME_FILE.read_text()).get("theme") == "light" else "dark"
+    except Exception:
+        return "dark"
+
+
+def load_icon_size() -> int:
+    try:
+        val = int(json.loads(CONFIG_FILE.read_text()).get("icon_size", DEFAULT_ICON))
+        return max(MIN_ICON, min(MAX_ICON, val))
+    except Exception:
+        return DEFAULT_ICON
+
+
+def save_icon_size(size: int) -> None:
+    try:
+        CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG_FILE.write_text(json.dumps({"icon_size": int(size)}))
+    except Exception:
+        pass
+
+CSS_DARK = """
+*:focus { outline: none; }
+window { background-color: transparent; }
+.dock-glass { background-color: rgba(24, 24, 27, 0.90); border: 1px solid #2e2e33; border-radius: 18px; padding: 6px 11px 5px 11px; }
+.dock-btn { background: transparent; border: 1px solid transparent; border-radius: 13px; padding: 4px; margin: 0 2px; box-shadow: none; transition: all 140ms ease; }
+.dock-btn:hover { background-color: #27272a; border-color: #35353a; }
+.dock-sep { background-color: #35353a; min-width: 1px; margin: 9px 6px; }
+.dock-resize-handle { background-color: transparent; padding: 0 3px; border-radius: 6px; }
+.dock-resize-handle:hover { background-color: #27272a; }
+.dock-resize-handle:hover .dock-sep { background-color: #a1a1aa; min-width: 2px; }
+.dot { min-width: 4px; min-height: 4px; border-radius: 99px; margin-top: 3px; background-color: transparent; }
+.dot-active { background-color: #e4e4e7; }
+.stack-box { background-color: transparent; padding: 4px 8px; }
+.stack-row-btn { background: transparent; border: none; padding: 2px 4px; margin: 3px 0; box-shadow: none; }
+.stack-pill { background-color: #18181b; border: 1px solid #2e2e33; border-radius: 999px; padding: 6px 14px; color: #e4e4e7; font-family: "Inter", sans-serif; font-size: 12.5px; font-weight: 500; }
+.stack-row-btn:hover .stack-pill { background-color: #27272a; border-color: #52525b; color: #ffffff; }
+.stack-icon-card { background-color: #18181b; border: 1px solid #2e2e33; border-radius: 9px; padding: 5px; }
+.stack-section { background-color: #141416; border: 1px solid #26262a; border-radius: 999px; padding: 3px 11px; color: #a1a1aa; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; }
+menu { background-color: #18181b; color: #e4e4e7; border: 1px solid #2e2e33; border-radius: 10px; padding: 5px; }
+menuitem { padding: 6px 12px 6px 10px; border-radius: 6px; font-family: "Inter", sans-serif; font-size: 12.8px; }
+menuitem:hover { background-color: #27272a; color: #ffffff; }
+.menu-row-danger { color: #fca5a5; }
+"""
+
+CSS_LIGHT = """
+*:focus { outline: none; }
+window { background-color: transparent; }
+.dock-glass { background-color: rgba(250, 250, 252, 0.90); border: 1px solid #d4d4d8; border-radius: 18px; padding: 6px 11px 5px 11px; }
+.dock-btn { background: transparent; border: 1px solid transparent; border-radius: 13px; padding: 4px; margin: 0 2px; box-shadow: none; transition: all 140ms ease; }
+.dock-btn:hover { background-color: #e4e4e7; border-color: #d4d4d8; }
+.dock-sep { background-color: #d4d4d8; min-width: 1px; margin: 9px 6px; }
+.dock-resize-handle { background-color: transparent; padding: 0 3px; border-radius: 6px; }
+.dock-resize-handle:hover { background-color: #e4e4e7; }
+.dock-resize-handle:hover .dock-sep { background-color: #52525b; min-width: 2px; }
+.dot { min-width: 4px; min-height: 4px; border-radius: 99px; margin-top: 3px; background-color: transparent; }
+.dot-active { background-color: #18181b; }
+.stack-box { background-color: transparent; padding: 4px 8px; }
+.stack-row-btn { background: transparent; border: none; padding: 2px 4px; margin: 3px 0; box-shadow: none; }
+.stack-pill { background-color: #ffffff; border: 1px solid #d4d4d8; border-radius: 999px; padding: 6px 14px; color: #18181b; font-family: "Inter", sans-serif; font-size: 12.5px; font-weight: 500; }
+.stack-row-btn:hover .stack-pill { background-color: #ececef; border-color: #a1a1aa; color: #111113; }
+.stack-icon-card { background-color: #ffffff; border: 1px solid #d4d4d8; border-radius: 9px; padding: 5px; }
+.stack-section { background-color: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 999px; padding: 3px 11px; color: #52525b; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; }
+menu { background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 5px; }
+menuitem { padding: 6px 12px 6px 10px; border-radius: 6px; font-family: "Inter", sans-serif; font-size: 12.8px; }
+menuitem:hover { background-color: #ececef; color: #111113; }
+.menu-row-danger { color: #dc2626; }
+"""
+
+
+def run_bg(cmd: list) -> None:
+    env = os.environ.copy()
+    env["MOZ_ENABLE_WAYLAND"] = "1"
+    env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    subprocess.Popen(cmd, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def wlr_list() -> list:
+    try:
+        out = subprocess.check_output(["wlrctl", "toplevel", "list"], text=True, timeout=1.5)
+        items = []
+        for line in out.splitlines():
+            if ":" in line:
+                app_id, title = line.split(":", 1)
+                items.append((app_id.strip(), title.strip()))
+        return items
+    except Exception:
+        return []
+
+
+def wlr_action(action: str, app_id: str, title: str = "") -> bool:
+    try:
+        sel = [f"app_id:{app_id}"]
+        if title:
+            sel.append(f"title:{title}")
+        res = subprocess.run(["wlrctl", "toplevel", action, *sel], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.5)
+        if res.returncode != 0 and title:
+            res = subprocess.run(["wlrctl", "toplevel", action, f"app_id:{app_id}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.5)
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
+def load_menu_icon(name: str, size: int = 15, tone: str = "default") -> Gtk.Image | None:
+    p = ICON_DIR / "menu" / f"{name}.svg"
+    if not p.exists():
+        return None
+    is_light = read_theme() == "light"
+    palette = {
+        "default": "#3F3F46" if is_light else "#D4D4D8",
+        "accent": "#0070F2" if is_light else "#38BDF8",
+        "danger": "#DC2626" if is_light else "#F87171",
+        "muted": "#71717A",
+    }
+    color = palette.get(tone, palette["default"])
+    try:
+        svg = p.read_text(encoding="utf-8").replace("currentColor", color)
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.set_size(size, size)
+        loader.write(svg.encode("utf-8"))
+        loader.close()
+        pix = loader.get_pixbuf()
+        return Gtk.Image.new_from_pixbuf(pix) if pix is not None else None
+    except Exception:
+        return None
+
+
+def load_icon(svg_name: str, theme_fallback: str, size: int = 44) -> Gtk.Image:
+    if svg_name:
+        svg_path = ICON_DIR / svg_name
+        if svg_path.exists():
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(svg_path), size, size, True)
+                return Gtk.Image.new_from_pixbuf(pix)
+            except Exception:
+                pass
+    try:
+        pix = Gtk.IconTheme.get_default().load_icon(theme_fallback, size, Gtk.IconLookupFlags.FORCE_SIZE)
+        return Gtk.Image.new_from_pixbuf(pix)
+    except Exception:
+        return Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.LARGE_TOOLBAR)
+
+
+def icon_for_app_id(app_id: str) -> str:
+    return {
+        "org.aios.hud": "savia.svg",
+        "org.aios.settings": "settings.svg",
+        "org.aios.files": "files.svg",
+        "pcmanfm": "files.svg",
+        "chromium": "browser.svg",
+        "chromium-browser": "browser.svg",
+        "google-chrome": "browser.svg",
+        "ai.storyteller.artcraft-launcher": "artcraft.svg",
+        "foot": "terminal.svg",
+    }.get(app_id, "")
+
+
+def trash_count() -> int:
+    if not TRASH_FILES.exists():
+        return 0
+    return sum(1 for _ in TRASH_FILES.iterdir())
+
+
+def empty_trash() -> None:
+    for d in (TRASH_FILES, TRASH_INFO):
+        if d.exists():
+            for item in d.iterdir():
+                if item.is_dir() and not item.is_symlink():
+                    shutil.rmtree(item, ignore_errors=True)
+                else:
+                    try:
+                        item.unlink()
+                    except OSError:
+                        pass
+
+
+class StackPopup(Gtk.Window):
+    """Popup flutuante estilo macOS Stack (pilulas flutuantes + icones empilhados logo acima da Dock)."""
+    def __init__(self, on_close, dock_width: int = 576, stack_center_in_dock: int = 490) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self._on_close = on_close
+        self.set_title("AIOS Stack")
+        self.set_app_paintable(True)
+        screen = self.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, edge, True)
+        GtkLayerShell.set_namespace(self, "aios-stack")
+
+        outer = Gtk.EventBox()
+        outer.set_visible_window(False)
+        outer.connect("button-press-event", self._on_bg_click)
+
+        # Exclusive zone=0 ja posiciona o fundo do overlay exatamente no topo da Dock (0px de folga dupla!)
+        # Alinha horizontalmente o centro da coluna de icones exatamente sobre o icone Stack
+        mon = Gdk.Display.get_default().get_monitor(0)
+        mon_w = mon.get_geometry().width if mon else screen.get_width()
+        dock_left = (mon_w - dock_width) // 2
+        stack_center_x = dock_left + stack_center_in_dock
+        margin_end = max(12, mon_w - stack_center_x - 30)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        vbox.get_style_context().add_class("stack-box")
+        vbox.set_halign(Gtk.Align.END)
+        vbox.set_valign(Gtk.Align.END)
+        vbox.set_margin_bottom(4)
+        vbox.set_margin_end(margin_end)
+
+        # Topo: "Mais no Arquivos ↗" (igual "Mais no Finder" do macOS)
+        self._add_row(vbox, "Abrir tudo em Arquivos ↗", "files.svg", "system-file-manager",
+                      lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]))
+
+        # Seção 1: Programas Abertos
+        windows = wlr_list()
+        if windows:
+            sec = Gtk.Label(label=f"Abertos ({len(windows)})")
+            sec.set_halign(Gtk.Align.END)
+            sec.get_style_context().add_class("stack-section")
+            vbox.pack_start(sec, False, False, 3)
+            for app_id, title in windows[:6]:
+                label = title if len(title) <= 36 else title[:35] + "…"
+                self._add_row(
+                    vbox, label, icon_for_app_id(app_id), app_id,
+                    lambda a=app_id, t=title: wlr_action("focus", a, t),
+                    right_cb=lambda a=app_id, t=title: wlr_action("close", a, t),
+                )
+
+        # Seção 2: Arquivos Recentes (~/Documentos)
+        DOCS_DIR.mkdir(parents=True, exist_ok=True)
+        recent = sorted(
+            [p for p in DOCS_DIR.iterdir() if not p.name.startswith(".")],
+            key=lambda p: p.stat().st_mtime, reverse=True,
+        )[:6]
+        if recent:
+            sec2 = Gtk.Label(label="Documentos recentes")
+            sec2.set_halign(Gtk.Align.END)
+            sec2.get_style_context().add_class("stack-section")
+            vbox.pack_start(sec2, False, False, 3)
+            for p in recent:
+                name = p.name if len(p.name) <= 38 else p.name[:37] + "…"
+                self._add_row(
+                    vbox, name, "stack.svg", "text-x-generic",
+                    lambda path=str(p): run_bg(["xdg-open", path]),
+                )
+
+        outer.add(vbox)
+        self.add(outer)
+        self.stack_widget = vbox
+        self.connect("key-press-event", self._on_key)
+        self.show_all()
+
+    def _add_row(self, parent, label: str, svg: str, fallback: str, left_cb, right_cb=None) -> None:
+        btn = Gtk.Button()
+        btn.get_style_context().add_class("stack-row-btn")
+        btn.set_halign(Gtk.Align.END)
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hb.set_halign(Gtk.Align.END)
+
+        pill = Gtk.Label(label=label)
+        pill.get_style_context().add_class("stack-pill")
+
+        ic_box = Gtk.Box()
+        ic_box.get_style_context().add_class("stack-icon-card")
+        ic_box.pack_start(load_icon(svg, fallback, 26), False, False, 0)
+
+        hb.pack_start(pill, False, False, 0)
+        hb.pack_start(ic_box, False, False, 0)
+        btn.add(hb)
+
+        def on_press(_w, ev):
+            if ev.button == 3 and right_cb:
+                right_cb()
+                self._close()
+                return True
+            if ev.button == 1:
+                left_cb()
+                self._close()
+                return True
+            return False
+
+        btn.connect("button-press-event", on_press)
+        parent.pack_start(btn, False, False, 0)
+
+    def _close(self) -> None:
+        self.destroy()
+        self._on_close()
+
+    def _on_key(self, _w, ev) -> bool:
+        if ev.keyval == Gdk.KEY_Escape:
+            self._close()
+            return True
+        return False
+
+    def _on_bg_click(self, _w, ev) -> bool:
+        alloc = self.stack_widget.get_allocation()
+        if not (alloc.x <= ev.x <= alloc.x + alloc.width and alloc.y <= ev.y <= alloc.y + alloc.height):
+            self._close()
+            return True
+        return False
+
+
+class AiosDock(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.set_title("AIOS Dock")
+        self.set_app_paintable(True)
+        screen = self.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 10)
+        GtkLayerShell.set_namespace(self, "aios-dock")
+        GtkLayerShell.auto_exclusive_zone_enable(self)
+
+        self.css_prov = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(screen, self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._apply_theme()
+
+        self.dock_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.dock_box.get_style_context().add_class("dock-glass")
+        self.add(self.dock_box)
+
+        self.dots = {}
+        self.pinned_slots = []
+        self.stack_popup = None
+        self.trash_full_state = None
+        self.icon_size = load_icon_size()
+        self._drag_active = False
+        self._drag_y = 0.0
+
+        self.apps = [
+            {
+                "app_id": None, "label": "Aplicativos", "svg": "apps.svg", "icon": "view-app-grid-symbolic",
+                "launch": ["/usr/local/bin/aios-launchpad"],
+                "menu": [
+                    ("Abrir Aplicativos", lambda: run_bg(["/usr/local/bin/aios-launchpad"]), "apps", "accent"),
+                    ("Mostrar Área de Trabalho", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
+                ],
+            },
+            {
+                "app_id": "org.aios.hud", "label": "Savia", "svg": "savia.svg", "icon": "savia",
+                "launch": ["/usr/local/bin/aios-hud"],
+                "menu": [
+                    ("Abrir Savia", lambda: run_bg(["/usr/local/bin/aios-hud"]), "sparkles", "accent"),
+                    ("Minimizar", lambda: wlr_action("minimize", "org.aios.hud"), "minimize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "org.aios.hud"), "close", "danger"),
+                ],
+            },
+            {
+                "app_id": "org.aios.files", "label": "Arquivos", "svg": "files.svg", "icon": "system-file-manager",
+                "launch": ["/usr/local/bin/aios-hud", "--files=documentos"],
+                "menu": [
+                    ("Documentos", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]), "folder", "accent"),
+                    ("Downloads", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=downloads"]), "download", "default"),
+                    ("Recentes", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=recent"]), "clock", "default"),
+                    ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=home"]), "home", "default"),
+                    None,
+                    ("Lixeira", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=trash"]), "trash", "danger"),
+                    None,
+                    ("Minimizar", lambda: wlr_action("minimize", "org.aios.files"), "minimize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "org.aios.files"), "close", "danger"),
+                ],
+            },
+            {
+                "app_id": "chromium", "label": "Chrome", "svg": "browser.svg", "icon": "chromium",
+                "launch": ["chromium"],
+                "menu": [
+                    ("Nova Janela", lambda: run_bg(["chromium", "--new-window"]), "window", "accent"),
+                    ("Janela Anônima", lambda: run_bg(["chromium", "--incognito"]), "incognito", "default"),
+                    ("Minimizar", lambda: wlr_action("minimize", "chromium"), "minimize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "chromium"), "close", "danger"),
+                ],
+            },
+            {
+                "app_id": "ai.storyteller.artcraft-launcher", "label": "ArtCraft", "svg": "artcraft.svg", "icon": "ai.storyteller.artcraft-launcher",
+                "launch": ["/usr/bin/artcraft-launcher"],
+                "menu": [
+                    ("Abrir ArtCraft", lambda: run_bg(["/usr/bin/artcraft-launcher"]), "palette", "accent"),
+                    ("Minimizar", lambda: wlr_action("minimize", "ai.storyteller.artcraft-launcher"), "minimize", "default"),
+                    ("Maximizar", lambda: wlr_action("maximize", "ai.storyteller.artcraft-launcher"), "maximize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "ai.storyteller.artcraft-launcher"), "close", "danger"),
+                ],
+            },
+            {
+                "app_id": "foot", "label": "Terminal", "svg": "terminal.svg", "icon": "utilities-terminal",
+                "launch": ["foot"],
+                "menu": [
+                    ("Novo Terminal", lambda: run_bg(["foot"]), "terminal", "accent"),
+                    ("Minimizar", lambda: wlr_action("minimize", "foot"), "minimize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "foot"), "close", "danger"),
+                ],
+            },
+            {
+                "app_id": "org.aios.settings", "label": "Ajustes", "svg": "settings.svg", "icon": "preferences-system",
+                "launch": ["/usr/local/bin/aios-hud", "--settings"],
+                "menu": [
+                    ("Abrir Ajustes", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "accent"),
+                    ("Fechar", lambda: wlr_action("close", "org.aios.settings"), "close", "danger"),
+                ],
+            },
+        ]
+
+        for idx, app in enumerate(self.apps):
+            if idx == 1:
+                self.dock_box.pack_start(self._sep(), False, False, 0)
+            self._add_pinned_button(app)
+
+        # Separador direito estilo macOS (alca arrastavel para redimensionar Dock!) -> Stack + Lixeira
+        self.dock_box.pack_start(self._resize_handle(), False, False, 0)
+
+        # 1. Stack (Abertos & Recentes em leque macOS)
+        self._add_stack_button()
+
+        # 2. Lixeira (Trash)
+        self._add_trash_button()
+
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.connect("button-press-event", self._on_dock_bg_click)
+
+        GLib.timeout_add(1000, self._refresh)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, lambda: (self._toggle_stack(), True)[1])
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, self._on_reload_signal)
+        self._refresh()
+        self.show_all()
+
+    def _apply_theme(self) -> None:
+        css = CSS_LIGHT if read_theme() == "light" else CSS_DARK
+        self.css_prov.load_from_data(css.encode("utf-8"))
+
+    def _on_reload_signal(self) -> bool:
+        self._apply_theme()
+        self.set_icon_size(load_icon_size(), save=False)
+        return True
+
+    def _sep(self) -> Gtk.Box:
+        s = Gtk.Box()
+        s.get_style_context().add_class("dock-sep")
+        return s
+
+    def _resize_handle(self) -> Gtk.EventBox:
+        eb = Gtk.EventBox()
+        eb.set_visible_window(True)
+        eb.get_style_context().add_class("dock-resize-handle")
+        eb.set_tooltip_text("Arraste para cima/baixo ou role o scroll para redimensionar a Dock")
+        eb.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.BUTTON_RELEASE_MASK
+            | Gdk.EventMask.POINTER_MOTION_MASK
+            | Gdk.EventMask.SCROLL_MASK
+            | Gdk.EventMask.ENTER_NOTIFY_MASK
+            | Gdk.EventMask.LEAVE_NOTIFY_MASK
+        )
+        eb.add(self._sep())
+
+        def on_enter(w, _ev):
+            win = w.get_window()
+            if win:
+                win.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "ns-resize"))
+
+        def on_leave(w, _ev):
+            if not self._drag_active and w.get_window():
+                w.get_window().set_cursor(None)
+
+        def on_press(_w, ev):
+            if ev.button == 1:
+                self._drag_active = True
+                self._drag_y = ev.y
+                return True
+            if ev.button == 3:
+                return self._on_dock_bg_click(_w, ev)
+            return False
+
+        def on_motion(_w, ev):
+            if not self._drag_active:
+                return False
+            dy = ev.y - self._drag_y
+            if abs(dy) >= 6:
+                step = 2 if dy < 0 else -2
+                old = self.icon_size
+                self.set_icon_size(old + step, save=False)
+                # Compensa deslocamento da janela ancorada no fundo para zero oscilacao
+                self._drag_y = ev.y + (self.icon_size - old)
+            return True
+
+        def on_release(w, ev):
+            if ev.button == 1 and self._drag_active:
+                self._drag_active = False
+                save_icon_size(self.icon_size)
+                if w.get_window():
+                    w.get_window().set_cursor(None)
+                return True
+            return False
+
+        def on_scroll(_w, ev):
+            if ev.direction == Gdk.ScrollDirection.UP:
+                self.set_icon_size(self.icon_size + 4)
+            elif ev.direction == Gdk.ScrollDirection.DOWN:
+                self.set_icon_size(self.icon_size - 4)
+            return True
+
+        eb.connect("enter-notify-event", on_enter)
+        eb.connect("leave-notify-event", on_leave)
+        eb.connect("button-press-event", on_press)
+        eb.connect("motion-notify-event", on_motion)
+        eb.connect("button-release-event", on_release)
+        eb.connect("scroll-event", on_scroll)
+        return eb
+
+    def _set_btn_icon(self, container: Gtk.Container, svg: str, fallback: str) -> None:
+        for ch in container.get_children():
+            container.remove(ch)
+        container.add(load_icon(svg, fallback, self.icon_size))
+        container.show_all()
+
+    def set_icon_size(self, size: int, save: bool = True) -> None:
+        clamped = max(MIN_ICON, min(MAX_ICON, int(size)))
+        if clamped == self.icon_size and save:
+            return
+        self.icon_size = clamped
+        for btn, app in self.pinned_slots:
+            self._set_btn_icon(btn, app["svg"], app["icon"])
+        self._set_btn_icon(self.stack_btn, "stack.svg", "folder-documents")
+        is_full = trash_count() > 0
+        self.trash_full_state = is_full
+        for ch in self.trash_img_box.get_children():
+            self.trash_img_box.remove(ch)
+        self.trash_img_box.pack_start(
+            load_icon("trash-full.svg" if is_full else "trash.svg", "user-trash", self.icon_size),
+            False, False, 0,
+        )
+        self.trash_img_box.show_all()
+        self.resize(1, 1)
+        if save:
+            save_icon_size(self.icon_size)
+
+    def _add_pinned_button(self, app: dict) -> None:
+        item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        item.set_halign(Gtk.Align.CENTER)
+        btn = Gtk.Button()
+        btn.get_style_context().add_class("dock-btn")
+        btn.set_tooltip_text(app["label"])
+        btn.add(load_icon(app["svg"], app["icon"], self.icon_size))
+        btn.connect("button-press-event", self._on_pinned_click, app)
+        self.pinned_slots.append((btn, app))
+        dot = Gtk.Box()
+        dot.set_halign(Gtk.Align.CENTER)
+        dot.get_style_context().add_class("dot")
+        if app["app_id"]:
+            self.dots[app["app_id"]] = dot
+        item.pack_start(btn, False, False, 0)
+        item.pack_start(dot, False, False, 0)
+        self.dock_box.pack_start(item, False, False, 0)
+
+    def _add_stack_button(self) -> None:
+        item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        item.set_halign(Gtk.Align.CENTER)
+        self.stack_btn = Gtk.Button()
+        self.stack_btn.get_style_context().add_class("dock-btn")
+        self.stack_btn.set_tooltip_text("Abertos & Documentos Recentes (clique para abrir lista)")
+        self.stack_btn.add(load_icon("stack.svg", "folder-documents", self.icon_size))
+        self.stack_btn.connect("button-press-event", self._on_stack_click)
+        dot = Gtk.Box()
+        dot.set_halign(Gtk.Align.CENTER)
+        dot.get_style_context().add_class("dot")
+        self.stack_dot = dot
+        item.pack_start(self.stack_btn, False, False, 0)
+        item.pack_start(dot, False, False, 0)
+        self.dock_box.pack_start(item, False, False, 0)
+
+    def _add_trash_button(self) -> None:
+        item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        item.set_halign(Gtk.Align.CENTER)
+        self.trash_btn = Gtk.Button()
+        self.trash_btn.get_style_context().add_class("dock-btn")
+        self.trash_btn.set_tooltip_text("Lixeira")
+        self.trash_img_box = Gtk.Box()
+        self.trash_btn.add(self.trash_img_box)
+        self.trash_btn.connect("button-press-event", self._on_trash_click)
+        dot = Gtk.Box()
+        dot.set_halign(Gtk.Align.CENTER)
+        dot.get_style_context().add_class("dot")
+        item.pack_start(self.trash_btn, False, False, 0)
+        item.pack_start(dot, False, False, 0)
+        self.dock_box.pack_start(item, False, False, 0)
+
+    def _popup_menu(self, event, entries: list) -> None:
+        menu = Gtk.Menu()
+        menu.set_reserve_toggle_size(False)
+        for item in entries:
+            if item is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            label = item[0]
+            cb = item[1]
+            icon_name = item[2] if len(item) > 2 else None
+            tone = item[3] if len(item) > 3 else ("muted" if cb is None else "default")
+            mi = Gtk.MenuItem()
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
+            if icon_name:
+                img = load_menu_icon(icon_name, size=15, tone=tone)
+                if img is not None:
+                    row.pack_start(img, False, False, 0)
+            lbl = Gtk.Label(label=label)
+            lbl.set_xalign(0.0)
+            if tone == "danger" and cb is not None:
+                lbl.get_style_context().add_class("menu-row-danger")
+            row.pack_start(lbl, True, True, 0)
+            mi.add(row)
+            if cb is None:
+                mi.set_sensitive(False)
+            else:
+                mi.connect("activate", lambda _w, fn=cb: fn())
+            menu.append(mi)
+        menu.show_all()
+        self._active_menu = menu
+        menu.popup_at_pointer(event)
+
+    def _on_pinned_click(self, _w, event, app: dict) -> bool:
+        if event.button == 3:
+            self._popup_menu(event, app["menu"])
+            return True
+        if event.button == 1:
+            app_id = app["app_id"]
+            if app_id and any(a == app_id for a, _ in wlr_list()):
+                wlr_action("focus", app_id)
+                return True
+            run_bg(app["launch"])
+            return True
+        return False
+
+    def _toggle_stack(self) -> None:
+        if self.stack_popup is not None:
+            self.stack_popup.destroy()
+            self.stack_popup = None
+        else:
+            dock_w = self.get_allocated_width() or 576
+            alloc = self.stack_btn.get_allocation()
+            stack_center = alloc.x + (alloc.width // 2) if alloc.width > 0 else dock_w - 96
+            self.stack_popup = StackPopup(
+                on_close=lambda: setattr(self, "stack_popup", None),
+                dock_width=dock_w,
+                stack_center_in_dock=stack_center,
+            )
+
+    def _on_stack_click(self, _w, event) -> bool:
+        if event.button == 1:
+            self._toggle_stack()
+            return True
+        if event.button == 3:
+            self._popup_menu(event, [
+                ("Abrir lista (Abertos & Recentes)", self._toggle_stack, "layers", "accent"),
+                ("Abrir pasta Documentos", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]), "folder", "default"),
+                ("Minimizar todas as janelas", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "minimize", "default"),
+            ])
+            return True
+        return False
+
+    def _on_trash_click(self, _w, event) -> bool:
+        TRASH_FILES.mkdir(parents=True, exist_ok=True)
+        count = trash_count()
+        if event.button == 1:
+            run_bg(["/usr/local/bin/aios-hud", "--files=trash"])
+            return True
+        if event.button == 3:
+            entries = [("Abrir Lixeira", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=trash"]), "trash", "default")]
+            if count > 0:
+                entries.append((f"Esvaziar Lixeira ({count} itens)", lambda: (empty_trash(), self._refresh()), "trash-x", "danger"))
+            else:
+                entries.append(("Lixeira vazia", None, "trash", "muted"))
+            self._popup_menu(event, entries)
+            return True
+        return False
+
+    def _on_dock_bg_click(self, _w, event) -> bool:
+        if event.button == 3:
+            self._popup_menu(event, [
+                ("Tamanho da Dock: Pequeno (32px)", lambda: self.set_icon_size(32), "dock-size", "default"),
+                ("Tamanho da Dock: Médio (44px)", lambda: self.set_icon_size(44), "dock-size", "default"),
+                ("Tamanho da Dock: Grande (56px)", lambda: self.set_icon_size(56), "dock-size", "default"),
+                None,
+                ("Ajustar Dock nos Ajustes...", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "accent"),
+                ("Mostrar Área de Trabalho", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
+            ])
+            return True
+        return False
+
+    def _refresh(self) -> bool:
+        windows = wlr_list()
+        running_ids = {a for a, _ in windows}
+        for app_id, dot in self.dots.items():
+            ctx = dot.get_style_context()
+            ctx.add_class("dot-active") if app_id in running_ids else ctx.remove_class("dot-active")
+
+        ctx_s = self.stack_dot.get_style_context()
+        ctx_s.add_class("dot-active") if windows else ctx_s.remove_class("dot-active")
+
+        is_full = trash_count() > 0
+        if is_full != self.trash_full_state:
+            self.trash_full_state = is_full
+            for ch in self.trash_img_box.get_children():
+                self.trash_img_box.remove(ch)
+            self.trash_img_box.pack_start(
+                load_icon("trash-full.svg" if is_full else "trash.svg", "user-trash", self.icon_size),
+                False, False, 0,
+            )
+            self.trash_img_box.show_all()
+            self.trash_btn.set_tooltip_text(f"Lixeira ({trash_count()} itens)" if is_full else "Lixeira (vazia)")
+        return True
+
+
+if __name__ == "__main__":
+    AiosDock()
+    Gtk.main()

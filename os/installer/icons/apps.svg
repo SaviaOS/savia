@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="apps_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F4F7FC"/>
+      <stop offset="100%" stop-color="#E5EDF8"/>
+    </linearGradient>
+    <filter id="apps_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="apps_grad" x1="220" y1="212" x2="780" y2="772" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="48%" stop-color="#0070F2"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#apps_bg)" stroke="#D5E0EE" stroke-width="6" filter="url(#apps_sh)"/>
+  <rect x="253.0" y="245.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="1"/>
+  <rect x="437.0" y="245.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="0.86"/>
+  <rect x="621.0" y="245.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="0.86"/>
+  <rect x="253.0" y="429.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="0.86"/>
+  <rect x="437.0" y="429.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="1"/>
+  <rect x="621.0" y="429.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="0.86"/>
+  <rect x="253.0" y="613.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="0.86"/>
+  <rect x="437.0" y="613.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="0.86"/>
+  <rect x="621.0" y="613.0" width="126.0" height="126.0" rx="34" fill="url(#apps_grad)" opacity="1"/>
+</svg>

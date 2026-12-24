@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="files_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F4F7FC"/>
+      <stop offset="100%" stop-color="#E5EDF8"/>
+    </linearGradient>
+    <filter id="files_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="files_back" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#3B4CE8"/>
+    </linearGradient>
+    <linearGradient id="files_front" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="46%" stop-color="#0070F2"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="files_hi" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#files_bg)" stroke="#D5E0EE" stroke-width="6" filter="url(#files_sh)"/>
+  <path d="M 224 338 C 224 306, 248 284, 280 284 L 418 284 C 442 284, 460 295, 475 314 L 502 346 L 720 346 C 752 346, 776 370, 776 402 L 776 644 C 776 678, 750 704, 716 704 L 284 704 C 250 704, 224 678, 224 644 Z" fill="url(#files_back)"/>
+  <path d="M 224 432 C 224 402, 248 380, 278 380 L 722 380 C 752 380, 776 402, 776 432 L 776 644 C 776 678, 750 704, 716 704 L 284 704 C 250 704, 224 678, 224 644 Z" fill="url(#files_front)"/>
+  <rect x="242" y="388" width="516" height="14" rx="7" fill="url(#files_hi)"/>
+  <rect x="392" y="520" width="216" height="24" rx="12" fill="#FFFFFF" opacity="0.28"/>
+</svg>

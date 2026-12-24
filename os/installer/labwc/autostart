@@ -1,0 +1,25 @@
+#!/bin/sh
+# Autostart da sessão AIOS macOS-style no labwc
+
+# 1. Wallpaper Savia (respeita tema claro/escuro atual)
+WALL="/usr/local/share/aios/wallpaper-dark.png"
+if grep -q '"light"' "$HOME/.config/aios/theme.json" 2>/dev/null && [ -f /usr/local/share/aios/wallpaper-light.png ]; then
+  WALL="/usr/local/share/aios/wallpaper-light.png"
+elif [ ! -f "$WALL" ]; then
+  WALL="/usr/local/share/aios/wallpaper.png"
+fi
+swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
+
+# 2. Menu Bar superior estilo macOS (com System Tray dropdown) + Dock nativa de ícones
+/usr/local/bin/aios-topbar >/tmp/aios-topbar.log 2>&1 &
+/usr/local/bin/aios-dock >/tmp/aios-dock.log 2>&1 &
+
+# 3. Bridge local do AIOS + Painel flutuante de Chat
+/usr/local/share/aios/aios-ui-server.py >/tmp/aios-ui.log 2>&1 &
+(
+  for i in $(seq 1 40); do
+    curl -fsS http://127.0.0.1:7777/api/status >/dev/null 2>&1 && break
+    sleep 0.2
+  done
+  exec /usr/local/bin/aios-hud >/tmp/aios-hud.log 2>&1
+) &

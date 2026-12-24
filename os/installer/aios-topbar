@@ -1,0 +1,1239 @@
+#!/usr/bin/env python3
+"""AIOS Native macOS-style Menu Bar (GTK3 + GtkLayerShell + StatusNotifierWatcher/DBusMenu)
+- Menus dropdown no clique esquerdo na barra superior (AIOS, Arquivos, Terminal)
+- System Tray real (org.kde.StatusNotifierWatcher): apps como ArtCraft, Docker Desktop,
+  FortiClient, Discord, etc. aparecem automaticamente e abrem o menu dropdown no CLIQUE ESQUERDO."""
+import json
+import os
+import signal
+import subprocess
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell
+
+ICON_DIR = Path("/usr/local/share/aios/icons")
+DOCS_DIR = Path.home() / "Documentos"
+TRASH_FILES = Path.home() / ".local/share/Trash/files"
+THEME_FILE = Path.home() / ".config/aios/theme.json"
+
+
+def read_theme() -> str:
+    try:
+        return "light" if json.loads(THEME_FILE.read_text()).get("theme") == "light" else "dark"
+    except Exception:
+        return "dark"
+
+WATCHER_XML = """
+<node>
+  <interface name="org.kde.StatusNotifierWatcher">
+    <method name="RegisterStatusNotifierItem">
+      <arg name="service" type="s" direction="in"/>
+    </method>
+    <method name="RegisterStatusNotifierHost">
+      <arg name="service" type="s" direction="in"/>
+    </method>
+    <property name="RegisteredStatusNotifierItems" type="as" access="read"/>
+    <property name="IsStatusNotifierHostRegistered" type="b" access="read"/>
+    <property name="ProtocolVersion" type="i" access="read"/>
+    <signal name="StatusNotifierItemRegistered">
+      <arg name="service" type="s"/>
+    </signal>
+    <signal name="StatusNotifierItemUnregistered">
+      <arg name="service" type="s"/>
+    </signal>
+    <signal name="StatusNotifierHostRegistered"/>
+  </interface>
+</node>
+"""
+
+CSS_DARK = """
+*:focus { outline: none; }
+window {
+  background-color: rgba(17, 17, 19, 0.90);
+  border-bottom: 1px solid #26262a;
+  color: #e4e4e7;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.bar-root { padding: 0 8px; }
+.bar-btn {
+  background: transparent; border: none; border-radius: 6px; padding: 2px 9px;
+  margin: 2px 1px; color: #d4d4d8; box-shadow: none; min-height: 22px;
+}
+.bar-btn:hover { background-color: #27272a; color: #f4f4f5; }
+.bar-btn.menu-open { background-color: #2e2e33; color: #ffffff; }
+.bar-brand { font-weight: 700; color: #f4f4f5; padding: 2px 10px; }
+.tray-btn {
+  background: transparent; border: none; border-radius: 6px; padding: 2px 7px;
+  margin: 2px 1px; box-shadow: none; min-height: 22px;
+}
+.tray-btn:hover { background-color: #27272a; }
+.tray-btn.menu-open { background-color: #323238; }
+.tray-btn.agent-busy { background-color: rgba(244, 244, 245, 0.14); border: 1px solid #52525b; }
+.clock-btn { font-weight: 600; color: #f4f4f5; padding: 2px 9px; }
+menu { background-color: #18181b; color: #e4e4e7; border: 1px solid #2e2e33; border-radius: 10px; padding: 5px; }
+menuitem { padding: 6px 12px 6px 10px; border-radius: 6px; font-family: "Inter", "DejaVu Sans", sans-serif; font-size: 12.8px; font-weight: 500; }
+menuitem:hover { background-color: #27272a; color: #ffffff; }
+menuitem:disabled label { color: #71717a; font-size: 11.8px; }
+.menu-row-danger { color: #fca5a5; }
+separator { background-color: #26262a; margin: 4px 8px; min-height: 1px; }
+window.audio-overlay { background-color: transparent; border: none; }
+.audio-card {
+  background-color: rgba(24, 24, 28, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #f4f4f5;
+}
+.audio-title { font-size: 13px; font-weight: 700; color: #f4f4f5; }
+.audio-sec { font-size: 10.5px; font-weight: 700; color: #71717a; margin-top: 4px; }
+.audio-app-name { font-size: 12px; font-weight: 600; color: #e4e4e7; }
+.audio-pct { font-size: 11.5px; font-weight: 600; color: #60a5fa; font-family: "JetBrains Mono", monospace; }
+.audio-muted { font-size: 11.5px; color: #71717a; }
+.audio-icon-btn {
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 3px 7px;
+  color: #e4e4e7;
+  box-shadow: none;
+  min-height: 24px;
+}
+.audio-icon-btn:hover { background-color: rgba(255, 255, 255, 0.14); color: #ffffff; }
+.audio-icon-btn.is-muted { background-color: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+.audio-foot-btn {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: #e4e4e7;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.audio-foot-btn:hover { background-color: #0a84ff; border-color: #0a84ff; color: #ffffff; }
+scale.vol-slider { padding: 4px 0; }
+scale.vol-slider trough {
+  min-height: 12px;
+  border-radius: 999px;
+  background-color: #2c2c34;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+scale.vol-slider highlight {
+  min-height: 12px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #0a84ff;
+}
+scale.vol-slider slider {
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+scale.vol-slider-sm trough, scale.vol-slider-sm highlight { min-height: 8px; }
+scale.vol-slider-sm slider { min-width: 14px; min-height: 14px; }
+"""
+
+CSS_LIGHT = """
+*:focus { outline: none; }
+window {
+  background-color: rgba(248, 248, 250, 0.92);
+  border-bottom: 1px solid #e4e4e7;
+  color: #18181b;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.bar-root { padding: 0 8px; }
+.bar-btn {
+  background: transparent; border: none; border-radius: 6px; padding: 2px 9px;
+  margin: 2px 1px; color: #3f3f46; box-shadow: none; min-height: 22px;
+}
+.bar-btn:hover { background-color: #e4e4e7; color: #111113; }
+.bar-btn.menu-open { background-color: #d4d4d8; color: #111113; }
+.bar-brand { font-weight: 700; color: #111113; padding: 2px 10px; }
+.tray-btn {
+  background: transparent; border: none; border-radius: 6px; padding: 2px 7px;
+  margin: 2px 1px; box-shadow: none; min-height: 22px;
+}
+.tray-btn:hover { background-color: #e4e4e7; }
+.tray-btn.menu-open { background-color: #d4d4d8; }
+.tray-btn.agent-busy { background-color: rgba(24, 24, 27, 0.12); border: 1px solid #a1a1aa; }
+.clock-btn { font-weight: 600; color: #111113; padding: 2px 9px; }
+menu { background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 5px; }
+menuitem { padding: 6px 12px 6px 10px; border-radius: 6px; font-family: "Inter", "DejaVu Sans", sans-serif; font-size: 12.8px; font-weight: 500; }
+menuitem:hover { background-color: #ececef; color: #111113; }
+menuitem:disabled label { color: #71717a; font-size: 11.8px; }
+.menu-row-danger { color: #dc2626; }
+separator { background-color: #e4e4e7; margin: 4px 8px; min-height: 1px; }
+window.audio-overlay { background-color: transparent; border: none; }
+.audio-card {
+  background-color: rgba(255, 255, 255, 0.97);
+  border: 1px solid #d4d4d8;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #18181b;
+}
+.audio-title { font-size: 13px; font-weight: 700; color: #18181b; }
+.audio-sec { font-size: 10.5px; font-weight: 700; color: #71717a; margin-top: 4px; }
+.audio-app-name { font-size: 12px; font-weight: 600; color: #27272a; }
+.audio-pct { font-size: 11.5px; font-weight: 600; color: #007aff; font-family: "JetBrains Mono", monospace; }
+.audio-muted { font-size: 11.5px; color: #71717a; }
+.audio-icon-btn {
+  background-color: #f1f1f4;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  padding: 3px 7px;
+  color: #27272a;
+  box-shadow: none;
+  min-height: 24px;
+}
+.audio-icon-btn:hover { background-color: #e4e4e7; color: #111113; }
+.audio-icon-btn.is-muted { background-color: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #dc2626; }
+.audio-foot-btn {
+  background-color: #f1f1f4;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: #18181b;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.audio-foot-btn:hover { background-color: #007aff; border-color: #007aff; color: #ffffff; }
+scale.vol-slider { padding: 4px 0; }
+scale.vol-slider trough {
+  min-height: 12px;
+  border-radius: 999px;
+  background-color: #e4e4e7;
+  border: 1px solid #d4d4d8;
+}
+scale.vol-slider highlight {
+  min-height: 12px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #007aff;
+}
+scale.vol-slider slider {
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+scale.vol-slider-sm trough, scale.vol-slider-sm highlight { min-height: 8px; }
+scale.vol-slider-sm slider { min-width: 14px; min-height: 14px; }
+"""
+
+
+def run_bg(cmd: list) -> None:
+    env = os.environ.copy()
+    env["MOZ_ENABLE_WAYLAND"] = "1"
+    env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    subprocess.Popen(cmd, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def clean_mnemonic(label: str) -> str:
+    # Converte mnemonics do DBusMenu ("_Quit" -> "Quit", "__" -> "_")
+    out = []
+    i = 0
+    while i < len(label):
+        if label[i] == "_" and i + 1 < len(label):
+            if label[i + 1] == "_":
+                out.append("_")
+            else:
+                out.append(label[i + 1])
+            i += 2
+        else:
+            out.append(label[i])
+            i += 1
+    return "".join(out)
+
+
+def load_svg_icon(name: str, size: int = 16) -> Gtk.Image:
+    p = ICON_DIR / name
+    if p.exists():
+        try:
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(p), size, size, True)
+            return Gtk.Image.new_from_pixbuf(pix)
+        except Exception:
+            pass
+    return Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.MENU)
+
+
+def load_menu_pixbuf(name: str, size: int = 15, tone: str = "default") -> GdkPixbuf.Pixbuf | None:
+    p = ICON_DIR / "menu" / f"{name}.svg"
+    if not p.exists():
+        return None
+    is_light = read_theme() == "light"
+    palette = {
+        "default": "#3F3F46" if is_light else "#D4D4D8",
+        "accent": "#0070F2" if is_light else "#38BDF8",
+        "danger": "#DC2626" if is_light else "#F87171",
+        "success": "#16A34A" if is_light else "#4ADE80",
+        "muted": "#71717A",
+    }
+    color = palette.get(tone, palette["default"])
+    try:
+        svg = p.read_text(encoding="utf-8").replace("currentColor", color)
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.set_size(size, size)
+        loader.write(svg.encode("utf-8"))
+        loader.close()
+        return loader.get_pixbuf()
+    except Exception:
+        return None
+
+
+def load_menu_icon(name: str, size: int = 15, tone: str = "default") -> Gtk.Image | None:
+    pix = load_menu_pixbuf(name, size=size, tone=tone)
+    return Gtk.Image.new_from_pixbuf(pix) if pix is not None else None
+
+
+def pixbuf_from_sni(props: dict, size: int = 17) -> GdkPixbuf.Pixbuf | None:
+    icon_name = str(props.get("IconName", "") or "")
+    theme_path = str(props.get("IconThemePath", "") or "")
+
+    # 1. Caminho absoluto no IconName
+    if icon_name and os.path.isabs(icon_name) and os.path.exists(icon_name):
+        try:
+            return GdkPixbuf.Pixbuf.new_from_file_at_scale(icon_name, size, size, True)
+        except Exception:
+            pass
+
+    # 2. Busca no IconThemePath fornecido pelo app
+    if icon_name and theme_path and os.path.isdir(theme_path):
+        for ext in ("svg", "png", "xpm"):
+            cand = Path(theme_path) / f"{icon_name}.{ext}"
+            if cand.exists():
+                try:
+                    return GdkPixbuf.Pixbuf.new_from_file_at_scale(str(cand), size, size, True)
+                except Exception:
+                    pass
+        for cand in Path(theme_path).rglob(f"{icon_name}.*"):
+            if cand.suffix.lower() in (".svg", ".png", ".xpm"):
+                try:
+                    return GdkPixbuf.Pixbuf.new_from_file_at_scale(str(cand), size, size, True)
+                except Exception:
+                    pass
+
+    # 3. Tema de icones GTK (Papirus-Dark / hicolor)
+    if icon_name:
+        try:
+            return Gtk.IconTheme.get_default().load_icon(icon_name, size, Gtk.IconLookupFlags.FORCE_SIZE)
+        except Exception:
+            pass
+
+    # 4. IconPixmap ARGB32 big-endian (usado por Rust/ksni/ArtCraft, Electron, Qt)
+    pixmaps = props.get("IconPixmap") or []
+    best = None
+    for w, h, raw in pixmaps:
+        if w > 0 and h > 0 and len(raw) == w * h * 4:
+            if best is None or (w >= size and (best[0] < size or w < best[0])) or (best[0] < size and w > best[0]):
+                best = (w, h, raw)
+    if best is not None:
+        w, h, raw = best
+        raw_b = bytes(raw)
+        rgba = bytearray(len(raw_b))
+        rgba[0::4] = raw_b[1::4]
+        rgba[1::4] = raw_b[2::4]
+        rgba[2::4] = raw_b[3::4]
+        rgba[3::4] = raw_b[0::4]
+        try:
+            pix = GdkPixbuf.Pixbuf.new_from_bytes(
+                GLib.Bytes.new(bytes(rgba)), GdkPixbuf.Colorspace.RGB, True, 8, w, h, w * 4
+            )
+            if w != size or h != size:
+                pix = pix.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
+            return pix
+        except Exception:
+            pass
+    return None
+
+
+class TrayItemWidget:
+    """Representa um icone real de app Linux na barra superior com dropdown DBusMenu no clique esquerdo."""
+    def __init__(self, bar: "AiosTopBar", key: str, bus_name: str, obj_path: str) -> None:
+        self.bar = bar
+        self.key = key
+        self.bus_name = bus_name
+        self.obj_path = obj_path
+        self.menu_path = ""
+        self.sub_ids = []
+
+        self.btn = Gtk.Button()
+        self.btn.get_style_context().add_class("tray-btn")
+        self.btn.connect("button-press-event", self._on_click)
+        self.img = Gtk.Image()
+        self.btn.add(self.img)
+
+        self._subscribe_signals()
+        self.refresh()
+
+    def _subscribe_signals(self) -> None:
+        for sig in ("NewIcon", "NewStatus", "NewTitle", "NewAttentionIcon"):
+            sid = self.bar.bus.signal_subscribe(
+                self.bus_name, "org.kde.StatusNotifierItem", sig, self.obj_path,
+                None, Gio.DBusSignalFlags.NONE, lambda *_: GLib.idle_add(self.refresh),
+            )
+            self.sub_ids.append(sid)
+
+    def destroy(self) -> None:
+        for sid in self.sub_ids:
+            try:
+                self.bar.bus.signal_unsubscribe(sid)
+            except Exception:
+                pass
+        self.sub_ids.clear()
+        self.btn.destroy()
+
+    def refresh(self) -> bool:
+        try:
+            res = self.bar.bus.call_sync(
+                self.bus_name, self.obj_path,
+                "org.freedesktop.DBus.Properties", "GetAll",
+                GLib.Variant("(s)", ("org.kde.StatusNotifierItem",)),
+                None, Gio.DBusCallFlags.NONE, 1500, None,
+            )
+            props = res.unpack()[0]
+        except Exception:
+            return False
+
+        self.menu_path = str(props.get("Menu", "") or "")
+        title = str(props.get("Title", "") or props.get("Id", "") or self.bus_name)
+        self.btn.set_tooltip_text(title)
+
+        pix = pixbuf_from_sni(props, 17)
+        if pix is not None:
+            self.img.set_from_pixbuf(pix)
+        else:
+            self.img.set_from_icon_name("application-x-executable", Gtk.IconSize.MENU)
+
+        status = str(props.get("Status", "Active") or "Active")
+        self.btn.set_visible(status != "Passive")
+        return False
+
+    def _send_menu_event(self, item_id: int) -> None:
+        try:
+            self.bar.bus.call(
+                self.bus_name, self.menu_path,
+                "com.canonical.dbusmenu", "Event",
+                GLib.Variant("(isvu)", (item_id, "clicked", GLib.Variant("s", ""), int(time.time()))),
+                None, Gio.DBusCallFlags.NONE, 1500, None, None, None,
+            )
+        except Exception:
+            pass
+
+    def _build_dbus_menu(self, children: list) -> Gtk.Menu:
+        menu = Gtk.Menu()
+        for child in children:
+            item_id, props, subchildren = child
+            if props.get("visible", True) is False:
+                continue
+            if props.get("type") == "separator":
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            label = clean_mnemonic(str(props.get("label", "") or ""))
+            if not label and not subchildren:
+                continue
+
+            toggle_type = props.get("toggle-type", "")
+            if toggle_type in ("checkmark", "radio"):
+                mi = Gtk.CheckMenuItem(label=label)
+                mi.set_draw_as_radio(toggle_type == "radio")
+                mi.set_active(props.get("toggle-state", 0) == 1)
+            else:
+                mi = Gtk.MenuItem(label=label)
+
+            mi.set_sensitive(bool(props.get("enabled", True)))
+            if subchildren:
+                mi.set_submenu(self._build_dbus_menu(subchildren))
+            else:
+                mi.connect("activate", lambda _w, iid=item_id: self._send_menu_event(iid))
+            menu.append(mi)
+        return menu
+
+    def open_dropdown(self, event=None) -> bool:
+        if self.menu_path:
+            try:
+                try:
+                    self.bar.bus.call_sync(
+                        self.bus_name, self.menu_path,
+                        "com.canonical.dbusmenu", "AboutToShow",
+                        GLib.Variant("(i)", (0,)),
+                        None, Gio.DBusCallFlags.NONE, 1000, None,
+                    )
+                except Exception:
+                    pass
+                res = self.bar.bus.call_sync(
+                    self.bus_name, self.menu_path,
+                    "com.canonical.dbusmenu", "GetLayout",
+                    GLib.Variant("(iias)", (0, -1, [])),
+                    None, Gio.DBusCallFlags.NONE, 1500, None,
+                )
+                _, root = res.unpack()
+                _, _, children = root
+                if children:
+                    menu = self._build_dbus_menu(children)
+                    self.bar.popup_under_button(self.btn, menu, align_right=True, event=event)
+                    return True
+            except Exception:
+                pass
+
+        # Fallback somente se o app nao fornecer DBusMenu
+        try:
+            self.bar.bus.call(
+                self.bus_name, self.obj_path,
+                "org.kde.StatusNotifierItem", "Activate",
+                GLib.Variant("(ii)", (0, 0)),
+                None, Gio.DBusCallFlags.NONE, 1500, None, None, None,
+            )
+        except Exception:
+            pass
+        return True
+
+    def _on_click(self, _w, event) -> bool:
+        if event.button in (1, 3):
+            return self.open_dropdown(event)
+        return False
+
+
+class AudioPopover(Gtk.Window):
+    """Popover nativo estilo macOS Control Center com barra de volume arrastável + sliders por programa."""
+    def __init__(self, bar: "AiosTopBar", on_close) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.bar = bar
+        self._on_close = on_close
+        self._timers: dict[str, int] = {}
+        self.set_title("Savia Volume")
+        self.get_style_context().add_class("audio-overlay")
+        self.set_app_paintable(True)
+        screen = self.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, edge, True)
+        GtkLayerShell.set_namespace(self, "aios-audio-popover")
+
+        outer = Gtk.EventBox()
+        outer.set_visible_window(False)
+        outer.connect("button-press-event", self._on_bg_click)
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        card.get_style_context().add_class("audio-card")
+        card.set_size_request(312, -1)
+        card.set_halign(Gtk.Align.END)
+        card.set_valign(Gtk.Align.START)
+        card.set_margin_top(6)
+        card.set_margin_end(14)
+
+        mx = bar._fetch_audio_mixer()
+        m = mx.get("master", {"volume": 50, "muted": False})
+        m_vol = int(m.get("volume", 50))
+        m_muted = bool(m.get("muted", False))
+
+        # Cabeçalho Som + % + botão Mutar
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        title = Gtk.Label(label="Som")
+        title.get_style_context().add_class("audio-title")
+        title.set_halign(Gtk.Align.START)
+        hdr.pack_start(title, True, True, 0)
+
+        self.master_pct = Gtk.Label(label="Mudo" if m_muted else f"{m_vol}%")
+        self.master_pct.get_style_context().add_class("audio-pct")
+        hdr.pack_start(self.master_pct, False, False, 0)
+
+        self.master_mute_btn = Gtk.Button()
+        self.master_mute_btn.get_style_context().add_class("audio-icon-btn")
+        if m_muted:
+            self.master_mute_btn.get_style_context().add_class("is-muted")
+        self.master_mute_img = Gtk.Image.new_from_icon_name(
+            "audio-volume-muted-symbolic" if m_muted else "audio-volume-high-symbolic", Gtk.IconSize.MENU
+        )
+        self.master_mute_btn.add(self.master_mute_img)
+        self.master_mute_btn.set_tooltip_text("Silenciar / Ativar Som")
+        self._master_muted = m_muted
+        self.master_mute_btn.connect("clicked", self._toggle_master_mute)
+        hdr.pack_start(self.master_mute_btn, False, False, 0)
+        card.pack_start(hdr, False, False, 0)
+
+        # Barra de progresso / Slider do Volume da Máquina (0 a 100%)
+        self.master_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+        self.master_scale.set_draw_value(False)
+        self.master_scale.set_value(m_vol)
+        self.master_scale.get_style_context().add_class("vol-slider")
+        self.master_scale.connect("value-changed", self._on_master_slide)
+        card.pack_start(self.master_scale, False, False, 0)
+
+        # Seção Programas (ao vivo + regras salvas)
+        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        card.pack_start(sep, False, False, 2)
+
+        streams = mx.get("streams", [])
+        rules = mx.get("saved_rules", [])
+        sec_lbl = Gtk.Label(label="PROGRAMAS TOCANDO AGORA" if streams else "VOLUMES POR PROGRAMA")
+        sec_lbl.get_style_context().add_class("audio-sec")
+        sec_lbl.set_halign(Gtk.Align.START)
+        card.pack_start(sec_lbl, False, False, 0)
+
+        entries = []
+        for s in streams[:5]:
+            entries.append({
+                "id": s["id"], "app_key": s["app_key"], "name": s["app_name"],
+                "volume": int(s.get("volume", 100)), "muted": bool(s.get("muted", False)),
+            })
+        if not entries:
+            for r in rules[:4]:
+                entries.append({
+                    "id": None, "app_key": r["app_key"], "name": r["name"],
+                    "volume": int(r.get("volume", 100)), "muted": bool(r.get("muted", False)),
+                })
+
+        if entries:
+            for item in entries:
+                self._add_app_row(card, item)
+        else:
+            empty = Gtk.Label(label="Nenhum programa tocando áudio agora")
+            empty.get_style_context().add_class("audio-muted")
+            empty.set_halign(Gtk.Align.START)
+            card.pack_start(empty, False, False, 2)
+
+        sep2 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        card.pack_start(sep2, False, False, 2)
+
+        foot = Gtk.Button(label="Abrir Mixer por Programa...")
+        foot.get_style_context().add_class("audio-foot-btn")
+        foot.connect("clicked", lambda *_: (run_bg(["/usr/local/bin/aios-hud", "--settings=sound"]), self._close()))
+        card.pack_start(foot, False, False, 0)
+
+        outer.add(card)
+        self.add(outer)
+        self.card_widget = card
+        self.connect("key-press-event", self._on_key)
+        self.show_all()
+
+    def _debounce(self, key: str, fn) -> None:
+        old = self._timers.pop(key, None)
+        if old:
+            GLib.source_remove(old)
+        def fire():
+            self._timers.pop(key, None)
+            fn()
+            return False
+        self._timers[key] = GLib.timeout_add(45, fire)
+
+    def _on_master_slide(self, scale) -> None:
+        v = int(round(scale.get_value()))
+        self._master_muted = False
+        self.master_pct.set_text(f"{v}%")
+        self.master_mute_btn.get_style_context().remove_class("is-muted")
+        self.master_mute_img.set_from_icon_name("audio-volume-high-symbolic", Gtk.IconSize.MENU)
+        self._debounce("master", lambda vol=v: (self.bar._post_api("/api/audio/master", {"volume": vol, "muted": False}), self.bar._update_audio_icon(vol, False)))
+
+    def _toggle_master_mute(self, _btn) -> None:
+        self._master_muted = not self._master_muted
+        v = int(round(self.master_scale.get_value()))
+        ctx = self.master_mute_btn.get_style_context()
+        if self._master_muted:
+            ctx.add_class("is-muted")
+            self.master_pct.set_text("Mudo")
+            self.master_mute_img.set_from_icon_name("audio-volume-muted-symbolic", Gtk.IconSize.MENU)
+        else:
+            ctx.remove_class("is-muted")
+            self.master_pct.set_text(f"{v}%")
+            self.master_mute_img.set_from_icon_name("audio-volume-high-symbolic", Gtk.IconSize.MENU)
+        self.bar._post_api("/api/audio/master", {"muted": self._master_muted})
+        self.bar._update_audio_icon(v, self._master_muted)
+
+    def _add_app_row(self, parent: Gtk.Box, item: dict) -> None:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        lbl = Gtk.Label(label=item["name"])
+        lbl.get_style_context().add_class("audio-app-name")
+        lbl.set_halign(Gtk.Align.START)
+        lbl.set_ellipsize(3)
+        top.pack_start(lbl, True, True, 0)
+
+        pct = Gtk.Label(label="Mudo" if item["muted"] else f"{item['volume']}%")
+        pct.get_style_context().add_class("audio-pct")
+        top.pack_start(pct, False, False, 0)
+
+        mbtn = Gtk.Button()
+        mbtn.get_style_context().add_class("audio-icon-btn")
+        if item["muted"]:
+            mbtn.get_style_context().add_class("is-muted")
+        mimg = Gtk.Image.new_from_icon_name("audio-volume-muted-symbolic" if item["muted"] else "audio-volume-medium-symbolic", Gtk.IconSize.MENU)
+        mbtn.add(mimg)
+        top.pack_start(mbtn, False, False, 0)
+
+        sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 2)
+        sc.set_draw_value(False)
+        sc.set_value(item["volume"])
+        sc.get_style_context().add_class("vol-slider")
+        sc.get_style_context().add_class("vol-slider-sm")
+
+        state = {"muted": item["muted"]}
+        key = str(item["id"] or item["app_key"])
+
+        def on_slide(w):
+            v = int(round(w.get_value()))
+            state["muted"] = False
+            pct.set_text(f"{v}%")
+            mbtn.get_style_context().remove_class("is-muted")
+            mimg.set_from_icon_name("audio-volume-medium-symbolic", Gtk.IconSize.MENU)
+            payload = {"app_key": item["app_key"], "app_name": item["name"], "volume": v, "muted": False}
+            if item["id"] is not None:
+                payload["id"] = item["id"]
+            self._debounce("app-" + key, lambda p=payload: self.bar._post_api("/api/audio/stream", p))
+
+        def on_mute(_b):
+            state["muted"] = not state["muted"]
+            v = int(round(sc.get_value()))
+            if state["muted"]:
+                mbtn.get_style_context().add_class("is-muted")
+                pct.set_text("Mudo")
+                mimg.set_from_icon_name("audio-volume-muted-symbolic", Gtk.IconSize.MENU)
+            else:
+                mbtn.get_style_context().remove_class("is-muted")
+                pct.set_text(f"{v}%")
+                mimg.set_from_icon_name("audio-volume-medium-symbolic", Gtk.IconSize.MENU)
+            payload = {"app_key": item["app_key"], "app_name": item["name"], "muted": state["muted"]}
+            if item["id"] is not None:
+                payload["id"] = item["id"]
+            self.bar._post_api("/api/audio/stream", payload)
+
+        sc.connect("value-changed", on_slide)
+        mbtn.connect("clicked", on_mute)
+        box.pack_start(top, False, False, 0)
+        box.pack_start(sc, False, False, 0)
+        parent.pack_start(box, False, False, 2)
+
+    def _close(self) -> None:
+        for tid in list(self._timers.values()):
+            try:
+                GLib.source_remove(tid)
+            except Exception:
+                pass
+        self._timers.clear()
+        self.destroy()
+        self._on_close()
+
+    def _on_key(self, _w, ev) -> bool:
+        if ev.keyval == Gdk.KEY_Escape:
+            self._close()
+            return True
+        return False
+
+    def _on_bg_click(self, _w, ev) -> bool:
+        alloc = self.card_widget.get_allocation()
+        if not (alloc.x <= ev.x <= alloc.x + alloc.width and alloc.y <= ev.y <= alloc.y + alloc.height):
+            self._close()
+            return True
+        return False
+
+
+class AiosTopBar(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.set_title("Savia Menu Bar")
+        self.set_app_paintable(True)
+        screen = self.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_namespace(self, "aios-topbar")
+        GtkLayerShell.auto_exclusive_zone_enable(self)
+        self.set_size_request(-1, 30)
+
+        self.css_prov = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(screen, self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._apply_theme()
+
+        root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        root.get_style_context().add_class("bar-root")
+        self.add(root)
+
+        # Esquerda: menus macOS (todos abrem dropdown no clique esquerdo)
+        left = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.brand_icon = Gtk.Image()
+        self.brand_btn = self._add_menu_button(left, "Savia", self._menu_aios, extra_class="bar-brand", icon_widget=self.brand_icon)
+        self.files_btn = self._add_menu_button(left, "Arquivos", self._menu_files)
+        self.term_btn = self._add_menu_button(left, "Terminal", self._menu_terminal)
+        root.pack_start(left, False, False, 0)
+
+        # Direita: System Tray real (Docker, FortiClient, ArtCraft...) + Agente AIOS + Relogio
+        right = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.tray_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        right.pack_start(self.tray_box, False, False, 0)
+
+        self.audio_btn = Gtk.Button()
+        self.audio_btn.get_style_context().add_class("tray-btn")
+        self.audio_btn.set_tooltip_text("Som & Mixer por Programa (role o scroll ou clique)")
+        self._audio_icon_name = "volume-high"
+        self.audio_img = Gtk.Image()
+        self.audio_btn.add(self.audio_img)
+        self.audio_btn.add_events(Gdk.EventMask.SCROLL_MASK)
+        self.audio_btn.connect("button-press-event", self._on_audio_click)
+        self.audio_btn.connect("scroll-event", self._on_audio_scroll)
+        right.pack_start(self.audio_btn, False, False, 0)
+        self.audio_popover = None
+
+        self._refresh_bar_icons()
+
+        self.aios_tray_btn = Gtk.Button()
+        self.aios_tray_btn.get_style_context().add_class("tray-btn")
+        self.aios_tray_btn.set_tooltip_text("Savia · Agente & Motores de IA")
+        self.aios_tray_btn.add(load_svg_icon("savia.svg", 17))
+        self.aios_tray_btn.connect("button-press-event", self._on_aios_tray_click)
+        right.pack_start(self.aios_tray_btn, False, False, 0)
+
+        self.clock_btn = Gtk.Button()
+        self.clock_btn.get_style_context().add_class("bar-btn")
+        self.clock_btn.get_style_context().add_class("clock-btn")
+        self.clock_label = Gtk.Label()
+        self.clock_btn.add(self.clock_label)
+        self.clock_btn.connect("button-press-event", self._on_clock_click)
+        right.pack_start(self.clock_btn, False, False, 0)
+
+        root.pack_end(right, False, False, 0)
+
+        self.tray_items: dict[str, TrayItemWidget] = {}
+        self._active_menu = None
+        self._active_btn = None
+
+        self._update_clock()
+        GLib.timeout_add_seconds(5, self._update_clock)
+        GLib.timeout_add_seconds(3, self._poll_agent_status)
+
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self._setup_sni_watcher()
+
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, self._test_open_first_tray)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, self._apply_theme)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGHUP, lambda: (self._toggle_audio_popover(), True)[1])
+        self.show_all()
+
+    def _refresh_bar_icons(self) -> None:
+        if hasattr(self, "brand_icon"):
+            mark = ICON_DIR / "savia-mark.svg"
+            if mark.exists():
+                try:
+                    pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 15, 15, True)
+                    self.brand_icon.set_from_pixbuf(pix)
+                except Exception:
+                    pass
+            else:
+                pix = load_menu_pixbuf("savia-brand", size=14, tone="accent")
+                if pix is not None:
+                    self.brand_icon.set_from_pixbuf(pix)
+        if hasattr(self, "audio_img"):
+            pix = load_menu_pixbuf(getattr(self, "_audio_icon_name", "volume-high"), size=15, tone="default")
+            if pix is not None:
+                self.audio_img.set_from_pixbuf(pix)
+            else:
+                self.audio_img.set_from_icon_name("audio-volume-high-symbolic", Gtk.IconSize.MENU)
+
+    def _apply_theme(self) -> bool:
+        css = CSS_LIGHT if read_theme() == "light" else CSS_DARK
+        self.css_prov.load_from_data(css.encode("utf-8"))
+        self._refresh_bar_icons()
+        return True
+
+    def _test_open_first_tray(self) -> bool:
+        probe = Path("/tmp/aios-test-menu")
+        if probe.exists():
+            try:
+                target = probe.read_text(encoding="utf-8").strip().lower()
+                probe.unlink(missing_ok=True)
+                mapping = {
+                    "aios": (self.brand_btn, self._menu_aios),
+                    "files": (self.files_btn, self._menu_files),
+                    "terminal": (self.term_btn, self._menu_terminal),
+                }
+                if target in mapping:
+                    btn, fn = mapping[target]
+                    self.popup_under_button(btn, self._build_menu(fn()), align_right=False)
+                    return True
+            except Exception:
+                pass
+        if self.tray_items:
+            first = next(iter(self.tray_items.values()))
+            first.open_dropdown(None)
+        else:
+            self.popup_under_button(self.aios_tray_btn, self._build_menu(self._menu_agent()), align_right=True)
+        return True
+
+    def _add_menu_button(self, parent: Gtk.Box, text: str, builder, extra_class: str = "", icon_widget: Gtk.Image | None = None) -> Gtk.Button:
+        if icon_widget is not None:
+            btn = Gtk.Button()
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            row.pack_start(icon_widget, False, False, 0)
+            row.pack_start(Gtk.Label(label=text), False, False, 0)
+            btn.add(row)
+        else:
+            btn = Gtk.Button(label=text)
+        btn.get_style_context().add_class("bar-btn")
+        if extra_class:
+            btn.get_style_context().add_class(extra_class)
+
+        def on_press(_w, ev):
+            if ev.button in (1, 3):
+                self.popup_under_button(btn, self._build_menu(builder()), align_right=False, event=ev)
+                return True
+            return False
+
+        btn.connect("button-press-event", on_press)
+        parent.pack_start(btn, False, False, 0)
+        return btn
+
+    def _build_menu(self, entries: list) -> Gtk.Menu:
+        menu = Gtk.Menu()
+        menu.set_reserve_toggle_size(False)
+        for item in entries:
+            if item is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            label = item[0]
+            cb = item[1]
+            icon_name = item[2] if len(item) > 2 else None
+            tone = item[3] if len(item) > 3 else ("muted" if cb is None else "default")
+            mi = Gtk.MenuItem()
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
+            if icon_name:
+                img = load_menu_icon(icon_name, size=15, tone=tone)
+                if img is not None:
+                    row.pack_start(img, False, False, 0)
+            lbl = Gtk.Label(label=label)
+            lbl.set_xalign(0.0)
+            if tone == "danger" and cb is not None:
+                lbl.get_style_context().add_class("menu-row-danger")
+            row.pack_start(lbl, True, True, 0)
+            mi.add(row)
+            if cb is None:
+                mi.set_sensitive(False)
+            else:
+                mi.connect("activate", lambda _w, fn=cb: fn())
+            menu.append(mi)
+        return menu
+
+    def popup_under_button(self, btn: Gtk.Widget, menu: Gtk.Menu, align_right: bool = False, event=None) -> None:
+        if self._active_menu is not None:
+            try:
+                self._active_menu.popdown()
+            except Exception:
+                pass
+        btn.get_style_context().add_class("menu-open")
+        self._active_btn = btn
+        self._active_menu = menu
+
+        def on_deactivate(_m):
+            btn.get_style_context().remove_class("menu-open")
+            if self._active_menu is menu:
+                self._active_menu = None
+                self._active_btn = None
+
+        menu.connect("deactivate", on_deactivate)
+        menu.show_all()
+        if align_right:
+            menu.popup_at_widget(btn, Gdk.Gravity.SOUTH_EAST, Gdk.Gravity.NORTH_EAST, event)
+        else:
+            menu.popup_at_widget(btn, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, event)
+
+    def _menu_aios(self) -> list:
+        is_dark = read_theme() == "dark"
+        next_label = "Modo Claro" if is_dark else "Modo Escuro"
+        return [
+            ("Ajustes", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "default"),
+            ("Aplicativos", lambda: run_bg(["/usr/local/bin/aios-launchpad"]), "apps", "default"),
+            ("Chat", lambda: run_bg(["/usr/local/bin/aios-hud"]), "sparkles", "accent"),
+            None,
+            (next_label, lambda: run_bg(["/usr/local/bin/aios-theme", "toggle"]), "sun" if is_dark else "moon", "default"),
+            None,
+            ("Reiniciar", lambda: run_bg(["systemctl", "reboot"]), "restart", "default"),
+            ("Desligar", lambda: run_bg(["systemctl", "poweroff"]), "power", "danger"),
+        ]
+
+    def _menu_files(self) -> list:
+        return [
+            ("Documentos", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]), "folder", "accent"),
+            ("Downloads", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=downloads"]), "download", "default"),
+            ("Recentes", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=recent"]), "clock", "default"),
+            ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=home"]), "home", "default"),
+            None,
+            ("Lixeira", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=trash"]), "trash", "danger"),
+        ]
+
+    def _menu_terminal(self) -> list:
+        return [
+            ("Novo Terminal", lambda: run_bg(["foot"]), "terminal", "default"),
+            ("Savia CLI", lambda: run_bg(["foot", "-T", "Savia CLI", "-e", "/usr/local/bin/aios"]), "cli", "accent"),
+        ]
+
+    def _fetch_runs(self) -> dict:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:7777/api/runs", timeout=0.6) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception:
+            return {"running": 0, "runs": []}
+
+    def _poll_agent_status(self) -> bool:
+        d = self._fetch_runs()
+        busy = int(d.get("running", 0)) > 0
+        ctx = self.aios_tray_btn.get_style_context()
+        ctx.add_class("agent-busy") if busy else ctx.remove_class("agent-busy")
+        self.aios_tray_btn.set_tooltip_text(
+            f"Savia · {d.get('running')} em andamento" if busy else "Savia · Nenhuma execução ativa"
+        )
+        return True
+
+    def _menu_agent(self) -> list:
+        d = self._fetch_runs()
+        running = int(d.get("running", 0))
+        runs = d.get("runs", [])[:4]
+        header = (
+            f"{running} {'execução em andamento' if running == 1 else 'execuções em andamento'}"
+            if running > 0 else "Nenhuma execução ativa"
+        )
+        entries = [(header, None, "activity", "accent" if running > 0 else "muted")]
+        if runs:
+            entries.append(None)
+            for r in runs:
+                st = r.get("status")
+                ic = "activity" if st == "running" else ("check" if st == "done" else "x-circle")
+                tn = "accent" if st == "running" else ("success" if st == "done" else "danger")
+                title = str(r.get("title", "Tarefa"))[:34]
+                rid = str(r.get("id", ""))
+                entries.append((title, lambda run_id=rid: run_bg(["/usr/local/bin/aios-hud", "--run", run_id]), ic, tn))
+        entries.extend([
+            None,
+            ("Abrir Chat", lambda: run_bg(["/usr/local/bin/aios-hud"]), "sparkles", "accent"),
+            ("Áudio", lambda: run_bg(["/usr/local/bin/aios-hud", "--voice"]), "mic", "default"),
+            None,
+            ("Ajustes", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "default"),
+        ])
+        return entries
+
+    def _fetch_audio_mixer(self) -> dict:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:7777/api/audio/mixer", timeout=0.8) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception:
+            return {"master": {"volume": 50, "muted": False}, "streams": [], "saved_rules": []}
+
+    def _post_api(self, ep: str, payload: dict) -> None:
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:7777{ep}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            urllib.request.urlopen(req, timeout=1.0).read()
+        except Exception:
+            pass
+
+    def _update_audio_icon(self, vol: int, muted: bool) -> None:
+        if muted or vol <= 0:
+            self._audio_icon_name = "volume-muted"
+        elif vol < 35:
+            self._audio_icon_name = "volume-low"
+        elif vol < 70:
+            self._audio_icon_name = "volume-mid"
+        else:
+            self._audio_icon_name = "volume-high"
+        self._refresh_bar_icons()
+
+    def _toggle_audio_popover(self) -> None:
+        if self.audio_popover is not None:
+            self.audio_popover._close()
+            self.audio_popover = None
+            self.audio_btn.get_style_context().remove_class("menu-open")
+        else:
+            self.audio_btn.get_style_context().add_class("menu-open")
+            def on_close():
+                self.audio_popover = None
+                self.audio_btn.get_style_context().remove_class("menu-open")
+            self.audio_popover = AudioPopover(self, on_close)
+
+    def _on_audio_scroll(self, _w, ev) -> bool:
+        mx = self._fetch_audio_mixer()
+        cur = int(mx.get("master", {}).get("volume", 50))
+        if ev.direction == Gdk.ScrollDirection.UP:
+            nv = min(100, cur + 5)
+        elif ev.direction == Gdk.ScrollDirection.DOWN:
+            nv = max(0, cur - 5)
+        else:
+            return False
+        self._post_api("/api/audio/master", {"volume": nv, "muted": False})
+        self._update_audio_icon(nv, False)
+        return True
+
+    def _on_audio_click(self, _w, ev) -> bool:
+        if ev.button in (1, 3):
+            self._toggle_audio_popover()
+            return True
+        return False
+
+    def _on_aios_tray_click(self, _w, ev) -> bool:
+        if ev.button in (1, 3):
+            self.popup_under_button(self.aios_tray_btn, self._build_menu(self._menu_agent()), align_right=True, event=ev)
+            return True
+        return False
+
+    def _on_clock_click(self, _w, ev) -> bool:
+        if ev.button in (1, 3):
+            now = datetime.now()
+            dias = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+            meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+            full_date = f"{dias[now.weekday()]}, {now.day} de {meses[now.month - 1]} de {now.year}"
+            entries = [
+                (full_date, None, "calendar", "muted"),
+                None,
+                ("Ajustes do Sistema...", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "default"),
+            ]
+            self.popup_under_button(self.clock_btn, self._build_menu(entries), align_right=True, event=ev)
+            return True
+        return False
+
+    def _update_clock(self) -> bool:
+        now = datetime.now()
+        dias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+        meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+        self.clock_label.set_text(f"{dias[now.weekday()]} {now.day} {meses[now.month - 1]}  {now.strftime('%H:%M')}")
+        return True
+
+    # ---- StatusNotifierWatcher D-Bus Host ----
+    def _setup_sni_watcher(self) -> None:
+        node = Gio.DBusNodeInfo.new_for_xml(WATCHER_XML)
+        self.bus.register_object(
+            "/StatusNotifierWatcher",
+            node.interfaces[0],
+            self._on_watcher_method,
+            self._on_watcher_get_prop,
+            None,
+        )
+        Gio.bus_own_name_on_connection(
+            self.bus, "org.kde.StatusNotifierWatcher",
+            Gio.BusNameOwnerFlags.REPLACE | Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT,
+            None, None,
+        )
+        Gio.bus_own_name_on_connection(
+            self.bus, f"org.kde.StatusNotifierHost-{os.getpid()}-1",
+            Gio.BusNameOwnerFlags.NONE, None, None,
+        )
+        self.bus.signal_subscribe(
+            "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+            "/org/freedesktop/DBus", None, Gio.DBusSignalFlags.NONE,
+            self._on_name_owner_changed,
+        )
+        # Descobre SNIs que ja estavam abertos antes do aios-topbar iniciar
+        GLib.idle_add(self._discover_existing_snis)
+
+    def _discover_existing_snis(self) -> bool:
+        try:
+            names = self.bus.call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                "org.freedesktop.DBus", "ListNames", None, None,
+                Gio.DBusCallFlags.NONE, 1500, None,
+            ).unpack()[0]
+            for name in names:
+                if "StatusNotifierItem" in name:
+                    self._register_item(name, "/StatusNotifierItem")
+        except Exception:
+            pass
+        return False
+
+    def _on_watcher_method(self, _conn, sender, _path, _iface, method, params, invocation) -> None:
+        if method == "RegisterStatusNotifierItem":
+            service = params.unpack()[0]
+            if service.startswith("/"):
+                bus_name, obj_path = sender, service
+            else:
+                bus_name, obj_path = service, "/StatusNotifierItem"
+            GLib.idle_add(self._register_item, bus_name, obj_path)
+            invocation.return_value(None)
+        elif method == "RegisterStatusNotifierHost":
+            try:
+                self.bus.emit_signal(None, "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", "StatusNotifierHostRegistered", None)
+            except Exception:
+                pass
+            invocation.return_value(None)
+
+    def _on_watcher_get_prop(self, _conn, _sender, _path, _iface, prop) -> GLib.Variant | None:
+        if prop == "RegisteredStatusNotifierItems":
+            return GLib.Variant("as", list(self.tray_items.keys()))
+        if prop == "IsStatusNotifierHostRegistered":
+            return GLib.Variant("b", True)
+        if prop == "ProtocolVersion":
+            return GLib.Variant("i", 0)
+        return None
+
+    def _register_item(self, bus_name: str, obj_path: str) -> bool:
+        key = f"{bus_name}{obj_path}"
+        if key in self.tray_items:
+            self.tray_items[key].refresh()
+            return False
+        item = TrayItemWidget(self, key, bus_name, obj_path)
+        self.tray_items[key] = item
+        self.tray_box.pack_start(item.btn, False, False, 0)
+        item.btn.show_all()
+        try:
+            self.bus.emit_signal(
+                None, "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
+                "StatusNotifierItemRegistered", GLib.Variant("(s)", (key,)),
+            )
+        except Exception:
+            pass
+        return False
+
+    def _on_name_owner_changed(self, _conn, _sender, _path, _iface, _sig, params) -> None:
+        name, _old, new = params.unpack()
+        if new:
+            return
+        to_remove = [k for k, v in self.tray_items.items() if v.bus_name == name]
+        for k in to_remove:
+            GLib.idle_add(self._unregister_item, k)
+
+    def _unregister_item(self, key: str) -> bool:
+        item = self.tray_items.pop(key, None)
+        if item is not None:
+            item.destroy()
+            try:
+                self.bus.emit_signal(
+                    None, "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
+                    "StatusNotifierItemUnregistered", GLib.Variant("(s)", (key,)),
+                )
+            except Exception:
+                pass
+        return False
+
+
+if __name__ == "__main__":
+    AiosTopBar()
+    Gtk.main()

@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""AIOS Native GTK4 + WebKitGTK Window (Dark/Light ao vivo + Chat, Ajustes e Arquivos)."""
+import json
+import os
+import signal
+import sys
+import urllib.parse
+from pathlib import Path
+
+os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
+
+import gi
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("WebKit", "6.0")
+from gi.repository import Gdk, Gio, GLib, Gtk, WebKit
+
+THEME_FILE = Path.home() / ".config/aios/theme.json"
+
+CSS_DARK = b"""
+*:focus { outline: none; }
+window { background: #131316; border-radius: 12px; border: 1px solid #2a2a2f; }
+.aios-titlebar { background: #1c1c1f; padding: 5px 8px 5px 14px; border-bottom: 1px solid #26262a; }
+.aios-title { color: #e4e4e7; font-weight: 600; font-size: 12.5px; }
+button.win-btn {
+  background: transparent; color: #a1a1aa; border: none; box-shadow: none; outline: none;
+  border-radius: 6px; min-width: 28px; min-height: 26px; padding: 0; margin: 0 1px;
+}
+button.win-btn:hover { background: #27272a; color: #f4f4f5; }
+button.win-close:hover { background: #dc2626; color: #ffffff; }
+popover > contents, popover.menu > contents {
+  background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a;
+  border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.50);
+}
+popover > arrow { background-color: #18181b; border: 1px solid #35353a; }
+popover listview, popover list { background: transparent; color: #f4f4f5; }
+popover listview > row, popover list > row, popover modelbutton {
+  border-radius: 7px; padding: 6px 10px; color: #f4f4f5; min-height: 28px;
+}
+popover listview > row:hover, popover list > row:hover, popover modelbutton:hover,
+popover listview > row:selected, popover list > row:selected {
+  background-color: #27272a; color: #ffffff;
+}
+dropdown > button, combobox button.combo {
+  background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a;
+  border-radius: 8px; padding: 5px 10px; box-shadow: none;
+}
+dropdown > button:hover, combobox button.combo:hover {
+  background-color: #27272a; border-color: #e55935;
+}
+"""
+
+CSS_LIGHT = b"""
+*:focus { outline: none; }
+window { background: #ffffff; border-radius: 12px; border: 1px solid #d4d4d8; }
+.aios-titlebar { background: #f3f4f6; padding: 5px 8px 5px 14px; border-bottom: 1px solid #e4e4e7; }
+.aios-title { color: #18181b; font-weight: 600; font-size: 12.5px; }
+button.win-btn {
+  background: transparent; color: #52525b; border: none; box-shadow: none; outline: none;
+  border-radius: 6px; min-width: 28px; min-height: 26px; padding: 0; margin: 0 1px;
+}
+button.win-btn:hover { background: #e4e4e7; color: #18181b; }
+button.win-close:hover { background: #dc2626; color: #ffffff; }
+popover > contents, popover.menu > contents {
+  background-color: #ffffff; color: #18181b; border: 1px solid #d4d4d8;
+  border-radius: 10px; padding: 4px; box-shadow: 0 10px 24px rgba(24, 24, 27, 0.14);
+}
+popover > arrow { background-color: #ffffff; border: 1px solid #d4d4d8; }
+popover listview, popover list { background: transparent; color: #18181b; }
+popover listview > row, popover list > row, popover modelbutton {
+  border-radius: 7px; padding: 6px 10px; color: #18181b; min-height: 28px;
+}
+popover listview > row:hover, popover list > row:hover, popover modelbutton:hover,
+popover listview > row:selected, popover list > row:selected {
+  background-color: #ececef; color: #111113;
+}
+dropdown > button, combobox button.combo {
+  background-color: #f7f7f8; color: #18181b; border: 1px solid #d4d4d8;
+  border-radius: 8px; padding: 5px 10px; box-shadow: none;
+}
+dropdown > button:hover, combobox button.combo:hover {
+  background-color: #ececef; border-color: #e55935;
+}
+"""
+
+
+def read_theme() -> str:
+    try:
+        return "light" if json.loads(THEME_FILE.read_text()).get("theme") == "light" else "dark"
+    except Exception:
+        return "dark"
+
+
+def parse_args_target(args: list[str]) -> tuple[str, str]:
+    param = ""
+    frag = ""
+    for i, a in enumerate(args):
+        if a.startswith("--settings="):
+            param = a.split("=", 1)[1].strip()
+        elif a.startswith("--files="):
+            param = a.split("=", 1)[1].strip()
+        elif a.startswith("--docs="):
+            param = a.split("=", 1)[1].strip()
+        elif a.startswith("--tab="):
+            param = a.split("=", 1)[1].strip()
+        elif a == "--voice":
+            frag = "#voice"
+        elif a == "--run" and i + 1 < len(args):
+            frag = f"#run={args[i + 1]}"
+    return param, frag
+
+
+class AiosWindowApp(Gtk.Application):
+    def __init__(self, mode: str, start_full: bool) -> None:
+        app_id = {"settings": "org.aios.settings", "files": "org.aios.files", "docs": "org.aios.docs"}.get(mode, "org.aios.hud")
+        super().__init__(application_id=app_id, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.mode = mode
+        self.start_full = start_full
+        self.param = ""
+        self.fragment = ""
+        self.webview = None
+        self.css_prov = None
+
+    def _target_url(self) -> str:
+        if self.mode == "settings":
+            base = "http://127.0.0.1:7777/settings"
+            return f"{base}?tab={urllib.parse.quote(self.param)}" if self.param else base
+        if self.mode == "files":
+            base = "http://127.0.0.1:7777/files"
+            return f"{base}?loc={urllib.parse.quote(self.param)}" if self.param else base
+        if self.mode == "docs":
+            base = "http://127.0.0.1:7777/docs"
+            return f"{base}?path={urllib.parse.quote(self.param)}" if self.param else base
+        base = "http://127.0.0.1:7777/"
+        if self.param:
+            base += f"?view={urllib.parse.quote(self.param)}"
+        return base + self.fragment if self.fragment else base
+
+    def _apply_theme(self) -> bool:
+        mode = read_theme()
+        if self.css_prov is not None:
+            self.css_prov.load_from_data(CSS_LIGHT if mode == "light" else CSS_DARK)
+        if self.webview is not None:
+            bg = Gdk.RGBA()
+            bg.parse("#ffffff" if mode == "light" else "#131316")
+            self.webview.set_background_color(bg)
+            try:
+                self.webview.evaluate_javascript(f"document.documentElement.dataset.theme='{mode}';", -1, None, None, None, None, None)
+            except Exception:
+                pass
+        return True
+
+    def do_command_line(self, command_line) -> int:
+        args = command_line.get_arguments()[1:]
+        already_open = self.props.active_window is not None
+        param, frag = parse_args_target(args)
+        if param:
+            self.param = param
+        if frag:
+            self.fragment = frag
+        if "--fullscreen" in args:
+            self.start_full = True
+        self.activate()
+        if already_open and self.webview is not None and (param or frag):
+            self.webview.load_uri(self._target_url())
+        return 0
+
+    def do_activate(self) -> None:
+        win = self.props.active_window
+        if not win:
+            self.css_prov = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_display(
+                Gdk.Display.get_default(), self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+            title = {"settings": "Ajustes", "files": "Arquivos", "docs": "Savia Docs"}.get(self.mode, "Savia")
+            win = Gtk.ApplicationWindow(application=self, title=title)
+            win.set_decorated(False)
+            sizes = {"settings": (960, 660), "files": (980, 620), "docs": (1080, 700), "chat": (940, 620)}
+            win.set_default_size(*sizes.get(self.mode, (940, 620)))
+
+            handle = Gtk.WindowHandle()
+            bar = Gtk.CenterBox()
+            bar.add_css_class("aios-titlebar")
+
+            lbl = Gtk.Label(label=title)
+            lbl.add_css_class("aios-title")
+            bar.set_center_widget(lbl)
+
+            controls = Gtk.Box(spacing=2)
+            for icon_name, extra_cls, tip, cb in [
+                ("window-minimize-symbolic", None, "Minimizar", lambda *_: win.minimize()),
+                ("window-maximize-symbolic", None, "Maximizar", lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                ("window-close-symbolic", "win-close", "Fechar", lambda *_: win.close()),
+            ]:
+                b = Gtk.Button.new_from_icon_name(icon_name)
+                b.add_css_class("win-btn")
+                if extra_cls:
+                    b.add_css_class(extra_cls)
+                b.set_tooltip_text(tip)
+                b.connect("clicked", cb)
+                controls.append(b)
+            bar.set_end_widget(controls)
+            handle.set_child(bar)
+
+            webview = WebKit.WebView()
+            self.webview = webview
+            webview.set_vexpand(True)
+            webview.set_hexpand(True)
+            settings = webview.get_settings()
+            settings.set_enable_javascript(True)
+            settings.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER)
+            self._apply_theme()
+            webview.load_uri(self._target_url())
+
+            GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, self._apply_theme)
+
+            key_ctrl = Gtk.EventControllerKey()
+            def on_key(_ctrl, keyval, _keycode, _state):
+                if keyval == Gdk.KEY_Escape and self.mode == "chat":
+                    win.minimize()
+                    return True
+                return False
+            key_ctrl.connect("key-pressed", on_key)
+            win.add_controller(key_ctrl)
+
+            vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            vbox.append(handle)
+            vbox.append(webview)
+            win.set_child(vbox)
+            if self.start_full:
+                win.maximize()
+        win.present()
+
+
+if __name__ == "__main__":
+    mode = "chat"
+    if any(a == "--settings" or a.startswith("--settings=") for a in sys.argv[1:]):
+        mode = "settings"
+    elif any(a == "--files" or a.startswith("--files=") for a in sys.argv[1:]):
+        mode = "files"
+    elif any(a == "--docs" or a.startswith("--docs=") for a in sys.argv[1:]):
+        mode = "docs"
+    start_full = "--fullscreen" in sys.argv[1:]
+    app = AiosWindowApp(mode=mode, start_full=start_full)
+    raise SystemExit(app.run(sys.argv))

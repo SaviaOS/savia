@@ -1,0 +1,63 @@
+{
+  "layer": "top",
+  "position": "bottom",
+  "height": 46,
+  "spacing": 6,
+  "modules-left": ["custom/start", "custom/chat", "custom/files", "custom/browser", "custom/photo", "custom/term"],
+  "modules-center": ["wlr/taskbar"],
+  "modules-right": ["cpu", "memory", "clock", "custom/power"],
+  "custom/start": {
+    "format": "❖ AIOS",
+    "tooltip-format": "Menu de Aplicativos (Super+D)",
+    "on-click": "fuzzel &"
+  },
+  "custom/chat": {
+    "format": "✦ Chat IA",
+    "tooltip-format": "Abrir/Alternar Chat de Tarefas AIOS (Super+Space)",
+    "on-click": "swaymsg '[app_id=\"org.aios.hud\"] focus' || /usr/local/bin/aios-hud &"
+  },
+  "custom/files": {
+    "format": "Arquivos",
+    "tooltip-format": "Gerenciador de Arquivos (~/Documentos)",
+    "on-click": "pcmanfm ~/Documentos &"
+  },
+  "custom/browser": {
+    "format": "Web",
+    "tooltip-format": "Navegador Firefox",
+    "on-click": "LIBGL_ALWAYS_SOFTWARE=1 MOZ_ENABLE_WAYLAND=1 firefox-esr &"
+  },
+  "custom/photo": {
+    "format": "Foto",
+    "tooltip-format": "Editor de Imagem (Photopea)",
+    "on-click": "LIBGL_ALWAYS_SOFTWARE=1 MOZ_ENABLE_WAYLAND=1 firefox-esr --new-window https://www.photopea.com &"
+  },
+  "custom/term": {
+    "format": "Terminal",
+    "tooltip-format": "Terminal (Super+Enter)",
+    "on-click": "foot &"
+  },
+  "wlr/taskbar": {
+    "format": "{title:.22}",
+    "icon-size": 16,
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close"
+  },
+  "cpu": {
+    "format": "CPU {usage}%",
+    "interval": 3
+  },
+  "memory": {
+    "format": "{used:0.1f}G",
+    "interval": 5
+  },
+  "clock": {
+    "format": "{:%H:%M\n%d/%m}",
+    "tooltip-format": "{:%A, %d de %B de %Y}"
+  },
+  "custom/power": {
+    "format": "⏻",
+    "tooltip-format": "Reiniciar sistema",
+    "on-click": "systemctl reboot"
+  }
+}

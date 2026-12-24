@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ajustes</title>
+  <link rel="icon" href="/icons/savia.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111113;
+      --side: #18181b;
+      --card: #161618;
+      --active: #27272a;
+      --border: #26262a;
+      --border-strong: #35353a;
+      --text: #f4f4f5;
+      --text-2: #a1a1aa;
+      --muted: #71717a;
+      --code-bg: #0c0c0e;
+      --cta-bg: #f4f4f5;
+      --cta-fg: #111113;
+      --green: #22c55e;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --side: #f7f7f8;
+      --card: #fafafa;
+      --active: #ececef;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-2: #52525b;
+      --muted: #71717a;
+      --code-bg: #f4f4f5;
+      --cta-bg: #18181b;
+      --cta-fg: #ffffff;
+    }
+    *, *::before, *::after { box-sizing: border-box; outline: none; }
+    *:focus, *:focus-visible { outline: none; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      font-family: "Inter", "DejaVu Sans", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 13.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .layout { display: grid; grid-template-columns: 224px 1fr; height: 100vh; }
+    .side {
+      background: var(--side); border-right: 1px solid var(--border); padding: 14px 10px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .side button {
+      display: flex; align-items: center; gap: 9px; text-align: left;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text-2); cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+    }
+    .side button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .side button:hover { background: var(--active); color: var(--text); }
+    .side button.active { background: var(--active); border-color: var(--border-strong); color: var(--text); }
+
+    .content { padding: 24px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; background: var(--bg); }
+    .content::-webkit-scrollbar { width: 6px; }
+    .content::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    h1 { margin: 0 0 2px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .div-row { padding-top: 11px; border-top: 1px solid var(--border); }
+    .pill {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; white-space: nowrap;
+      border: 1px solid var(--border-strong); font-family: "JetBrains Mono", monospace;
+    }
+    .pill.on { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #16a34a; }
+    :root:not([data-theme="light"]) .pill.on { color: #4ade80; }
+    .pill.off { background: var(--side); color: var(--text-2); }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-strong); white-space: nowrap;
+      background: var(--side); color: var(--text); cursor: pointer; font-size: 12.5px; font-weight: 500; font-family: inherit;
+    }
+    .btn:hover { background: var(--active); }
+    .btn.primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); font-weight: 600; }
+    .btn.primary:hover { opacity: 0.9; }
+    .seg {
+      display: inline-flex; flex-shrink: 0; background: var(--side); border: 1px solid var(--border-strong);
+      border-radius: 9px; padding: 3px; gap: 3px;
+    }
+    .seg button {
+      padding: 5px 12px; border-radius: 6px; border: none; background: transparent; white-space: nowrap;
+      color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    .seg button.active { background: var(--cta-bg); color: var(--cta-fg); font-weight: 600; }
+    input:not([type="range"]) {
+      flex: 1; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text); font-size: 12.5px; font-family: inherit;
+    }
+    pre {
+      margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg);
+      border: 1px solid var(--border); font-family: "JetBrains Mono", monospace; font-size: 12px;
+      color: var(--text); white-space: pre-wrap;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: var(--cta-bg); cursor: pointer; }
+    .wall-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .wall-card {
+      padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--border-strong);
+      background: var(--side); cursor: pointer; text-align: left; font-family: inherit; color: var(--text);
+      transition: border-color 140ms ease, transform 120ms ease;
+    }
+    .wall-card:hover { border-color: #e55935; }
+    .wall-card.active { border-color: #e55935; }
+    .wall-card img { width: 100%; height: 108px; object-fit: cover; display: block; }
+    .wall-meta { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <button id="s-ai" class="active" onclick="tab('ai')">
+        <svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>
+        Motores de IA
+      </button>
+      <button id="s-dock" onclick="tab('dock')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        Aparência &amp; Dock
+      </button>
+      <button id="s-containers" onclick="tab('containers')">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Containers
+      </button>
+      <button id="s-vpn" onclick="tab('vpn')">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        VPN
+      </button>
+      <button id="s-network" onclick="tab('network')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3.6" y1="9" x2="20.4" y2="9"/><line x1="3.6" y1="15" x2="20.4" y2="15"/></svg>
+        Rede &amp; SSH
+      </button>
+      <button id="s-system" onclick="tab('system')">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+        Sistema
+      </button>
+    </aside>
+    <main id="content" class="content"></main>
+  </div>
+
+  <script>
+    let cur = 'ai';
+    let info = null;
+    let cat = null;
+    let engInfo = null;
+    let theme = 'dark';
+    let dockTimer = null;
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    async function load() {
+      const [sRes, tRes, cRes, eRes] = await Promise.all([
+        fetch('/api/settings'), fetch('/api/theme'), fetch('/api/catalog'), fetch('/api/engines'),
+      ]);
+      info = await sRes.json();
+      const td = await tRes.json();
+      cat = await cRes.json();
+      engInfo = await eRes.json();
+      theme = td.theme || 'dark';
+      document.documentElement.dataset.theme = theme;
+      render();
+    }
+    async function setTheme(mode) {
+      theme = mode;
+      document.documentElement.dataset.theme = mode;
+      render();
+      await fetch('/api/settings/theme', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ theme: mode }),
+      });
+    }
+    async function installModel(id) {
+      await fetch('/api/catalog/install', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ id }),
+      });
+      await load();
+    }
+    function setDockSize(val, immediate) {
+      const size = Math.max(26, Math.min(64, parseInt(val, 10) || 44));
+      if (info) info.dock_size = size;
+      const lbl = document.getElementById('dock-size-val');
+      if (lbl) lbl.textContent = size + ' px';
+      const rng = document.getElementById('dock-range');
+      if (rng && rng.value != size) rng.value = size;
+      clearTimeout(dockTimer);
+      dockTimer = setTimeout(() => {
+        fetch('/api/settings/dock', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ icon_size: size }),
+        });
+      }, immediate ? 0 : 60);
+    }
+    async function togglePodman() {
+      await fetch('/api/settings/podman', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      await load();
+    }
+    async function setupEngine(id) {
+      await fetch('/api/engines/setup', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ engine: id }) });
+    }
+    async function toggleMeshShare() {
+      const next = !(info.mesh && info.mesh.share_compute);
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ share_compute: next }) });
+      await load();
+    }
+    async function setMeshMode(mode) {
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ routing_mode: mode }) });
+      await load();
+    }
+    async function addMeshPeer() {
+      const el = document.getElementById('peer-ip');
+      const ip = (el ? el.value : '').trim();
+      if (!ip) return;
+      const peers = Array.from(new Set([...((info.mesh && info.mesh.manual_peers) || []), ip]));
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ manual_peers: peers }) });
+      await load();
+    }
+    async function saveMeshToken() {
+      const el = document.getElementById('cluster-token');
+      const token = (el ? el.value : '').trim();
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ cluster_token: token }) });
+      if (el) el.value = '';
+      await load();
+    }
+    function tab(t) {
+      cur = t;
+      document.querySelectorAll('.side button').forEach(b => b.classList.remove('active'));
+      document.getElementById('s-' + t).classList.add('active');
+      render();
+    }
+    function render() {
+      const c = document.getElementById('content');
+      if (!info) return;
+
+      if (cur === 'ai') {
+        const engines = (engInfo && engInfo.engines) || info.engines || [];
+        const gpu = (engInfo && engInfo.gpu) || { has_gpu: false, name: 'CPU', vram_mb: 0 };
+        const mesh = engines.find(e => e.id === 'aios-mesh') || {};
+        const ext = engines.filter(e => e.id !== 'aios-mesh');
+        const shareOn = !!(info.mesh && info.mesh.share_compute);
+        const routingMode = (info.mesh && info.mesh.routing_mode) || 'hybrid';
+        const plan = (engInfo && engInfo.hybrid_plan) || null;
+        const peers = (engInfo && engInfo.peers) || info.peers || [];
+        const localRam = (engInfo && engInfo.ram) || null;
+        const ramStr = localRam ? `${(localRam.total_mb / 1024).toFixed(1)} GB RAM` : '';
+        const localHw = gpu.has_gpu
+          ? `GPU · ${gpu.name} (${Math.round(gpu.vram_mb / 1024)} GB)`
+          : (ramStr ? `CPU local · ${ramStr}` : 'CPU local');
+        const stratMap = {
+          lan_layer_shard: { label: 'Fatiamento LAN (RPC)', cls: 'on' },
+          prompt_route: { label: 'Roteamento por Prompt', cls: 'on' },
+          local: { label: 'Local Direto', cls: 'off' },
+        };
+        const stratInfo = (plan && stratMap[plan.strategy]) || { label: 'Híbrido Auto', cls: 'on' };
+        const peerText = peers.length
+          ? peers.map(p => {
+              const pg = p.gpu && p.gpu.has_gpu ? `GPU ${p.gpu.name}` : `${p.cpus || 1} CPU`;
+              const pStrat = p.strategy === 'lan_shard' ? 'Fatiamento LAN (RPC)' : 'Por Prompt';
+              const pRam = p.ram_total_mb ? ` · ${(p.ram_total_mb / 1024).toFixed(1)} GB` : '';
+              return `${p.hostname} (${p.ip}) · ${pg}${pRam} · ${p.rtt_ms || '?'}ms · ${p.block || 'local'} · ${p.model || ''} · → ${pStrat}`;
+            }).join('\n')
+          : `Este nó: ${localHw} · 0ms · bloco local`;
+        const models = (cat && cat.models) || [];
+        const catRows = models.map(m => {
+          const j = m.job;
+          const sizeStr = m.size_gb ? `${m.size_gb} GB` : (m.size_mb ? `${m.size_mb} MB` : '');
+          const tierStr = m.tier || (m.min_ram_gb ? `${m.min_ram_gb} GB RAM` : (m.family || ''));
+          const metaParts = [tierStr, sizeStr, m.sha256 ? 'SHA-256' : 'P2P'].filter(Boolean).join(' · ');
+          let rightHtml = '';
+          if (m.installed) {
+            rightHtml = '<span class="pill on">Instalado</span>';
+          } else if (j && (j.status === 'downloading' || j.status === 'importing')) {
+            rightHtml = `<span class="pill off">${j.pct}% ${esc(j.speed || '')}</span>`;
+          } else {
+            rightHtml = `<button class="btn primary" onclick="installModel('${esc(m.id)}')">Baixar P2P</button>`;
+          }
+          return `
+            <div class="row div-row">
+              <div><strong>${esc(m.name)}</strong><div class="muted">${esc(metaParts)}</div></div>
+              ${rightHtml}
+            </div>`;
+        }).join('');
+        const extCards = ext.map(e => {
+          const badge = e.ready ? '<span class="pill on">Conectado</span>' : (e.installed ? '<span class="pill off">Falta login</span>' : '<span class="pill off">Off</span>');
+          const btnTxt = e.ready ? 'Gerenciar' : (e.installed ? 'Entrar' : 'Instalar');
+          return `
+            <div class="row div-row">
+              <strong>${esc(e.name)}</strong>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${badge}
+                <button class="btn ${e.ready ? '' : 'primary'}" onclick="setupEngine('${esc(e.id)}')">${btnTxt}</button>
+              </div>
+            </div>`;
+        }).join('');
+        c.innerHTML = `
+          <h1>Motores de IA</h1>
+          <div class="card">
+            <div class="row">
+              <div><strong>Savia Mesh · Híbrida Automática (Blocos RTT)</strong><div class="muted">${esc(localHw)} · ${esc(mesh.model || 'qwen2.5:1.5b')}</div></div>
+              <span class="pill ${mesh.ready ? 'on' : 'off'}">${mesh.ready ? 'Ativo' : 'Offline'}</span>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>Modo de distribuição</strong>
+                <div class="muted">${esc(plan ? plan.reason : 'LAN ≤2.5ms fatia camadas (RPC) · Regional/WAN roteia por prompt')}</div>
+              </div>
+              <div class="seg">
+                <button class="${routingMode === 'hybrid' ? 'active' : ''}" onclick="setMeshMode('hybrid')">Híbrido</button>
+                <button class="${routingMode === 'prompt' ? 'active' : ''}" onclick="setMeshMode('prompt')">Prompt</button>
+                <button class="${routingMode === 'lan_shard' ? 'active' : ''}" onclick="setMeshMode('lan_shard')">LAN RPC</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="muted">Estratégia ativa agora · Pool LAN: ${plan ? (plan.pool_ram_mb / 1024).toFixed(1) : '—'} GB · Modelo pede ~${plan ? (plan.model_ram_mb / 1024).toFixed(1) : '—'} GB</div>
+              <span class="pill ${stratInfo.cls}">${esc(stratInfo.label)}</span>
+            </div>
+            <div class="row div-row">
+              <strong>Compartilhar nó (GPU/CPU/RPC)</strong>
+              <button class="btn ${shareOn ? 'primary' : ''}" onclick="toggleMeshShare()">${shareOn ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="row">
+              <input id="peer-ip" placeholder="IP:porta de outro nó Savia (ex: 192.168.1.50:7777)" />
+              <button class="btn" onclick="addMeshPeer()">Adicionar</button>
+              <button class="btn" onclick="load()">Atualizar</button>
+            </div>
+            <div class="row">
+              <input id="cluster-token" type="password" placeholder="${info.mesh && info.mesh.cluster_token_set ? 'Token do cluster ativo (digite para trocar)' : 'Token do cluster (opcional em LAN, obrigatório em VPS)'}" />
+              <button class="btn" onclick="saveMeshToken()">Salvar token</button>
+            </div>
+            <pre>${esc(peerText)}</pre>
+          </div>
+          <div class="card">
+            <div class="row">
+              <strong>Catálogo Git → Torrent (aria2c)</strong>
+              <span class="pill ${cat && cat.aria2_available ? 'on' : 'off'}">${cat && cat.aria2_available ? 'P2P Pronto' : 'Off'}</span>
+            </div>
+            ${catRows}
+          </div>
+          <div class="card">
+            <strong>Externos</strong>
+            ${extCards}
+          </div>
+        `;
+      } else if (cur === 'dock') {
+        const sz = (info.appearance && info.appearance.dock_size) || info.dock_size || 44;
+        c.innerHTML = `
+          <h1>Aparência &amp; Dock</h1>
+          <div class="card">
+            <div class="row">
+              <strong>Tema &amp; Papel de Parede (Savia Terracota)</strong>
+              <div class="seg">
+                <button class="${theme === 'dark' ? 'active' : ''}" onclick="setTheme('dark')">Escuro</button>
+                <button class="${theme === 'light' ? 'active' : ''}" onclick="setTheme('light')">Claro</button>
+              </div>
+            </div>
+            <div class="wall-grid">
+              <button class="wall-card ${theme === 'dark' ? 'active' : ''}" onclick="setTheme('dark')">
+                <img src="/wallpaper-dark.png" alt="Terracota Escuro" />
+                <div class="wall-meta"><span>Terracota Dusk</span><span class="muted">${theme === 'dark' ? 'Ativo' : 'Escuro'}</span></div>
+              </button>
+              <button class="wall-card ${theme === 'light' ? 'active' : ''}" onclick="setTheme('light')">
+                <img src="/wallpaper-light.png" alt="Terracota Claro" />
+                <div class="wall-meta"><span>Alabaster Dawn</span><span class="muted">${theme === 'light' ? 'Ativo' : 'Claro'}</span></div>
+              </button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row">
+              <strong>Tamanho da Dock</strong>
+              <span id="dock-size-val" class="pill on">${sz} px</span>
+            </div>
+            <input id="dock-range" type="range" min="26" max="64" step="2" value="${sz}" oninput="setDockSize(this.value, false)" />
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="setDockSize(32, true)">Pequeno</button>
+              <button class="btn primary" onclick="setDockSize(44, true)">Padrão</button>
+              <button class="btn" onclick="setDockSize(56, true)">Grande</button>
+            </div>
+          </div>
+        `;
+      } else if (cur === 'containers') {
+        c.innerHTML = `
+          <h1>Containers</h1>
+          <div class="card">
+            <div class="row">
+              <strong>Podman Socket</strong>
+              <span class="pill ${info.podman_active ? 'on' : 'off'}">${info.podman_active ? 'Ativo' : 'Parado'}</span>
+            </div>
+            <div class="row">
+              <button class="btn primary" onclick="togglePodman()">${info.podman_active ? 'Parar' : 'Ativar'}</button>
+              <button class="btn" onclick="load()">Atualizar</button>
+            </div>
+            <pre>${esc(info.podman_ps || 'Nenhum container.')}</pre>
+          </div>
+        `;
+      } else if (cur === 'vpn') {
+        c.innerHTML = `
+          <h1>VPN</h1>
+          <div class="card">
+            <div class="row">
+              <strong>WireGuard</strong>
+              <span class="pill ${info.vpn_active ? 'on' : 'off'}">${info.vpn_active ? 'Conectada' : 'Desconectada'}</span>
+            </div>
+            <pre>${esc(info.vpn_info || 'Sem interface ativa.')}</pre>
+          </div>
+        `;
+      } else if (cur === 'network') {
+        c.innerHTML = `
+          <h1>Rede &amp; SSH</h1>
+          <div class="card">
+            <div class="row">
+              <strong>OpenSSH</strong>
+              <span class="pill ${info.ssh_active ? 'on' : 'off'}">${info.ssh_active ? 'Ativo' : 'Parado'}</span>
+            </div>
+            <pre>${esc(info.ips || '')}</pre>
+          </div>
+        `;
+      } else {
+        const sys = info.system || info;
+        const archLabel = (sys.arch || 'aarch64') === 'aarch64' ? 'ARM64' : (sys.arch || 'ARM64').toUpperCase();
+        const distroTitle = sys.os_title || `Savia 0.1 · Baseado em Debian 13 (${archLabel})`;
+        const distroBase = sys.os_base || 'Distribuição Linux baseada em Debian 13 (trixie)';
+        c.innerHTML = `
+          <h1>Sistema</h1>
+          <div class="card">
+            <div class="row" style="align-items:center; gap:14px;">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <img src="/icons/savia.svg" alt="Savia" width="54" height="54" style="display:block; flex-shrink:0;" />
+                <div style="display:flex; flex-direction:column; gap:3px;">
+                  <strong style="font-size:15px;">${esc(distroTitle)}</strong>
+                  <div class="muted">${esc(distroBase)}</div>
+                  <div class="muted">${esc(sys.kernel || '')} · ${esc(sys.hostname || 'savia')} · ${sys.disk_free_gb || info.disk_free_gb || ''} GB livres</div>
+                </div>
+              </div>
+              <span class="pill on">Sandbox</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+FROM ollama/ollama:latest
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    OLLAMA_HOST=127.0.0.1:11434 \
+    AIOS_HOST=0.0.0.0 \
+    AIOS_NODE_ONLY=1 \
+    AIOS_MODEL=qwen2.5:3b \
+    AIOS_CLUSTER_TOKEN=""
+
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+    ca-certificates curl python3 aria2 bubblewrap \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /usr/local/share/aios/catalog /root/.config/aios
+COPY os/installer/aios-ui-server.py /usr/local/share/aios/aios-ui-server.py
+COPY os/installer/aios-shell.html /usr/local/share/aios/index.html
+COPY os/installer/aios-settings.html /usr/local/share/aios/settings.html
+COPY catalog/models.json /usr/local/share/aios/catalog/models.json
+COPY os/docker/entrypoint-node.sh /usr/local/bin/aios-node-entrypoint
+RUN chmod +x /usr/local/share/aios/aios-ui-server.py /usr/local/bin/aios-node-entrypoint
+
+EXPOSE 7777 7789/udp
+ENTRYPOINT ["/usr/local/bin/aios-node-entrypoint"]

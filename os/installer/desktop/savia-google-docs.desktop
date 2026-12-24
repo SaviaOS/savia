@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Google Documentos
+Comment=Documentos na nuvem via Web App limpo
+Exec=chromium --app=https://docs.google.com/document/u/0/ --class=GoogleDocs
+Icon=/usr/local/share/aios/icons/google-docs.svg
+Terminal=false
+Categories=Office;WordProcessor;Network;
+StartupWMClass=GoogleDocs
+StartupNotify=true

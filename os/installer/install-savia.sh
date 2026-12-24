@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# Pós-instalação completa da distribuição Savia 0.1 (executada dentro do /target via in-target)
+set -euo pipefail
+
+exec > >(tee -a /var/log/savia-install.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+PAYLOAD="/tmp/savia-payload"
+
+echo "==> [Savia 0.1] Iniciando pós-instalação..."
+
+# 1. Garante repositórios contrib + non-free-firmware para Wi-Fi e GPUs de hardware real
+if [[ -f /etc/apt/sources.list ]]; then
+  sed -i -E 's/^(deb(-src)?\s+\S+\s+\S+\s+main)(\s*)$/\1 contrib non-free non-free-firmware/g' /etc/apt/sources.list || true
+fi
+
+# 2. Detecta usuário principal criado pelo instalador (ou cria 'savia')
+TARGET_USER=""
+for cand in savia aios; do
+  if id -u "$cand" >/dev/null 2>&1; then
+    TARGET_USER="$cand"
+    break
+  fi
+done
+if [[ -z "$TARGET_USER" ]]; then
+  TARGET_USER="$(awk -F: '$3 >= 1000 && $3 < 65000 && $7 !~ /nologin|false/ { print $1; exit }' /etc/passwd || true)"
+fi
+if [[ -z "$TARGET_USER" ]]; then
+  useradd -m -s /bin/bash savia
+  echo "savia:savia" | chpasswd
+  TARGET_USER="savia"
+fi
+TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
+echo "==> Usuário alvo: ${TARGET_USER} (${TARGET_HOME})"
+
+# 3. Instala desktop Wayland (labwc), GTK4/WebKitGTK, áudio PipeWire, apps, rede/Wi-Fi e sandbox
+apt-get update -qq || true
+apt-get install -y -qq --no-install-recommends \
+  sudo curl git ca-certificates openssh-server \
+  network-manager wpasupplicant zstd \
+  pipewire pipewire-audio wireplumber \
+  bubblewrap podman python3 pandoc \
+  swaybg labwc waybar foot wl-clipboard xdg-desktop-portal-wlr \
+  seatd dbus-user-session libpam-systemd \
+  libegl-mesa0 libgl1-mesa-dri libgles2 xwayland \
+  python3-gi gir1.2-gtk-4.0 gir1.2-webkit-6.0 gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+  libayatana-appindicator3-1 librsvg2-common fuzzel pcmanfm adwaita-icon-theme papirus-icon-theme wlrctl \
+  flatpak chromium chromium-l10n evince aria2 xdg-utils greetd \
+  fonts-dejavu-core fonts-inter fonts-jetbrains-mono
+
+# Firmware comum de notebooks/PCs (best-effort; não falha se algum pacote não existir na arch)
+apt-get install -y -qq --no-install-recommends \
+  firmware-linux-free firmware-iwlwifi firmware-realtek firmware-amd-graphics firmware-misc-nonfree || true
+
+update-alternatives --set x-www-browser /usr/bin/chromium 2>/dev/null || true
+
+# 4. Instala binários, UI, ícones, wallpapers e atalhos .desktop da Savia
+mkdir -p \
+  /usr/local/bin \
+  /usr/local/share/aios/icons/menu \
+  /usr/local/share/aios/catalog \
+  /usr/share/applications \
+  /etc/greetd \
+  /etc/chromium.d
+
+install -m 0755 "${PAYLOAD}/aios" /usr/local/bin/aios
+ln -sf /usr/local/bin/aios /usr/local/bin/savia
+install -m 0755 "${PAYLOAD}/aios-hud" /usr/local/bin/aios-hud
+install -m 0755 "${PAYLOAD}/aios-topbar" /usr/local/bin/aios-topbar
+install -m 0755 "${PAYLOAD}/aios-dock" /usr/local/bin/aios-dock
+install -m 0755 "${PAYLOAD}/aios-theme" /usr/local/bin/aios-theme
+install -m 0755 "${PAYLOAD}/aios-launchpad" /usr/local/bin/aios-launchpad
+
+install -m 0755 "${PAYLOAD}/aios-ui-server.py" /usr/local/share/aios/aios-ui-server.py
+install -m 0644 "${PAYLOAD}/aios-shell.html" /usr/local/share/aios/index.html
+install -m 0644 "${PAYLOAD}/aios-settings.html" /usr/local/share/aios/settings.html
+install -m 0644 "${PAYLOAD}/aios-files.html" /usr/local/share/aios/files.html
+install -m 0644 "${PAYLOAD}/aios-docs.html" /usr/local/share/aios/docs.html
+install -m 0644 "${PAYLOAD}/models-catalog.json" /usr/local/share/aios/models-catalog.json
+install -m 0644 "${PAYLOAD}/catalog/models.json" /usr/local/share/aios/catalog/models.json
+
+cp "${PAYLOAD}"/icons/*.svg /usr/local/share/aios/icons/
+if [[ -d "${PAYLOAD}/icons/menu" ]]; then
+  cp "${PAYLOAD}"/icons/menu/*.svg /usr/local/share/aios/icons/menu/
+fi
+
+install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/aios/wallpaper-dark.png
+install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-light.png" /usr/local/share/aios/wallpaper-light.png
+install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/aios/wallpaper.png
+
+if [[ -d "${PAYLOAD}/desktop" ]]; then
+  cp "${PAYLOAD}"/desktop/*.desktop /usr/share/applications/
+fi
+
+# 5. Sessão Wayland Savia (hardware GPU quando disponível, software fallback seguro em VM)
+cat > /usr/local/bin/aios-session <<'EOF'
+#!/bin/sh
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+export MOZ_ENABLE_WAYLAND=1
+if [ ! -e /dev/dri/renderD128 ]; then
+  export WLR_NO_HARDWARE_CURSORS=1
+fi
+exec labwc >/tmp/labwc.log 2>&1
+EOF
+chmod 0755 /usr/local/bin/aios-session
+
+cat > /etc/chromium.d/99-savia <<'EOF'
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --ozone-platform=wayland --no-first-run --lang=pt-BR"
+if [ ! -e /dev/dri/renderD128 ]; then
+  export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disable-gpu --disable-gpu-compositing"
+fi
+EOF
+
+# 6. Auto-login Wayland via greetd para o usuário criado
+cat > /etc/greetd/config.toml <<EOF
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/local/bin/aios-session"
+user = "${TARGET_USER}"
+EOF
+
+# 7. Permissões de grupo do usuário
+for grp in sudo video input render audio _seatd netdev; do
+  getent group "$grp" >/dev/null 2>&1 && usermod -aG "$grp" "$TARGET_USER" || true
+done
+
+# 8. Configurações do ambiente gráfico (labwc, GTK3/GTK4 Terracota, foot, pcmanfm, MIME)
+mkdir -p \
+  "${TARGET_HOME}/.config/aios" \
+  "${TARGET_HOME}/.config/labwc" \
+  "${TARGET_HOME}/.config/waybar" \
+  "${TARGET_HOME}/.config/fuzzel" \
+  "${TARGET_HOME}/.config/foot" \
+  "${TARGET_HOME}/.config/gtk-3.0" \
+  "${TARGET_HOME}/.config/gtk-4.0" \
+  "${TARGET_HOME}/.config/pcmanfm/default" \
+  "${TARGET_HOME}/.config/libfm" \
+  "${TARGET_HOME}/.local/share/themes/AIOS-Mac/openbox-3" \
+  "${TARGET_HOME}/Documentos" \
+  "${TARGET_HOME}/Downloads"
+
+printf '{"theme": "dark"}\n' > "${TARGET_HOME}/.config/aios/theme.json"
+cp "${PAYLOAD}/labwc/rc.xml" "${PAYLOAD}/labwc/menu.xml" "${TARGET_HOME}/.config/labwc/"
+install -m 0755 "${PAYLOAD}/labwc/autostart" "${TARGET_HOME}/.config/labwc/autostart"
+cp "${PAYLOAD}/labwc/themerc" "${TARGET_HOME}/.local/share/themes/AIOS-Mac/openbox-3/"
+cp "${PAYLOAD}/waybar-topbar.jsonc" "${TARGET_HOME}/.config/waybar/topbar.jsonc"
+cp "${PAYLOAD}/waybar-topbar.css" "${TARGET_HOME}/.config/waybar/topbar.css"
+cp "${PAYLOAD}/fuzzel.ini" "${TARGET_HOME}/.config/fuzzel/fuzzel.ini"
+
+for d in gtk-3.0 gtk-4.0; do
+  cat > "${TARGET_HOME}/.config/${d}/settings.ini" <<'EOF'
+[Settings]
+gtk-application-prefer-dark-theme=1
+gtk-icon-theme-name=Papirus-Dark
+gtk-font-name=Inter 10
+gtk-decoration-layout=:minimize,maximize,close
+EOF
+done
+
+cat > "${TARGET_HOME}/.config/gtk-3.0/gtk.css" <<'EOF'
+*:focus { outline: none; }
+window, .background { background-color: #111113; color: #f4f4f5; }
+toolbar, menubar, headerbar, .sidebar, paned > widget:first-child { background-color: #18181b; border-color: #26262a; }
+treeview.view, iconview.view { background-color: #111113; color: #e4e4e7; }
+treeview.view:selected, iconview.view:selected, row:selected { background-color: #27272a; color: #f4f4f5; }
+entry { background-color: #161618; color: #f4f4f5; border: 1px solid #2e2e33; border-radius: 8px; padding: 5px 9px; }
+combobox button.combo, combobox > box > button { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; padding: 5px 10px; box-shadow: none; background-image: none; }
+combobox button.combo:hover, combobox > box > button:hover { background-color: #27272a; border-color: #e55935; }
+menu, .menu, .context-menu, popover.background { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0,0,0,0.50); }
+menu menuitem, .menu menuitem, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #e4e4e7; }
+menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover { background-color: #27272a; color: #ffffff; }
+EOF
+
+cat > "${TARGET_HOME}/.config/gtk-4.0/gtk.css" <<'EOF'
+*:focus { outline: none; }
+dropdown > button, combobox button.combo { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 8px; padding: 5px 10px; box-shadow: none; }
+dropdown > button:hover, combobox button.combo:hover { background-color: #27272a; border-color: #e55935; }
+popover > contents, popover.menu > contents { background-color: #18181b; color: #f4f4f5; border: 1px solid #35353a; border-radius: 10px; padding: 4px; box-shadow: 0 12px 28px rgba(0,0,0,0.50); }
+popover > arrow { background-color: #18181b; border: 1px solid #35353a; }
+popover listview > row, popover list > row, popover modelbutton { border-radius: 7px; padding: 6px 10px; color: #e4e4e7; }
+popover listview > row:hover, popover list > row:hover, popover modelbutton:hover, popover listview > row:selected { background-color: #27272a; color: #ffffff; }
+EOF
+
+cat > "${TARGET_HOME}/.config/foot/foot.ini" <<'EOF'
+[main]
+font=JetBrains Mono:size=10.5
+pad=12x10
+
+[colors]
+background=111113
+foreground=e4e4e7
+selection-background=27272a
+selection-foreground=f4f4f5
+EOF
+
+cat > "${TARGET_HOME}/.config/gtk-3.0/bookmarks" <<EOF
+file://${TARGET_HOME}/Documentos Documentos
+file://${TARGET_HOME}/Downloads Downloads
+EOF
+
+cat > "${TARGET_HOME}/.config/mimeapps.list" <<'EOF'
+[Default Applications]
+text/markdown=savia-docs.desktop
+text/plain=savia-docs.desktop
+text/csv=savia-docs.desktop
+text/tab-separated-values=savia-docs.desktop
+application/json=savia-docs.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=savia-docs.desktop
+application/pdf=org.gnome.Evince.desktop
+EOF
+
+chown -R "${TARGET_USER}:${TARGET_USER}" "${TARGET_HOME}/.config" "${TARGET_HOME}/.local" "${TARGET_HOME}/Documentos" "${TARGET_HOME}/Downloads"
+
+# 9. Motor LLM local (Ollama) — best-effort (requer rede durante instalação)
+curl -fsSL https://ollama.com/install.sh | sh || true
+
+# 10. Flathub e serviços systemd
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+systemctl disable getty@tty1 2>/dev/null || true
+systemctl enable NetworkManager seatd greetd ssh 2>/dev/null || true
+
+apt-get clean
+rm -rf /var/lib/apt/lists/* "${PAYLOAD}"
+echo "==> [Savia 0.1] Pós-instalação concluída com sucesso!"

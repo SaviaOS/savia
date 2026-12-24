@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="gsheets_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F3FBF6"/>
+      <stop offset="100%" stop-color="#E3F5EB"/>
+    </linearGradient>
+    <filter id="gsheets_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="gsheets_page" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#0F9D58"/>
+    </linearGradient>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#gsheets_bg)" stroke="#CBEBD7" stroke-width="6" filter="url(#gsheets_sh)"/>
+  <path d="M 284 220 C 284 192, 306 170, 334 170 L 570 170 L 716 316 L 716 746 C 716 774, 694 796, 666 796 L 334 796 C 306 796, 284 774, 284 746 Z" fill="url(#gsheets_page)"/>
+  <path d="M 570 170 L 716 316 L 610 316 C 588 316, 570 298, 570 276 Z" fill="#0B6E3D"/>
+  <rect x="358" y="404" width="284" height="292" rx="18" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+  <line x1="358" y1="502" x2="642" y2="502" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="358" y1="598" x2="642" y2="598" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="482" y1="404" x2="482" y2="696" stroke="#FFFFFF" stroke-width="24"/>
+</svg>

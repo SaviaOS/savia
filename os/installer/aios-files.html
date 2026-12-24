@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquivos — Savia</title>
+  <link rel="icon" href="/icons/savia.svg" />
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    :root {
+      --bg-side: #1c1c1f;
+      --bg-bar: #19191c;
+      --bg-main: #131316;
+      --bg-insp: #18181c;
+      --surface: #232328;
+      --surface-hover: rgba(255, 255, 255, 0.065);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #0a84ff;
+      --green: #30d158;
+      --red: #ff453a;
+    }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "DejaVu Sans", system-ui, sans-serif;
+      background: var(--bg-main); color: var(--text); font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app { display: grid; grid-template-columns: 204px 1fr; height: 100vh; width: 100vw; }
+
+    /* Sidebar estilo Finder */
+    .side {
+      background: var(--bg-side); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; height: 100vh; padding: 12px 10px 10px;
+    }
+    .side-sec {
+      font-size: 10.5px; font-weight: 700; color: #71717a;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 8px 9px 5px;
+    }
+    .place-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 8px; border: none; background: transparent;
+      color: #e5e7eb; font-size: 12.8px; font-weight: 500; font-family: inherit;
+      cursor: pointer; text-align: left; transition: background 100ms ease;
+    }
+    .place-btn:hover { background: var(--surface-hover); }
+    .place-btn.active { background: #34343a; color: #fff; font-weight: 600; }
+    .place-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .place-ic {
+      width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .place-ic svg { width: 14px; height: 14px; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .cnt-pill {
+      font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); color: #d4d4d8;
+    }
+    .side-spacer { flex: 1; }
+    .side-foot {
+      border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .side-link {
+      width: 100%; border: none; background: transparent; color: #9ca3af; font-size: 11.8px;
+      font-family: inherit; padding: 6px 9px; border-radius: 7px; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .side-link:hover { background: var(--surface-hover); color: #fff; }
+
+    /* Right Workspace */
+    .right { display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+
+    /* Toolbar minimalista estilo macOS Finder */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--bg-bar); border-bottom: 1px solid var(--border);
+      min-height: 46px;
+    }
+    .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .nav-pills { display: inline-flex; gap: 2px; }
+    .icon-btn {
+      width: 28px; height: 28px; border-radius: 7px; border: 1px solid transparent;
+      background: transparent; color: #d4d4d8; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); color: #fff; }
+    .icon-btn:disabled { opacity: 0.3; cursor: default; }
+    .icon-btn.active { background: rgba(10,132,255,0.22); color: #60a5fa; border-color: rgba(10,132,255,0.35); }
+    .folder-title {
+      font-size: 14.5px; font-weight: 700; color: #fff; letter-spacing: -0.015em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .path-chip {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; color: #9ca3af;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 6px; max-width: 280px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .tb-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .seg {
+      display: inline-flex; background: #111114; border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px; gap: 2px;
+    }
+    .seg button {
+      border: none; background: transparent; color: #9ca3af; border-radius: 6px;
+      padding: 4px 8px; cursor: pointer; display: inline-flex; align-items: center;
+    }
+    .seg button.active { background: #303036; color: #fff; }
+    .search-box {
+      display: flex; align-items: center; gap: 6px; width: 170px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px;
+    }
+    .search-box:focus-within { border-color: var(--accent); width: 210px; transition: width 140ms ease; }
+    .search-box input {
+      width: 100%; border: none; outline: none; background: transparent;
+      color: #fff; font-size: 12px; font-family: inherit; user-select: text;
+    }
+    .search-box input::placeholder { color: #71717a; }
+    .btn {
+      padding: 5px 11px; border-radius: 7px; border: 1px solid var(--border-strong);
+      background: #27272d; color: #f3f4f6; font-size: 12px; font-weight: 500;
+      font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: #33333b; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #0070e0; }
+    .btn.danger { background: rgba(255,69,58,0.16); border-color: rgba(255,69,58,0.4); color: #fca5a5; }
+    .btn.danger:hover { background: var(--red); color: #fff; }
+
+    /* Trash Banner */
+    .trash-bar {
+      display: none; align-items: center; justify-content: space-between;
+      padding: 8px 16px; background: rgba(255, 69, 58, 0.08);
+      border-bottom: 1px solid rgba(255, 69, 58, 0.22); font-size: 12.2px; color: #fca5a5;
+    }
+    .trash-bar.show { display: flex; }
+
+    /* Body Split (Canvas + Inspector) */
+    .body-split { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    .canvas { flex: 1; overflow-y: auto; padding: 16px 18px; position: relative; }
+    .canvas::-webkit-scrollbar { width: 7px; }
+    .canvas::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+
+    /* Grid View (Ícones estilo macOS Finder) */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 12px 10px; align-content: start;
+    }
+    .tile {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 6px 8px; border-radius: 11px; border: 1px solid transparent;
+      cursor: pointer; transition: background 100ms ease;
+    }
+    .tile:hover { background: rgba(255,255,255,0.045); }
+    .tile.selected { background: rgba(10,132,255,0.14); border-color: rgba(10,132,255,0.35); }
+    .tile-ic { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+    .tile-ic img { width: 52px; height: 52px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); }
+    .tile-name {
+      font-size: 12px; font-weight: 500; color: #e5e7eb; text-align: center;
+      line-height: 1.3; max-width: 102px; padding: 2px 6px; border-radius: 6px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; word-break: break-word;
+    }
+    .tile.selected .tile-name { background: var(--accent); color: #fff; }
+
+    /* List View */
+    .list-table { width: 100%; border-collapse: collapse; }
+    .list-table th {
+      text-align: left; font-size: 11px; font-weight: 600; color: #71717a;
+      padding: 6px 10px; border-bottom: 1px solid var(--border); text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .list-row { cursor: pointer; border-radius: 8px; }
+    .list-row td { padding: 7px 10px; font-size: 12.6px; border-bottom: 1px solid rgba(255,255,255,0.035); }
+    .list-row:hover { background: rgba(255,255,255,0.045); }
+    .list-row.selected { background: rgba(10,132,255,0.22); }
+    .list-name { display: flex; align-items: center; gap: 9px; font-weight: 500; color: #f3f4f6; }
+    .list-ic { width: 20px; height: 20px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .muted { color: var(--muted); }
+
+    /* Empty State */
+    .empty {
+      height: 100%; min-height: 280px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; color: var(--muted);
+      text-align: center;
+    }
+    .empty h3 { margin: 0; font-size: 15px; font-weight: 600; color: #d4d4d8; }
+    .empty p { margin: 0; font-size: 12.3px; max-width: 300px; }
+
+    /* Preview / Inspector Drawer */
+    .inspector {
+      width: 296px; flex-shrink: 0; background: var(--bg-insp);
+      border-left: 1px solid var(--border); display: flex; flex-direction: column;
+      padding: 16px 15px; gap: 12px; overflow-y: auto;
+    }
+    .inspector.hidden { display: none; }
+    .insp-hero {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 14px 10px; border-radius: 12px; background: #121215; border: 1px solid var(--border);
+      text-align: center;
+    }
+    .insp-hero img { max-width: 100%; max-height: 160px; border-radius: 8px; object-fit: contain; }
+    .insp-title { font-size: 13.5px; font-weight: 600; color: #fff; word-break: break-word; }
+    .insp-sub { font-size: 11.5px; color: var(--muted); }
+    .insp-meta {
+      background: #141418; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    .insp-row {
+      display: flex; justify-content: space-between; gap: 8px; padding: 7px 11px;
+      border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11.8px;
+    }
+    .insp-row:last-child { border-bottom: none; }
+    .insp-preview {
+      background: #101014; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 10px; max-height: 220px; overflow: auto; user-select: text;
+    }
+    .insp-preview pre {
+      margin: 0; font-family: "JetBrains Mono", monospace; font-size: 11px;
+      color: #cbd5e1; white-space: pre-wrap; word-break: break-word;
+    }
+    .csv-mini { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .csv-mini th, .csv-mini td {
+      padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.07); text-align: left;
+      white-space: nowrap;
+    }
+    .csv-mini th { color: #93c5fd; font-weight: 600; }
+    .insp-actions { display: flex; flex-direction: column; gap: 6px; }
+    .insp-actions .btn { width: 100%; text-align: center; padding: 7px 10px; }
+
+    /* Footer */
+    .statusbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 16px; background: var(--bg-bar); border-top: 1px solid var(--border);
+      font-size: 11.5px; color: #8e8e93;
+    }
+
+    /* Context Menu */
+    .ctx-menu {
+      position: fixed; display: none; min-width: 185px; z-index: 200;
+      background: rgba(28, 28, 32, 0.97); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px; padding: 5px; box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      backdrop-filter: blur(12px);
+    }
+    .ctx-menu.show { display: block; }
+    .ctx-item {
+      width: 100%; text-align: left; border: none; background: transparent; color: #f3f4f6;
+      font-size: 12.5px; font-family: inherit; padding: 6px 10px; border-radius: 6px;
+      cursor: pointer; display: block;
+    }
+    .ctx-item:hover { background: var(--accent); color: #fff; }
+    .ctx-item.danger { color: #fca5a5; }
+    .ctx-item.danger:hover { background: var(--red); color: #fff; }
+    .ctx-sep { height: 1px; background: rgba(255,255,255,0.1); margin: 4px 6px; }
+
+    /* Dialog Modal (Nova Pasta / Renomear) */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none;
+      align-items: center; justify-content: center; z-index: 300;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: 340px; background: #222227; border: 1px solid var(--border-strong);
+      border-radius: 13px; padding: 16px; display: flex; flex-direction: column; gap: 11px;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.6);
+    }
+    .modal h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
+    .modal input {
+      width: 100%; background: #141418; color: #fff; border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none;
+      user-select: text;
+    }
+    .modal input:focus { border-color: var(--accent); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: fixed; right: 16px; bottom: 38px; padding: 8px 13px; border-radius: 9px;
+      background: #27272d; border: 1px solid rgba(255,255,255,0.16); color: #fff;
+      font-size: 12px; opacity: 0; transform: translateY(6px); transition: 160ms ease;
+      pointer-events: none; z-index: 400;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="side-sec">Favoritos</div>
+      <div id="places-list"></div>
+      <div id="sys-sec" style="display:none;">
+        <div class="side-sec" style="margin-top:8px;">Sistema</div>
+        <button class="place-btn" id="pl-root" onclick="navigate('/')">
+          <span class="place-l">
+            <span class="place-ic" style="background:rgba(148,163,184,0.16)"><svg stroke="#94a3b8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15h10"/></svg></span>
+            <span>Sistema (/)</span>
+          </span>
+        </button>
+      </div>
+      <div class="side-spacer"></div>
+      <div class="side-foot">
+        <button class="side-link" onclick="openSettings('appearance')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Ajustes de Arquivos</span>
+        </button>
+      </div>
+    </aside>
+
+    <section class="right">
+      <header class="toolbar">
+        <div class="tb-left">
+          <div class="nav-pills">
+            <button id="btn-back" class="icon-btn" onclick="goBack()" title="Voltar" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button id="btn-fwd" class="icon-btn" onclick="goFwd()" title="Avançar" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <span id="folder-title" class="folder-title">Documentos</span>
+          <span id="path-chip" class="path-chip" style="display:none;"></span>
+        </div>
+
+        <div class="tb-right">
+          <div class="seg" title="Modo de visualização">
+            <button id="v-grid" class="active" onclick="setView('grid')" title="Grade de ícones">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </button>
+            <button id="v-list" onclick="setView('list')" title="Lista detalhada">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            </button>
+          </div>
+          <div class="search-box">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input id="q" type="text" placeholder="Buscar" oninput="renderItems()" />
+          </div>
+          <button id="btn-mkdir" class="btn" onclick="promptMkdir()">+ Pasta</button>
+          <button id="btn-insp" class="icon-btn active" onclick="toggleInspector()" title="Pré-visualização (Espaço)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="trash-bar" class="trash-bar">
+        <span>Itens na Lixeira podem ser restaurados ou apagados permanentemente.</span>
+        <button class="btn danger" onclick="emptyTrash()">Esvaziar Lixeira</button>
+      </div>
+
+      <div class="body-split">
+        <div id="canvas" class="canvas" onclick="onCanvasClick(event)" oncontextmenu="onCanvasCtx(event)"></div>
+        <aside id="inspector" class="inspector hidden"></aside>
+      </div>
+
+      <footer class="statusbar">
+        <span id="st-left">Carregando...</span>
+        <span id="st-right"></span>
+      </footer>
+    </section>
+  </div>
+
+  <div id="ctx" class="ctx-menu"></div>
+
+  <div id="modal-bg" class="modal-bg" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3 id="modal-title">Nova pasta</h3>
+      <input id="modal-input" type="text" />
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn primary" onclick="submitModal()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PLACES = [
+      { id: 'recent', label: 'Recentes', color: '#38bdf8', bg: 'rgba(56,189,248,0.16)', svg: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+      { id: 'documentos', label: 'Documentos', color: '#3b82f6', bg: 'rgba(59,130,246,0.18)', svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>' },
+      { id: 'downloads', label: 'Downloads', color: '#30d158', bg: 'rgba(48,209,88,0.16)', svg: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/>' },
+      { id: 'home', label: 'Pasta Pessoal', color: '#818cf8', bg: 'rgba(129,140,248,0.16)', svg: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+      { id: 'trash', label: 'Lixeira', color: '#f87171', bg: 'rgba(248,113,113,0.15)', svg: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>' },
+    ];
+
+    const params = new URLSearchParams(location.search);
+    let curLoc = params.get('loc') || 'documentos';
+    let hist = [curLoc];
+    let histIdx = 0;
+    let viewMode = localStorage.getItem('aios_files_view') || 'grid';
+    let inspectorOpen = true;
+    let data = null;
+    let selectedPath = null;
+    let previewData = null;
+    let modalCb = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function fileSvg(item, size = 48) {
+      if (item.is_dir) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none">
+          <path d="M5 12C5 9.8 6.8 8 9 8H18.5L22 12H39C41.2 12 43 13.8 43 16V36C43 38.2 41.2 40 39 40H9C6.8 40 5 38.2 5 36V12Z" fill="url(#f1)"/>
+          <path d="M5 16H43V36C43 38.2 41.2 40 39 40H9C6.8 40 5 38.2 5 36V16Z" fill="url(#f2)"/>
+          <defs>
+            <linearGradient id="f1" x1="24" y1="8" x2="24" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+            <linearGradient id="f2" x1="24" y1="16" x2="24" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+          </defs>
+        </svg>`;
+      }
+      if (item.kind === 'image' && size >= 40) {
+        return `<img src="/api/files/raw?path=${encodeURIComponent(item.path)}" alt="" loading="lazy" />`;
+      }
+      const badgeMap = {
+        csv: ['#22c55e', 'CSV'],
+        pdf: ['#ef4444', 'PDF'],
+        doc: ['#3b82f6', (item.ext || 'DOC').toUpperCase().slice(0, 4)],
+        code: ['#f59e0b', (item.ext || 'CODE').toUpperCase().slice(0, 4)],
+        image: ['#a855f7', (item.ext || 'IMG').toUpperCase().slice(0, 4)],
+        archive: ['#64748b', 'ZIP'],
+        audio: ['#ec4899', 'MP3'],
+        video: ['#f43f5e', 'VID'],
+        file: ['#64748b', (item.ext || 'ARQ').toUpperCase().slice(0, 4)],
+      };
+      const [col, tag] = badgeMap[item.kind] || badgeMap.file;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none">
+        <path d="M11 6C11 4.9 11.9 4 13 4H28L37 13V42C37 43.1 36.1 44 35 44H13C11.9 44 11 43.1 11 42V6Z" fill="#262933" stroke="rgba(255,255,255,0.16)" stroke-width="1.3"/>
+        <path d="M28 4V11C28 12.1 28.9 13 30 13H37" fill="#323644"/>
+        <rect x="14" y="25" width="20" height="12" rx="3.5" fill="${col}"/>
+        <text x="24" y="33.5" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700" font-family="Inter,sans-serif">${esc(tag)}</text>
+        <path d="M16 17H26M16 21H31" stroke="rgba(255,255,255,0.22)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    function setView(v) {
+      viewMode = v;
+      localStorage.setItem('aios_files_view', v);
+      document.getElementById('v-grid').classList.toggle('active', v === 'grid');
+      document.getElementById('v-list').classList.toggle('active', v === 'list');
+      renderItems();
+    }
+
+    function toggleInspector() {
+      inspectorOpen = !inspectorOpen;
+      document.getElementById('btn-insp').classList.toggle('active', inspectorOpen);
+      renderInspector();
+    }
+
+    async function openSettings(tab) {
+      await fetch('/api/launch', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ app: 'settings', arg: tab }) });
+    }
+
+    async function navigate(loc, push = true) {
+      curLoc = loc;
+      if (push) {
+        hist = hist.slice(0, histIdx + 1);
+        hist.push(loc);
+        histIdx = hist.length - 1;
+      }
+      selectedPath = null;
+      previewData = null;
+      document.getElementById('q').value = '';
+      await reload();
+    }
+
+    function goBack() {
+      if (histIdx > 0) { histIdx--; navigate(hist[histIdx], false); }
+    }
+    function goFwd() {
+      if (histIdx < hist.length - 1) { histIdx++; navigate(hist[histIdx], false); }
+    }
+
+    async function reload() {
+      const res = await fetch('/api/files/list?loc=' + encodeURIComponent(curLoc));
+      data = await res.json();
+      document.getElementById('btn-back').disabled = histIdx <= 0;
+      document.getElementById('btn-fwd').disabled = histIdx >= hist.length - 1;
+      document.getElementById('folder-title').textContent = data.title || 'Arquivos';
+
+      const ap = data.appearance || {};
+      const chip = document.getElementById('path-chip');
+      if (ap.show_path_bar && data.path) {
+        chip.textContent = data.path;
+        chip.style.display = 'inline-block';
+      } else {
+        chip.style.display = 'none';
+      }
+      document.getElementById('sys-sec').style.display = (ap.advanced_mode && ap.show_system_places) ? 'block' : 'none';
+      document.getElementById('trash-bar').classList.toggle('show', !!data.is_trash);
+      document.getElementById('btn-mkdir').style.display = (data.is_trash || data.place_id === 'recent') ? 'none' : 'inline-block';
+
+      renderSidebar();
+      renderItems();
+      renderInspector();
+      const count = (data.items || []).length;
+      document.getElementById('st-left').textContent = `${count} ${count === 1 ? 'item' : 'itens'}`;
+      document.getElementById('st-right').textContent = `${data.disk_free_gb} GB disponíveis`;
+    }
+
+    function renderSidebar() {
+      const pid = data?.place_id || '';
+      const tcnt = data?.trash_count || 0;
+      document.getElementById('places-list').innerHTML = PLACES.map(p => `
+        <button class="place-btn ${pid === p.id ? 'active' : ''}" onclick="navigate('${p.id}')">
+          <span class="place-l">
+            <span class="place-ic" style="background:${p.bg}"><svg stroke="${p.color}" viewBox="0 0 24 24">${p.svg}</svg></span>
+            <span>${esc(p.label)}</span>
+          </span>
+          ${p.id === 'trash' && tcnt > 0 ? `<span class="cnt-pill">${tcnt}</span>` : ''}
+        </button>
+      `).join('');
+      const rootBtn = document.getElementById('pl-root');
+      if (rootBtn) rootBtn.classList.toggle('active', data?.path === '/');
+    }
+
+    function filteredItems() {
+      const q = (document.getElementById('q').value || '').trim().toLowerCase();
+      return (data?.items || []).filter(it => !q || it.name.toLowerCase().includes(q));
+    }
+
+    function renderItems() {
+      const canvas = document.getElementById('canvas');
+      const items = filteredItems();
+      if (!items.length) {
+        const isTrash = !!data?.is_trash;
+        canvas.innerHTML = `
+          <div class="empty">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#52525b" stroke-width="1.5">
+              ${isTrash ? '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>' : '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'}
+            </svg>
+            <h3>${isTrash ? 'A Lixeira está vazia' : 'Nenhum item aqui'}</h3>
+            <p>${isTrash ? 'Arquivos apagados aparecerão aqui antes de serem excluídos.' : 'Crie uma pasta ou peça no Savia Chat para gerar propostas e planilhas.'}</p>
+            ${!isTrash && data?.place_id !== 'recent' ? `<button class="btn" onclick="promptMkdir()">+ Nova Pasta</button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      if (viewMode === 'list') {
+        canvas.innerHTML = `
+          <table class="list-table">
+            <thead><tr><th>Nome</th><th>Modificado</th><th>Tamanho</th><th>Tipo</th></tr></thead>
+            <tbody>
+              ${items.map(it => `
+                <tr class="list-row ${selectedPath === it.path ? 'selected' : ''}"
+                    onclick="selectItem('${esc(it.path)}', event)"
+                    ondblclick="openItem('${esc(it.path)}')"
+                    oncontextmenu="onItemCtx('${esc(it.path)}', event)">
+                  <td><div class="list-name"><span class="list-ic">${fileSvg(it, 20)}</span><span>${esc(it.name)}</span></div></td>
+                  <td class="muted">${esc(it.mtime_human)}</td>
+                  <td class="muted">${it.is_dir ? '—' : esc(it.size_human)}</td>
+                  <td class="muted">${esc(it.kind_label)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        canvas.innerHTML = `<div class="grid">` + items.map(it => `
+          <div class="tile ${selectedPath === it.path ? 'selected' : ''}"
+               onclick="selectItem('${esc(it.path)}', event)"
+               ondblclick="openItem('${esc(it.path)}')"
+               oncontextmenu="onItemCtx('${esc(it.path)}', event)"
+               title="${esc(it.name)}">
+            <div class="tile-ic">${fileSvg(it, 50)}</div>
+            <div class="tile-name">${esc(it.name)}</div>
+          </div>
+        `).join('') + `</div>`;
+      }
+    }
+
+    async function selectItem(path, ev) {
+      if (ev) ev.stopPropagation();
+      closeCtx();
+      selectedPath = path;
+      renderItems();
+      const item = (data?.items || []).find(i => i.path === path);
+      if (!item) return;
+      previewData = { loading: true };
+      renderInspector();
+      if (!item.is_dir) {
+        try {
+          const res = await fetch('/api/files/preview?path=' + encodeURIComponent(path));
+          previewData = await res.json();
+        } catch (e) {
+          previewData = { kind: 'meta' };
+        }
+      } else {
+        previewData = { kind: 'dir' };
+      }
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const el = document.getElementById('inspector');
+      const item = (data?.items || []).find(i => i.path === selectedPath);
+      if (!inspectorOpen || !item) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.classList.remove('hidden');
+
+      let prevHtml = '';
+      if (previewData?.loading) {
+        prevHtml = `<div class="insp-preview"><div class="muted">Carregando pré-visualização...</div></div>`;
+      } else if (previewData?.kind === 'csv' && previewData.rows?.length) {
+        const hdr = previewData.headers || [];
+        prevHtml = `<div class="insp-preview"><table class="csv-mini">
+          ${hdr.length ? `<thead><tr>${hdr.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}
+          <tbody>${previewData.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div>`;
+      } else if (previewData?.kind === 'text' && previewData.text) {
+        prevHtml = `<div class="insp-preview"><pre>${esc(previewData.text)}</pre></div>`;
+      }
+
+      const heroMedia = (previewData?.kind === 'image' && previewData.url)
+        ? `<img src="${esc(previewData.url)}" alt="" />`
+        : fileSvg(item, 56);
+
+      const isTrash = !!data?.is_trash;
+      const actions = isTrash
+        ? `<button class="btn primary" onclick="restoreItem('${esc(item.name)}')">Restaurar Arquivo</button>
+           <button class="btn danger" onclick="deletePermanent('${esc(item.path)}')">Excluir Permanentemente</button>`
+        : `<button class="btn primary" onclick="openItem('${esc(item.path)}')">${item.is_dir ? 'Abrir Pasta' : 'Abrir Arquivo'}</button>
+           <div style="display:flex;gap:6px;">
+             <button class="btn" style="flex:1" onclick="promptRename('${esc(item.path)}','${esc(item.name)}')">Renomear</button>
+             <button class="btn" style="flex:1" onclick="duplicateItem('${esc(item.path)}')">Duplicar</button>
+           </div>
+           <button class="btn danger" onclick="trashItem('${esc(item.path)}')">Mover para Lixeira</button>`;
+
+      el.innerHTML = `
+        <div class="insp-hero">
+          ${heroMedia}
+          <div class="insp-title">${esc(item.name)}</div>
+          <div class="insp-sub">${esc(item.kind_label)}${item.is_dir ? '' : ' · ' + esc(item.size_human)}</div>
+        </div>
+        ${prevHtml}
+        <div class="insp-meta">
+          <div class="insp-row"><span class="muted">Tipo</span><span>${esc(item.kind_label)}</span></div>
+          <div class="insp-row"><span class="muted">Modificado</span><span>${esc(item.mtime_human)}</span></div>
+          ${!item.is_dir ? `<div class="insp-row"><span class="muted">Tamanho</span><span>${esc(item.size_human)}</span></div>` : ''}
+          ${data?.appearance?.show_path_bar ? `<div class="insp-row"><span class="muted">Caminho</span><span style="font-family:monospace;font-size:10.8px;word-break:break-all;text-align:right">${esc(item.path)}</span></div>` : ''}
+        </div>
+        <div class="insp-actions">${actions}</div>
+      `;
+    }
+
+    async function openItem(path) {
+      closeCtx();
+      const item = (data?.items || []).find(i => i.path === path);
+      if (item && item.is_dir) {
+        navigate(path);
+        return;
+      }
+      await fetch('/api/files/open', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path }) });
+      toast('Abrindo arquivo...');
+    }
+
+    async function trashItem(path) {
+      closeCtx();
+      const res = await fetch('/api/files/trash', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path }) });
+      const d = await res.json();
+      toast(d.ok ? 'Movido para a Lixeira' : (d.error || 'Erro'));
+      selectedPath = null;
+      reload();
+    }
+
+    async function restoreItem(name) {
+      closeCtx();
+      const res = await fetch('/api/files/restore', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name }) });
+      const d = await res.json();
+      toast(d.ok ? 'Arquivo restaurado!' : (d.error || 'Erro'));
+      selectedPath = null;
+      reload();
+    }
+
+    async function deletePermanent(path) {
+      closeCtx();
+      const res = await fetch('/api/files/delete_permanent', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path }) });
+      const d = await res.json();
+      toast(d.ok ? 'Excluído permanentemente' : (d.error || 'Erro'));
+      selectedPath = null;
+      reload();
+    }
+
+    async function emptyTrash() {
+      const res = await fetch('/api/files/empty_trash', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      const d = await res.json();
+      toast(d.ok ? 'Lixeira esvaziada' : 'Erro');
+      selectedPath = null;
+      reload();
+    }
+
+    async function duplicateItem(path) {
+      closeCtx();
+      const res = await fetch('/api/files/duplicate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path }) });
+      const d = await res.json();
+      toast(d.ok ? 'Cópia criada' : (d.error || 'Erro'));
+      reload();
+    }
+
+    function openModal(title, initial, cb) {
+      modalCb = cb;
+      document.getElementById('modal-title').textContent = title;
+      const inp = document.getElementById('modal-input');
+      inp.value = initial;
+      document.getElementById('modal-bg').classList.add('show');
+      setTimeout(() => { inp.focus(); inp.select(); }, 20);
+    }
+    function closeModal() { document.getElementById('modal-bg').classList.remove('show'); modalCb = null; }
+    async function submitModal() {
+      const val = document.getElementById('modal-input').value.trim();
+      const cb = modalCb;
+      closeModal();
+      if (val && cb) await cb(val);
+    }
+
+    function promptMkdir() {
+      closeCtx();
+      if (!data?.path || data.is_trash || data.place_id === 'recent') return;
+      openModal('Nova Pasta', 'Nova Pasta', async name => {
+        const res = await fetch('/api/files/mkdir', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ parent: data.path, name }) });
+        const d = await res.json();
+        toast(d.ok ? 'Pasta criada' : (d.error || 'Erro'));
+        reload();
+      });
+    }
+
+    function promptRename(path, currentName) {
+      closeCtx();
+      openModal('Renomear', currentName, async new_name => {
+        const res = await fetch('/api/files/rename', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path, new_name }) });
+        const d = await res.json();
+        toast(d.ok ? 'Renomeado' : (d.error || 'Erro'));
+        if (d.new_path) selectedPath = d.new_path;
+        reload();
+      });
+    }
+
+    function showCtx(ev, items) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const m = document.getElementById('ctx');
+      m.innerHTML = items.map(it => it === '-' ? '<div class="ctx-sep"></div>' :
+        `<button class="ctx-item ${it.danger ? 'danger' : ''}" onclick="${it.fn}">${esc(it.label)}</button>`
+      ).join('');
+      m.classList.add('show');
+      const x = Math.min(ev.clientX, window.innerWidth - 200);
+      const y = Math.min(ev.clientY, window.innerHeight - (items.length * 32 + 20));
+      m.style.left = Math.max(8, x) + 'px';
+      m.style.top = Math.max(8, y) + 'px';
+    }
+    function closeCtx() { document.getElementById('ctx').classList.remove('show'); }
+
+    function onCanvasClick() { closeCtx(); selectedPath = null; renderItems(); renderInspector(); }
+    function onCanvasCtx(ev) {
+      if (data?.is_trash) {
+        showCtx(ev, [{ label: 'Esvaziar Lixeira', danger: true, fn: 'emptyTrash()' }]);
+        return;
+      }
+      const list = [{ label: 'Nova Pasta', fn: 'promptMkdir()' }, { label: 'Atualizar', fn: 'reload()' }];
+      if (data?.appearance?.advanced_mode && data?.path) {
+        list.push('-', { label: 'Abrir no Terminal', fn: `fetch('/api/files/open_terminal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:'${esc(data.path)}'})});closeCtx();` });
+      }
+      showCtx(ev, list);
+    }
+
+    function onItemCtx(path, ev) {
+      selectItem(path);
+      const item = (data?.items || []).find(i => i.path === path);
+      if (!item) return;
+      if (data?.is_trash) {
+        showCtx(ev, [
+          { label: 'Restaurar', fn: `restoreItem('${esc(item.name)}')` },
+          '-',
+          { label: 'Excluir Permanentemente', danger: true, fn: `deletePermanent('${esc(item.path)}')` },
+        ]);
+      } else {
+        showCtx(ev, [
+          { label: item.is_dir ? 'Abrir Pasta' : 'Abrir', fn: `openItem('${esc(item.path)}')` },
+          { label: 'Renomear', fn: `promptRename('${esc(item.path)}','${esc(item.name)}')` },
+          { label: 'Duplicar', fn: `duplicateItem('${esc(item.path)}')` },
+          '-',
+          { label: 'Mover para Lixeira', danger: true, fn: `trashItem('${esc(item.path)}')` },
+        ]);
+      }
+    }
+
+    document.addEventListener('click', closeCtx);
+    document.getElementById('modal-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitModal();
+      if (e.key === 'Escape') closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.key === ' ' && selectedPath) { e.preventDefault(); toggleInspector(); }
+      if (e.key === 'Enter' && selectedPath) { openItem(selectedPath); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedPath) {
+        if (data?.is_trash) deletePermanent(selectedPath);
+        else trashItem(selectedPath);
+      }
+    });
+
+    setView(viewMode);
+    reload();
+  </script>
+</body>
+</html>

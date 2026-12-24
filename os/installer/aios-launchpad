@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""AIOS Launchpad — Grid de aplicativos (Dark/Light, sem outlines nem labels extras)."""
+import configparser
+import json
+import os
+import shlex
+import subprocess
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell
+
+ICON_DIR = Path("/usr/local/share/aios/icons")
+THEME_FILE = Path.home() / ".config/aios/theme.json"
+
+CSS_DARK = b"""
+*:focus { outline: none; }
+window { background-color: rgba(9, 9, 11, 0.80); }
+.lp-shell { background-color: #161618; border: 1px solid #2b2b30; border-radius: 16px; padding: 20px 24px; }
+.lp-search {
+  background-color: #111113; color: #f4f4f5; border: 1px solid #2b2b30;
+  border-radius: 10px; padding: 9px 14px; font-family: "Inter", sans-serif; font-size: 14px; margin-bottom: 16px;
+}
+.lp-search:focus { border-color: #52525b; }
+.lp-tile { background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 13px 10px; box-shadow: none; }
+.lp-tile:hover, .lp-tile:focus { background-color: #222226; border-color: #323238; }
+.lp-label { color: #e4e4e7; font-family: "Inter", sans-serif; font-size: 12.5px; font-weight: 500; margin-top: 8px; }
+"""
+
+CSS_LIGHT = b"""
+*:focus { outline: none; }
+window { background-color: rgba(24, 24, 27, 0.28); }
+.lp-shell { background-color: #ffffff; border: 1px solid #d4d4d8; border-radius: 16px; padding: 20px 24px; }
+.lp-search {
+  background-color: #f7f7f8; color: #18181b; border: 1px solid #d4d4d8;
+  border-radius: 10px; padding: 9px 14px; font-family: "Inter", sans-serif; font-size: 14px; margin-bottom: 16px;
+}
+.lp-search:focus { border-color: #71717a; }
+.lp-tile { background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 13px 10px; box-shadow: none; }
+.lp-tile:hover, .lp-tile:focus { background-color: #f1f1f3; border-color: #e4e4e7; }
+.lp-label { color: #18181b; font-family: "Inter", sans-serif; font-size: 12.5px; font-weight: 500; margin-top: 8px; }
+"""
+
+
+def read_theme() -> str:
+    try:
+        return "light" if json.loads(THEME_FILE.read_text()).get("theme") == "light" else "dark"
+    except Exception:
+        return "dark"
+
+
+def collect_apps() -> list:
+    apps = [
+        {"name": "Savia", "exec": ["/usr/local/bin/aios-hud"], "svg": "savia.svg", "icon": "savia"},
+        {"name": "Savia Docs", "exec": ["/usr/local/bin/aios-hud", "--docs"], "svg": "savia-docs.svg", "icon": "accessories-text-editor"},
+        {"name": "Google Docs", "exec": ["chromium", "--app=https://docs.google.com/document/u/0/", "--class=GoogleDocs"], "svg": "google-docs.svg", "icon": "x-office-document"},
+        {"name": "Google Planilhas", "exec": ["chromium", "--app=https://docs.google.com/spreadsheets/u/0/", "--class=GoogleSheets"], "svg": "google-sheets.svg", "icon": "x-office-spreadsheet"},
+        {"name": "Arquivos", "exec": ["/usr/local/bin/aios-hud", "--files=documentos"], "svg": "files.svg", "icon": "system-file-manager"},
+        {"name": "Ajustes", "exec": ["/usr/local/bin/aios-hud", "--settings"], "svg": "settings.svg", "icon": "preferences-system"},
+        {"name": "ArtCraft", "exec": ["/usr/bin/artcraft-launcher"], "svg": "artcraft.svg", "icon": "ai.storyteller.artcraft-launcher"},
+        {"name": "Chrome", "exec": ["chromium"], "svg": "browser.svg", "icon": "chromium"},
+        {"name": "Terminal", "exec": ["foot"], "svg": "terminal.svg", "icon": "utilities-terminal"},
+    ]
+    seen = {a["name"].lower() for a in apps}
+    skip = {"foot", "foot client", "foot server", "pcman file manager", "pcmanfm file manager", "desktop preferences", "preferências da área de trabalho", "chromium", "chromium web browser", "navegador web chromium", "firefox esr", "artcraft launcher", "google documentos"}
+
+    for d in (Path("/usr/share/applications"), Path.home() / ".local/share/applications"):
+        if not d.exists():
+            continue
+        for f in sorted(d.glob("*.desktop")):
+            cp = configparser.ConfigParser(interpolation=None)
+            try:
+                cp.read(f, encoding="utf-8")
+                if "Desktop Entry" not in cp:
+                    continue
+                e = cp["Desktop Entry"]
+                if e.get("NoDisplay", "").lower() == "true" or e.get("Type") != "Application":
+                    continue
+                name = e.get("Name", "").strip()
+                cmd_raw = e.get("Exec", "").strip()
+                if not name or not cmd_raw or name.lower() in seen or name.lower() in skip:
+                    continue
+                parts = [p for p in shlex.split(cmd_raw) if not p.startswith("%")]
+                if not parts:
+                    continue
+                seen.add(name.lower())
+                apps.append({"name": name, "exec": parts, "svg": None, "icon": e.get("Icon", "application-x-executable")})
+            except Exception:
+                continue
+    return apps
+
+
+def make_icon(app: dict, size: int = 52) -> Gtk.Image:
+    if app.get("svg"):
+        p = ICON_DIR / app["svg"]
+        if p.exists():
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(p), size, size, True)
+                return Gtk.Image.new_from_pixbuf(pix)
+            except Exception:
+                pass
+    theme = Gtk.IconTheme.get_default()
+    icon_name = app.get("icon") or "application-x-executable"
+    try:
+        if os.path.isabs(icon_name) and os.path.exists(icon_name):
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(icon_name, size, size, True)
+            return Gtk.Image.new_from_pixbuf(pix)
+        pix = theme.load_icon(icon_name, size, Gtk.IconLookupFlags.FORCE_SIZE)
+        return Gtk.Image.new_from_pixbuf(pix)
+    except Exception:
+        return Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.DIALOG)
+
+
+class Launchpad(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.set_title("Aplicativos")
+        self.set_app_paintable(True)
+        screen = self.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, edge, True)
+        GtkLayerShell.set_namespace(self, "aios-launchpad")
+
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS_LIGHT if read_theme() == "light" else CSS_DARK)
+        Gtk.StyleContext.add_provider_for_screen(screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        self.all_apps = collect_apps()
+        self.visible_apps = list(self.all_apps)
+
+        outer = Gtk.EventBox()
+        outer.set_visible_window(False)
+        outer.connect("button-press-event", self._on_bg_click)
+
+        center = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        center.set_halign(Gtk.Align.CENTER)
+        center.set_valign(Gtk.Align.CENTER)
+
+        shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        shell.get_style_context().add_class("lp-shell")
+        shell.set_size_request(720, 460)
+
+        self.entry = Gtk.Entry()
+        self.entry.set_placeholder_text("Buscar...")
+        self.entry.get_style_context().add_class("lp-search")
+        self.entry.connect("changed", self._on_filter)
+        self.entry.connect("activate", self._on_enter)
+        shell.pack_start(self.entry, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.flow = Gtk.FlowBox()
+        self.flow.set_valign(Gtk.Align.START)
+        self.flow.set_min_children_per_line(4)
+        self.flow.set_max_children_per_line(4)
+        self.flow.set_homogeneous(True)
+        self.flow.set_row_spacing(10)
+        self.flow.set_column_spacing(10)
+        self.flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        scroll.add(self.flow)
+        shell.pack_start(scroll, True, True, 0)
+
+        center.pack_start(shell, False, False, 0)
+        outer.add(center)
+        self.add(outer)
+        self.shell_widget = shell
+
+        self.connect("key-press-event", self._on_key)
+        self._populate("")
+        self.show_all()
+        self.entry.grab_focus()
+
+    def _populate(self, query: str) -> None:
+        for child in self.flow.get_children():
+            self.flow.remove(child)
+        q = query.strip().lower()
+        self.visible_apps = [a for a in self.all_apps if not q or q in a["name"].lower()]
+        for app in self.visible_apps:
+            btn = Gtk.Button()
+            btn.get_style_context().add_class("lp-tile")
+            vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            vbox.set_halign(Gtk.Align.CENTER)
+            vbox.pack_start(make_icon(app, 52), False, False, 0)
+            lbl = Gtk.Label(label=app["name"])
+            lbl.set_ellipsize(3)
+            lbl.set_max_width_chars(16)
+            lbl.get_style_context().add_class("lp-label")
+            vbox.pack_start(lbl, False, False, 0)
+            btn.add(vbox)
+            btn.connect("clicked", lambda _w, a=app: self._launch(a))
+            self.flow.add(btn)
+        self.flow.show_all()
+
+    def _launch(self, app: dict) -> None:
+        env = os.environ.copy()
+        env["MOZ_ENABLE_WAYLAND"] = "1"
+        env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+        subprocess.Popen(app["exec"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        Gtk.main_quit()
+
+    def _on_filter(self, entry) -> None:
+        self._populate(entry.get_text())
+
+    def _on_enter(self, _entry) -> None:
+        if self.visible_apps:
+            self._launch(self.visible_apps[0])
+
+    def _on_key(self, _w, event) -> bool:
+        if event.keyval == Gdk.KEY_Escape:
+            Gtk.main_quit()
+            return True
+        return False
+
+    def _on_bg_click(self, _w, event) -> bool:
+        alloc = self.shell_widget.get_allocation()
+        if not (alloc.x <= event.x <= alloc.x + alloc.width and alloc.y <= event.y <= alloc.y + alloc.height):
+            Gtk.main_quit()
+            return True
+        return False
+
+
+if __name__ == "__main__":
+    existing = subprocess.run(["pgrep", "-f", "/usr/local/bin/aios-launchpad"], capture_output=True, text=True).stdout.split()
+    others = [p for p in existing if p != str(os.getpid())]
+    if others:
+        for p in others:
+            try:
+                os.kill(int(p), 15)
+            except OSError:
+                pass
+        raise SystemExit(0)
+    Launchpad()
+    Gtk.main()

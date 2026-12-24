@@ -1,0 +1,49 @@
+{
+  "layer": "top",
+  "position": "bottom",
+  "height": 54,
+  "margin-bottom": 10,
+  "margin-left": 180,
+  "margin-right": 180,
+  "spacing": 6,
+  "modules-left": ["custom/apps", "custom/chat", "custom/files", "custom/browser", "custom/photo", "custom/term"],
+  "modules-center": ["wlr/taskbar"],
+  "modules-right": [],
+  "custom/apps": {
+    "format": "Apps",
+    "tooltip-format": "Launchpad (Super+D)",
+    "on-click": "fuzzel &"
+  },
+  "custom/chat": {
+    "format": "✦ Chat IA",
+    "tooltip-format": "Chat de Tarefas AIOS (Super+Space)",
+    "on-click": "/usr/local/bin/aios-hud &"
+  },
+  "custom/files": {
+    "format": "Arquivos",
+    "tooltip-format": "Gerenciador de Arquivos (Super+E)",
+    "on-click": "pcmanfm ~/Documentos &"
+  },
+  "custom/browser": {
+    "format": "Web",
+    "tooltip-format": "Navegador Firefox",
+    "on-click": "LIBGL_ALWAYS_SOFTWARE=1 MOZ_ENABLE_WAYLAND=1 firefox-esr &"
+  },
+  "custom/photo": {
+    "format": "Foto",
+    "tooltip-format": "Editor de Imagem (Photopea)",
+    "on-click": "LIBGL_ALWAYS_SOFTWARE=1 MOZ_ENABLE_WAYLAND=1 firefox-esr --new-window https://www.photopea.com &"
+  },
+  "custom/term": {
+    "format": "Terminal",
+    "tooltip-format": "Terminal (Super+Enter)",
+    "on-click": "foot &"
+  },
+  "wlr/taskbar": {
+    "format": "{title:.18}",
+    "icon-size": 16,
+    "tooltip-format": "Clique para focar/minimizar: {title}",
+    "on-click": "minimize-raise",
+    "on-click-middle": "close"
+  }
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="gdocs_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F5F8FE"/>
+      <stop offset="100%" stop-color="#E7EFFC"/>
+    </linearGradient>
+    <filter id="gdocs_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="gdocs_page" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="100%" stop-color="#1A73E8"/>
+    </linearGradient>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#gdocs_bg)" stroke="#D5E0EE" stroke-width="6" filter="url(#gdocs_sh)"/>
+  <path d="M 284 220 C 284 192, 306 170, 334 170 L 570 170 L 716 316 L 716 746 C 716 774, 694 796, 666 796 L 334 796 C 306 796, 284 774, 284 746 Z" fill="url(#gdocs_page)"/>
+  <path d="M 570 170 L 716 316 L 610 316 C 588 316, 570 298, 570 276 Z" fill="#174EA6"/>
+  <rect x="358" y="408" width="284" height="34" rx="17" fill="#FFFFFF"/>
+  <rect x="358" y="492" width="284" height="34" rx="17" fill="#FFFFFF"/>
+  <rect x="358" y="576" width="284" height="34" rx="17" fill="#FFFFFF"/>
+  <rect x="358" y="660" width="184" height="34" rx="17" fill="#FFFFFF"/>
+</svg>

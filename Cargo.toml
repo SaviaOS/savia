@@ -1,0 +1,9 @@
+[package]
+name = "aios"
+version = "0.1.0"
+edition = "2021"
+description = "AI-first Debian Minimal OS core: local free LLM + 3 native frontier slots + Linux sandbox"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# ponytail: zero external crates in v0.1; add clap/tokio/serde when Unix-socket daemon & MCP server land

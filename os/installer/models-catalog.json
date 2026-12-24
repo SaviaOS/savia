@@ -1,0 +1,79 @@
+{
+  "catalog_version": "2026.12.1",
+  "distro_channel": "aios-stable",
+  "updated_at": "2026-12-23",
+  "models": [
+    {
+      "id": "qwen3:8b",
+      "name": "Qwen 3 8B",
+      "family": "Qwen (Alibaba)",
+      "size_gb": 5.2,
+      "min_ram_gb": 8,
+      "tags": ["Melhor Geral", "Agentes", "Português", "Código"],
+      "desc": "Excelente raciocínio, uso de ferramentas e automação em português. Ideal para PCs com 8–16 GB RAM ou via AIOS Mesh."
+    },
+    {
+      "id": "gemma3:4b",
+      "name": "Gemma 3 4B",
+      "family": "Gemma (Google)",
+      "size_gb": 3.3,
+      "min_ram_gb": 6,
+      "tags": ["Visão", "Português", "Rápido"],
+      "desc": "Multimodal com visão nativa (entende prints e imagens) e excelente fluidez em português."
+    },
+    {
+      "id": "qwen3:4b",
+      "name": "Qwen 3 4B",
+      "family": "Qwen (Alibaba)",
+      "size_gb": 2.6,
+      "min_ram_gb": 6,
+      "tags": ["Equilibrado", "Agentes", "Leve"],
+      "desc": "Ótimo salto de inteligência consumindo metade da RAM do 8B — ideal para notebooks."
+    },
+    {
+      "id": "llama3.2:3b",
+      "name": "Llama 3.2 3B",
+      "family": "Llama (Meta)",
+      "size_gb": 2.0,
+      "min_ram_gb": 4,
+      "tags": ["Rápido", "4 GB RAM"],
+      "desc": "Leve, rápido e confiável para seguir instruções em máquinas com 4 GB de RAM."
+    },
+    {
+      "id": "qwen3:1.7b",
+      "name": "Qwen 3 1.7B",
+      "family": "Qwen (Alibaba)",
+      "size_gb": 1.4,
+      "min_ram_gb": 3,
+      "tags": ["Ultra-leve", "VM / CPU"],
+      "desc": "Nova geração compacta para VMs e hardware modesto com bom suporte a comandos."
+    },
+    {
+      "id": "qwen2.5:1.5b",
+      "name": "Qwen 2.5 1.5B",
+      "family": "Qwen (Alibaba)",
+      "size_gb": 1.0,
+      "min_ram_gb": 2,
+      "tags": ["Padrão de Fábrica", "Mínimo"],
+      "desc": "Modelo ultracompacto incluído de fábrica para rodar até em 2–4 GB de RAM."
+    },
+    {
+      "id": "gemma3:12b",
+      "name": "Gemma 3 12B",
+      "family": "Gemma (Google)",
+      "size_gb": 8.1,
+      "min_ram_gb": 16,
+      "tags": ["Alta Qualidade", "Visão", "16 GB+"],
+      "desc": "Qualidade superior de escrita, visão e análise para máquinas com 16 GB+ ou servidor AIOS Mesh."
+    },
+    {
+      "id": "deepseek-r1:8b",
+      "name": "DeepSeek R1 8B",
+      "family": "DeepSeek",
+      "size_gb": 4.9,
+      "min_ram_gb": 8,
+      "tags": ["Raciocínio", "Lógica", "Código"],
+      "desc": "Especializado em raciocínio passo a passo, análise técnica e resolução de problemas."
+    }
+  ]
+}

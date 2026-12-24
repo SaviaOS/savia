@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="savia_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="56%" stop-color="#FAF7F2"/>
+      <stop offset="100%" stop-color="#F1E9DF"/>
+    </linearGradient>
+    <filter id="savia_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#231721" flood-opacity="0.22"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#231721" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#savia_bg)" stroke="#E3D9CE" stroke-width="6" filter="url(#savia_sh)"/>
+  <g transform="translate(215, 207) scale(5.7)">
+    <path d="M 45.94 8.23 L 73.03 8.23 C 72.76 21.85, 61.20 31.71, 47.29 31.71 C 33.40 31.71, 25.15 55.60, 38.71 65.58 C 22.71 71.35, 8.00 56.25, 8.00 38.94 C 8.00 20.87, 28.76 8.23, 45.94 8.23 Z" fill="#E55935"/>
+    <path d="M 54.06 91.77 L 26.97 91.77 C 27.24 78.15, 38.80 68.29, 52.71 68.29 C 66.60 68.29, 74.85 44.40, 61.29 34.42 C 77.29 28.65, 92.00 43.75, 92.00 61.06 C 92.00 79.13, 71.24 91.77, 54.06 91.77 Z" fill="#F4A158"/>
+  </g>
+</svg>

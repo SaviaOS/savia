@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savia Docs</title>
+  <link rel="icon" href="/icons/savia-docs.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111113;
+      --side: #18181b;
+      --card: #161618;
+      --active: #27272a;
+      --border: #26262a;
+      --border-strong: #35353a;
+      --text: #f4f4f5;
+      --text-2: #a1a1aa;
+      --muted: #71717a;
+      --cta-bg: #f4f4f5;
+      --cta-fg: #111113;
+      --accent: #e55935;
+      --accent-fg: #f4a158;
+      --accent-soft: rgba(229, 89, 53, 0.13);
+      --green: #22c55e;
+      --blue: #4285f4;
+      --sheets: #22c55e;
+      --inline-code-bg: #201c22;
+      --inline-code-fg: #f4a158;
+      --syn-bg: #0c0b0e;
+      --syn-head: #151418;
+      --syn-gutter: #52525b;
+      --syn-plain: #e4e4e7;
+      --syn-keyword: #f4a158;
+      --syn-string: #86efac;
+      --syn-comment: #71717a;
+      --syn-number: #fcd34d;
+      --syn-type: #c4b5fd;
+      --syn-fn: #7dd3fc;
+      --syn-var: #5eead4;
+      --syn-attr: #93c5fd;
+      --syn-tag: #fb923c;
+      --syn-punct: #a1a1aa;
+      --shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --side: #f7f7f8;
+      --card: #fafafa;
+      --active: #ececef;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-2: #52525b;
+      --muted: #71717a;
+      --cta-bg: #18181b;
+      --cta-fg: #ffffff;
+      --accent: #e55935;
+      --accent-fg: #c2411f;
+      --accent-soft: rgba(229, 89, 53, 0.08);
+      --inline-code-bg: #f5efe9;
+      --inline-code-fg: #b83b1c;
+      --syn-bg: #faf7f4;
+      --syn-head: #f2ede8;
+      --syn-gutter: #94a3b8;
+      --syn-plain: #1e293b;
+      --syn-keyword: #c2411f;
+      --syn-string: #047857;
+      --syn-comment: #64748b;
+      --syn-number: #b45309;
+      --syn-type: #6d28d9;
+      --syn-fn: #0369a1;
+      --syn-var: #0f766e;
+      --syn-attr: #1d4ed8;
+      --syn-tag: #c2411f;
+      --syn-punct: #64748b;
+      --shadow: 0 10px 24px rgba(24, 24, 27, 0.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; outline: none; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      font-family: "Inter", "DejaVu Sans", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 13.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app { display: flex; height: 100vh; width: 100vw; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px; min-width: 248px; background: var(--side);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      transition: width 150ms ease, min-width 150ms ease;
+    }
+    .sidebar.collapsed { width: 0; min-width: 0; overflow: hidden; border-right: none; }
+    .sb-head {
+      padding: 12px 10px 8px 13px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+    .sb-search { padding: 4px 10px 8px; display: flex; gap: 6px; }
+    .sb-search input {
+      flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+      font-size: 12px; font-family: inherit;
+    }
+    .sb-search input::placeholder { color: var(--muted); }
+    .new-wrap { position: relative; }
+    .new-menu {
+      position: absolute; right: 0; top: calc(100% + 5px); width: 176px; z-index: 60;
+      display: none; flex-direction: column; gap: 2px; padding: 4px;
+      background: var(--side); border: 1px solid var(--border-strong); border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+    .new-wrap.open .new-menu { display: flex; }
+    .new-opt {
+      width: 100%; border: none; background: transparent; color: var(--text);
+      padding: 7px 9px; border-radius: 7px; font-size: 12.2px; font-weight: 500;
+      text-align: left; cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .new-opt:hover { background: var(--active); }
+
+    .doc-list { flex: 1; overflow-y: auto; padding: 2px 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .doc-list::-webkit-scrollbar { width: 5px; }
+    .doc-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    .doc-item {
+      width: 100%; text-align: left; padding: 7px 9px; border-radius: 8px;
+      border: 1px solid transparent; background: transparent; color: var(--text-2);
+      cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 8px;
+    }
+    .doc-item:hover { background: var(--active); color: var(--text); }
+    .doc-item.active { background: var(--active); border-color: var(--border-strong); color: var(--text); }
+    .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.4px; font-weight: 500; }
+    .ext-pill {
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.8px; font-weight: 600;
+      padding: 1.5px 5.5px; border-radius: 5px; flex-shrink: 0; text-transform: uppercase;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .ext-pill.md { color: var(--accent-fg); border-color: rgba(229, 89, 53, 0.35); }
+    .ext-pill.csv { color: var(--sheets); border-color: rgba(34, 197, 94, 0.35); }
+    .ext-pill.docx { color: var(--blue); border-color: rgba(66, 133, 244, 0.35); }
+
+    .sb-google {
+      border-top: 1px solid var(--border); padding: 9px 10px 10px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .sb-google-lbl {
+      font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); padding: 0 4px 2px;
+    }
+    .g-btn {
+      width: 100%; display: flex; align-items: center; gap: 8px; padding: 6.5px 9px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 12.2px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    .g-btn:hover { background: var(--active); border-color: var(--border-strong); }
+
+    /* Main Workspace */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--side); border-bottom: 1px solid var(--border);
+      min-height: 46px; flex-wrap: wrap;
+    }
+    .tb-left, .tb-right { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .icon-btn {
+      width: 29px; height: 29px; border-radius: 7px; border: 1px solid transparent;
+      background: transparent; color: var(--text-2); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--active); color: var(--text); }
+    .doc-title {
+      font-size: 13.5px; font-weight: 600; color: var(--text);
+      max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .dirty-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--accent); display: none; flex-shrink: 0; }
+    .dirty-dot.show { display: inline-block; }
+
+    .seg {
+      display: inline-flex; background: var(--bg); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 2px; gap: 2px;
+    }
+    .seg button {
+      padding: 4px 10px; border-radius: 6px; border: none; background: transparent;
+      color: var(--text-2); font-size: 11.8px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    .seg button.active { background: var(--cta-bg); color: var(--cta-fg); font-weight: 600; }
+
+    .btn {
+      height: 29px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text); font-size: 12px; font-weight: 500;
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .btn:hover { background: var(--active); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+    .btn.primary:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
+    /* Workspace Panes */
+    .workspace { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+    .pane-view { flex: 1; min-width: 0; overflow-y: auto; padding: 26px 34px 48px; }
+    .pane-view::-webkit-scrollbar, .pane-edit textarea::-webkit-scrollbar { width: 7px; height: 7px; }
+    .pane-view::-webkit-scrollbar-thumb, .pane-edit textarea::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    .paper { max-width: 790px; margin: 0 auto; }
+    .pane-edit { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+    .pane-edit.solo { border-right: none; }
+    .pane-edit textarea {
+      flex: 1; width: 100%; border: none; resize: none; padding: 20px 26px;
+      background: var(--bg); color: var(--text);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; line-height: 1.65;
+      tab-size: 2;
+    }
+
+    .ro-banner {
+      padding: 8px 16px; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+      font-size: 12px; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    /* Empty state */
+    .empty {
+      margin: auto; text-align: center; padding: 32px; max-width: 440px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .empty h2 { margin: 0; font-size: 17px; font-weight: 600; }
+    .empty p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.55; }
+    .empty-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+    /* Editorial Markdown */
+    .md-body { display: flex; flex-direction: column; gap: 11px; font-size: 14px; line-height: 1.7; color: var(--text); }
+    .md-body p { margin: 0; }
+    .md-body strong { font-weight: 600; color: var(--text); }
+    .md-body em { font-style: italic; color: var(--text-2); }
+    .md-body del { text-decoration: line-through; color: var(--muted); }
+    .md-h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 6px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .md-h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.018em; margin: 8px 0 0; }
+    .md-h3 { font-size: 14.8px; font-weight: 600; letter-spacing: -0.01em; margin: 4px 0 0; }
+    .md-hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+    .md-link { color: var(--accent-fg); text-decoration: underline; text-underline-offset: 2px; }
+    .md-inline-code {
+      background: var(--inline-code-bg); color: var(--inline-code-fg);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 1px 5.5px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px;
+    }
+    .md-quote {
+      margin: 2px 0; border-left: 3px solid var(--accent); background: var(--accent-soft);
+      border-radius: 0 8px 8px 0; padding: 8px 14px; color: var(--text-2);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .md-ul, .md-ol { display: flex; flex-direction: column; gap: 6px; padding-left: 2px; }
+    .md-li { display: flex; align-items: flex-start; gap: 10px; }
+    .md-li.nested { padding-left: 20px; }
+    .md-bullet { width: 6px; height: 6px; border-radius: 99px; background: var(--accent); margin-top: 9px; flex-shrink: 0; }
+    .md-li.nested .md-bullet { width: 4.5px; height: 4.5px; background: var(--muted); }
+    .md-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; color: var(--accent-fg); min-width: 22px; margin-top: 2px; flex-shrink: 0; }
+    .md-li-body { flex: 1; min-width: 0; }
+
+    .md-table-wrap { margin: 4px 0; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); }
+    .md-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12.8px; line-height: 1.5; }
+    .md-table thead { background: var(--side); border-bottom: 1px solid var(--border); }
+    .md-table th { padding: 9px 12px; font-weight: 600; color: var(--text); }
+    .md-table td { padding: 8px 12px; color: var(--text-2); border-top: 1px solid var(--border); vertical-align: top; }
+    .md-table tbody tr:hover td { background: var(--side); }
+
+    /* Code Box */
+    .code-box { margin: 4px 0; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; background: var(--syn-bg); }
+    .code-head {
+      padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--syn-head);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .code-lang {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2);
+    }
+    .code-act {
+      border: none; background: transparent; color: var(--text-2); border-radius: 6px;
+      padding: 3px 7px; font-size: 11px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    .code-act:hover { background: var(--active); color: var(--text); }
+    .code-act.copied { color: var(--green); }
+    .code-pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto;
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.3px; line-height: 1.62; color: var(--syn-plain);
+    }
+    .code-row { display: flex; }
+    .code-ln { width: 32px; flex-shrink: 0; user-select: none; text-align: right; padding-right: 12px; color: var(--syn-gutter); opacity: 0.65; }
+    .code-content { flex: 1; min-width: 0; white-space: pre; }
+    .syn-keyword { color: var(--syn-keyword); font-weight: 500; }
+    .syn-string { color: var(--syn-string); }
+    .syn-comment { color: var(--syn-comment); font-style: italic; }
+    .syn-number { color: var(--syn-number); }
+    .syn-type { color: var(--syn-type); }
+    .syn-fn { color: var(--syn-fn); }
+    .syn-var { color: var(--syn-var); }
+    .syn-attr { color: var(--syn-attr); }
+    .syn-tag { color: var(--syn-tag); }
+    .syn-punct { color: var(--syn-punct); }
+
+    /* Spreadsheet Grid (CSV / TSV) */
+    .sheet-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .sheet-wrap {
+      overflow: auto; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg);
+    }
+    .sheet-tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    .sheet-tbl th {
+      background: var(--side); color: var(--text); font-weight: 600;
+      border-bottom: 1px solid var(--border-strong); border-right: 1px solid var(--border);
+      padding: 8px 11px; text-align: left; white-space: nowrap;
+    }
+    .sheet-tbl td {
+      border-top: 1px solid var(--border); border-right: 1px solid var(--border);
+      padding: 7px 11px; color: var(--text); min-width: 100px; outline: none;
+    }
+    .sheet-tbl td:focus, .sheet-tbl th:focus {
+      background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+    .sheet-rn {
+      width: 38px; min-width: 38px !important; text-align: center !important;
+      color: var(--muted) !important; background: var(--side);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; user-select: none;
+    }
+
+    /* Status & Toast */
+    .statusbar {
+      padding: 5px 14px; background: var(--side); border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px;
+    }
+    .toast {
+      position: fixed; right: 16px; bottom: 38px; padding: 8px 13px; border-radius: 9px;
+      background: var(--side); border: 1px solid var(--border-strong); color: var(--text);
+      font-size: 12px; font-weight: 500; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(6px); transition: 150ms ease; pointer-events: none; z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Modal Novo Arquivo */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.52); display: none;
+      align-items: center; justify-content: center; z-index: 150;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: 350px; background: var(--side); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 11px;
+      box-shadow: var(--shadow);
+    }
+    .modal h3 { margin: 0; font-size: 14.5px; }
+    .modal input {
+      width: 100%; height: 34px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+      font-size: 13px; font-family: inherit;
+    }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-head">
+        <div class="brand">
+          <img src="/icons/savia-docs.svg" alt="" width="20" height="20" style="display:block;" />
+          <span>Savia Docs</span>
+        </div>
+        <div id="new-wrap" class="new-wrap">
+          <button type="button" class="btn" style="height:26px;padding:0 8px;font-size:11.5px;" onclick="toggleNewMenu(event)">+ Novo</button>
+          <div class="new-menu">
+            <button type="button" class="new-opt" onclick="promptNew('md')"><span>Documento</span><span class="ext-pill md">.md</span></button>
+            <button type="button" class="new-opt" onclick="promptNew('csv')"><span>Planilha</span><span class="ext-pill csv">.csv</span></button>
+            <button type="button" class="new-opt" onclick="promptNew('txt')"><span>Nota de texto</span><span class="ext-pill">.txt</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-search">
+        <input id="filter-q" type="text" placeholder="Filtrar documentos..." oninput="renderDocList()" />
+      </div>
+
+      <div id="doc-list" class="doc-list"></div>
+
+      <div class="sb-google">
+        <div class="sb-google-lbl">Nuvem (Web Apps)</div>
+        <button type="button" class="g-btn" onclick="launchApp('google-docs')">
+          <img src="/icons/google-docs.svg" alt="" width="18" height="18" />
+          <span>Google Documentos</span>
+        </button>
+        <button type="button" class="g-btn" onclick="launchApp('google-sheets')">
+          <img src="/icons/google-sheets.svg" alt="" width="18" height="18" />
+          <span>Google Planilhas</span>
+        </button>
+      </div>
+    </aside>
+
+    <section class="main">
+      <header class="toolbar">
+        <div class="tb-left">
+          <button type="button" class="icon-btn" onclick="toggleSidebar()" title="Alternar barra lateral">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <span id="doc-title" class="doc-title">Savia Docs</span>
+          <span id="dirty-dot" class="dirty-dot" title="Alterações não salvas"></span>
+          <span id="doc-ext" class="ext-pill" style="display:none;"></span>
+        </div>
+
+        <div class="tb-right">
+          <div id="mode-seg" class="seg" style="display:none;"></div>
+          <button id="btn-fmt-json" type="button" class="btn" style="display:none;" onclick="formatJson()">Formatar</button>
+          <button id="btn-docx" type="button" class="btn" style="display:none;" onclick="exportDocx()">Exportar .docx</button>
+          <button id="btn-copy-g" type="button" class="btn" style="display:none;" onclick="copyForGoogle()">Copiar p/ Google</button>
+          <button id="btn-save" type="button" class="btn primary" style="display:none;" onclick="saveDoc()">Salvar</button>
+        </div>
+      </header>
+
+      <div id="ro-banner" class="ro-banner" style="display:none;">
+        <span>Pré-visualização de documento Word (.docx). Para edição colaborativa na nuvem, abra no Google Documentos.</span>
+        <button type="button" class="btn" style="height:25px;font-size:11.5px;" onclick="launchApp('google-docs')">Abrir Google Docs</button>
+      </div>
+
+      <div id="workspace" class="workspace"></div>
+
+      <footer class="statusbar">
+        <span id="st-left">Pronto</span>
+        <span id="st-right">Ctrl+S para salvar</span>
+      </footer>
+    </section>
+  </div>
+
+  <div id="modal-bg" class="modal-bg" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3 id="modal-title">Novo documento</h3>
+      <input id="modal-input" type="text" placeholder="nome-do-arquivo.md" />
+      <div class="modal-foot">
+        <button type="button" class="btn" onclick="closeModal()">Cancelar</button>
+        <button type="button" class="btn primary" onclick="confirmNew()">Criar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let docsList = [];
+    let curDoc = null; // { path, name, ext, kind, content, read_only }
+    let viewMode = 'view'; // 'view' | 'split' | 'edit'
+    let dirty = false;
+    let newExt = 'md';
+    let sheetData = [];
+    let sheetDelim = ',';
+    let codeStore = [];
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => copyExec(text));
+      }
+      return copyExec(text);
+    }
+    function copyExec(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return Promise.resolve();
+    }
+    function copyCode(idx, btn) {
+      copyText(codeStore[idx] || '').then(() => {
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.classList.add('copied'); btn.textContent = 'Copiado';
+        setTimeout(() => { btn.classList.remove('copied'); btn.textContent = orig; }, 1500);
+      });
+    }
+
+    /* === Syntax Highlight + Editorial Markdown === */
+    const PY_KW = new Set(['def','class','import','from','as','return','if','elif','else','for','in','while','try','except','with','lambda','and','or','not','is','None','True','False','async','await','print']);
+    const JS_KW = new Set(['import','export','from','const','let','var','function','return','async','await','if','else','for','of','in','while','try','catch','new','class','interface','type','true','false','null','undefined','contract','pragma','solidity','fn','pub','mut']);
+    const SQL_KW = new Set(['SELECT','FROM','WHERE','JOIN','LEFT','INNER','ON','GROUP','ORDER','BY','AS','AND','OR','NOT','IN','INSERT','UPDATE','DELETE','CREATE','TABLE','LIMIT']);
+    const SH_KW = new Set(['if','then','else','fi','for','in','do','done','export','echo','cd','ls','cp','mv','rm','mkdir','curl','grep','git','docker','ssh','sudo','python3']);
+
+    function normLang(raw) {
+      const l = (raw || '').toLowerCase().replace(/^\./, '');
+      if (['py','python'].includes(l)) return 'python';
+      if (['json','jsonl'].includes(l)) return 'json';
+      if (['sql'].includes(l)) return 'sql';
+      if (['sh','bash','zsh','shell'].includes(l)) return 'bash';
+      if (['xml','html','svg'].includes(l)) return 'xml';
+      if (['yml','yaml','toml','ini','conf'].includes(l)) return 'yaml';
+      if (['ts','tsx','js','jsx','sol','rs','go','java','c','cpp','css'].includes(l)) return 'clike';
+      return 'plaintext';
+    }
+    function sp(cls, v) { return cls ? `<span class="syn-${cls}">${esc(v)}</span>` : esc(v); }
+    function hlLine(line, lang) {
+      if (!line) return '&nbsp;';
+      if (lang === 'json') {
+        return line.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}[\],:]/g, (m, str, col) => {
+          if (str) return col ? sp('attr', str) + sp('punct', col) : sp('string', str);
+          if (/^(true|false|null)$/.test(m)) return sp('keyword', m);
+          if (/^-?\d/.test(m)) return sp('number', m);
+          return sp('punct', m);
+        });
+      }
+      if (lang === 'yaml') {
+        if (/^\s*#/.test(line)) return sp('comment', line);
+        const m = line.match(/^(\s*-?\s*)([A-Za-z0-9_.-]+)(\s*:\s*)(.*)$/);
+        if (m) return esc(m[1]) + sp('attr', m[2]) + sp('punct', m[3]) + esc(m[4]);
+        return esc(line);
+      }
+      if (lang === 'python' || lang === 'bash' || lang === 'clike' || lang === 'sql') {
+        const kw = lang === 'python' ? PY_KW : (lang === 'bash' ? SH_KW : (lang === 'sql' ? SQL_KW : JS_KW));
+        const re = lang === 'clike'
+          ? /(\/\/[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g
+          : (lang === 'sql'
+            ? /(--[^\n]*)|('(?:''|[^'])*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g
+            : /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w-]*)/g);
+        let out = '', last = 0, m;
+        while ((m = re.exec(line)) !== null) {
+          if (m.index > last) out += esc(line.slice(last, m.index));
+          if (m[1]) out += sp('comment', m[1]);
+          else if (m[2]) out += sp('string', m[2]);
+          else if (m[3]) out += sp('number', m[3]);
+          else if (m[4]) {
+            const check = lang === 'sql' ? m[4].toUpperCase() : m[4];
+            if (kw.has(check)) out += sp('keyword', m[4]);
+            else if (line[re.lastIndex] === '(') out += sp('fn', m[4]);
+            else out += esc(m[4]);
+          }
+          last = re.lastIndex;
+        }
+        return out + esc(line.slice(last));
+      }
+      return esc(line);
+    }
+    function renderCodeBox(code, declared) {
+      const clean = String(code || '').replace(/\r\n/g, '\n');
+      const lang = normLang(declared);
+      const lines = clean.split('\n');
+      const idx = codeStore.push(clean) - 1;
+      const showNums = lines.length >= 4;
+      const rows = lines.map((ln, i) => `<div class="code-row">${showNums ? `<span class="code-ln">${i + 1}</span>` : ''}<span class="code-content">${hlLine(ln, lang)}</span></div>`).join('');
+      const label = (declared || lang || 'CODE').replace(/^\./, '').toUpperCase();
+      return `<div class="code-box"><div class="code-head"><span class="code-lang">${esc(label)} · ${lines.length} linhas</span><button type="button" class="code-act" onclick="copyCode(${idx}, this)">Copiar</button></div><pre class="code-pre">${rows}</pre></div>`;
+    }
+    function renderInline(text) {
+      const re = /(`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*(?:`[^`]+`|[^*]|\*(?!\*))+?\*\*|~~[^~]+~~|\*(?!\s)(?:`[^`]+`|[^*])+?\*)/g;
+      return String(text || '').split(re).map(p => {
+        if (!p) return '';
+        if (p.startsWith('`') && p.endsWith('`') && p.length > 2) return `<code class="md-inline-code">${esc(p.slice(1, -1))}</code>`;
+        const lm = p.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        if (lm) return `<a class="md-link" href="${esc(lm[2])}" target="_blank" rel="noopener noreferrer">${renderInline(lm[1])}</a>`;
+        if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return `<strong>${renderInline(p.slice(2, -2))}</strong>`;
+        if (p.startsWith('~~') && p.endsWith('~~') && p.length > 4) return `<del>${renderInline(p.slice(2, -2))}</del>`;
+        if (p.startsWith('*') && p.endsWith('*') && p.length > 2 && !p.startsWith('**')) return `<em>${renderInline(p.slice(1, -1))}</em>`;
+        return esc(p);
+      }).join('');
+    }
+    function renderMarkdown(content) {
+      codeStore = [];
+      const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+      const blocks = [];
+      let i = 0;
+      const isSep = ln => /^\|?[\s:-]+\|[\s|:-]*$/.test((ln || '').trim());
+      const parseRow = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      while (i < lines.length) {
+        const raw = lines[i] || '', tr = raw.trim();
+        if (!tr) { i++; continue; }
+        const fm = tr.match(/^```([A-Za-z0-9_+#.-]*)/);
+        if (fm) {
+          const cl = []; i++;
+          while (i < lines.length && !(lines[i] || '').trim().startsWith('```')) { cl.push(lines[i]); i++; }
+          if (i < lines.length) i++;
+          blocks.push(renderCodeBox(cl.join('\n'), fm[1] || 'code'));
+          continue;
+        }
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(tr)) { blocks.push('<hr class="md-hr"/>'); i++; continue; }
+        const hm = tr.match(/^(#{1,6})\s+(.*)$/);
+        if (hm) { blocks.push(`<div class="md-h${Math.min(3, hm[1].length)}">${renderInline(hm[2])}</div>`); i++; continue; }
+        if (tr.startsWith('>')) {
+          const ql = [];
+          while (i < lines.length && (lines[i] || '').trim().startsWith('>')) { ql.push(lines[i].trim().replace(/^>\s?/, '')); i++; }
+          blocks.push(`<blockquote class="md-quote">${ql.map(l => `<p>${renderInline(l)}</p>`).join('')}</blockquote>`);
+          continue;
+        }
+        if (tr.includes('|') && i + 1 < lines.length && isSep(lines[i + 1])) {
+          const headers = parseRow(tr); i += 2;
+          const rows = [];
+          while (i < lines.length && (lines[i] || '').trim().includes('|')) { rows.push(parseRow(lines[i])); i++; }
+          const ths = headers.map(h => `<th>${renderInline(h)}</th>`).join('');
+          const trs = rows.map(r => `<tr>${headers.map((_, ci) => `<td>${renderInline(r[ci] || '')}</td>`).join('')}</tr>`).join('');
+          blocks.push(`<div class="md-table-wrap"><table class="md-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`);
+          continue;
+        }
+        if (/^(\s*)([-*•])\s+/.test(raw)) {
+          const items = [];
+          while (i < lines.length) {
+            const bm = (lines[i] || '').match(/^(\s*)([-*•])\s+(.*)$/);
+            if (!bm) break;
+            items.push(`<div class="md-li${bm[1].length >= 2 ? ' nested' : ''}"><span class="md-bullet"></span><span class="md-li-body">${renderInline(bm[3])}</span></div>`);
+            i++;
+          }
+          blocks.push(`<div class="md-ul">${items.join('')}</div>`);
+          continue;
+        }
+        if (/^(\s*)(\d+)[.)]\s+/.test(raw)) {
+          const items = [];
+          while (i < lines.length) {
+            const om = (lines[i] || '').match(/^(\s*)(\d+)[.)]\s+(.*)$/);
+            if (!om) break;
+            items.push(`<div class="md-li${om[1].length >= 2 ? ' nested' : ''}"><span class="md-num">${esc(om[2])}.</span><span class="md-li-body">${renderInline(om[3])}</span></div>`);
+            i++;
+          }
+          blocks.push(`<div class="md-ol">${items.join('')}</div>`);
+          continue;
+        }
+        const pl = [tr]; i++;
+        while (i < lines.length) {
+          const nx = lines[i] || '', nt = nx.trim();
+          if (!nt || /^```/.test(nt) || /^#{1,6}\s+/.test(nt) || nt.startsWith('>') || /^(-{3,}|\*{3,}|_{3,})$/.test(nt) || /^(\s*)([-*•])\s+/.test(nx) || /^(\s*)(\d+)[.)]\s+/.test(nx) || (nt.includes('|') && i + 1 < lines.length && isSep(lines[i + 1]))) break;
+          pl.push(nt); i++;
+        }
+        blocks.push(`<p>${pl.map(renderInline).join('<br>')}</p>`);
+      }
+      return `<div class="md-body">${blocks.join('')}</div>`;
+    }
+
+    /* === CSV Parser / Serializer === */
+    function parseCsv(text, isTsv) {
+      const clean = String(text || '').replace(/\r\n/g, '\n');
+      const delim = isTsv ? '\t' : ((clean.split('\n')[0] || '').split(';').length > (clean.split('\n')[0] || '').split(',').length ? ';' : ',');
+      sheetDelim = delim;
+      const rows = [];
+      let row = [], cell = '', inQ = false;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i], nx = clean[i + 1];
+        if (inQ) {
+          if (ch === '"' && nx === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === delim) { row.push(cell); cell = ''; }
+          else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else cell += ch;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      const cols = Math.max(2, ...rows.map(r => r.length));
+      return rows.map(r => { while (r.length < cols) r.push(''); return r; });
+    }
+    function serializeCsv(rows, delim) {
+      return rows.map(r => r.map(v => {
+        const s = String(v ?? '');
+        if (s.includes(delim) || s.includes('"') || s.includes('\n')) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }).join(delim)).join('\n') + '\n';
+    }
+
+    /* === App Actions === */
+    async function syncTheme() {
+      try {
+        const d = await (await fetch('/api/theme')).json();
+        document.documentElement.dataset.theme = d.theme || 'dark';
+      } catch (_) {}
+    }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+    function toggleNewMenu(e) { if (e) e.stopPropagation(); document.getElementById('new-wrap').classList.toggle('open'); }
+    document.addEventListener('click', () => document.getElementById('new-wrap').classList.remove('open'));
+
+    async function launchApp(app) {
+      await fetch('/api/launch', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ app, arg: '' }) });
+      showToast(app === 'google-sheets' ? 'Abrindo Google Planilhas...' : 'Abrindo Google Documentos...');
+    }
+
+    async function loadDocList() {
+      try {
+        const d = await (await fetch('/api/docs/list')).json();
+        docsList = d.items || [];
+        renderDocList();
+      } catch (_) {}
+    }
+    function extClass(ext) {
+      const e = (ext || '').replace(/^\./, '').toLowerCase();
+      if (e === 'md') return 'md';
+      if (e === 'csv' || e === 'tsv') return 'csv';
+      if (e === 'docx' || e === 'odt') return 'docx';
+      return '';
+    }
+    function renderDocList() {
+      const q = (document.getElementById('filter-q').value || '').trim().toLowerCase();
+      const filtered = docsList.filter(it => !q || it.name.toLowerCase().includes(q));
+      const el = document.getElementById('doc-list');
+      if (!filtered.length) {
+        el.innerHTML = `<div style="padding:18px 10px;color:var(--muted);font-size:12px;text-align:center;">Nenhum documento encontrado</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(it => {
+        const active = curDoc && curDoc.path === it.path ? ' active' : '';
+        const e = (it.ext || '').replace(/^\./, '') || 'txt';
+        return `<button type="button" class="doc-item${active}" onclick="openDoc('${esc(it.path)}')">
+          <span class="doc-name" title="${esc(it.name)}">${esc(it.name)}</span>
+          <span class="ext-pill ${extClass(e)}">${esc(e)}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function setDirty(v) {
+      dirty = v;
+      document.getElementById('dirty-dot').classList.toggle('show', !!v);
+    }
+
+    async function openDoc(path) {
+      if (dirty && curDoc && !confirm('Existem alterações não salvas. Deseja trocar de arquivo?')) return;
+      const res = await fetch('/api/docs/read?path=' + encodeURIComponent(path));
+      const d = await res.json();
+      if (!d.ok) { showToast(d.error || 'Não foi possível abrir o arquivo'); return; }
+      curDoc = d;
+      setDirty(false);
+      viewMode = (d.kind === 'markdown' || d.kind === 'csv' || d.kind === 'docx') ? 'view' : (d.kind === 'code' ? 'view' : 'edit');
+      if (d.kind === 'csv') sheetData = parseCsv(d.content, d.ext === '.tsv');
+      renderDocList();
+      renderHeader();
+      renderWorkspace();
+    }
+
+    function setMode(m) {
+      if (curDoc && curDoc.kind === 'csv' && viewMode === 'edit' && m === 'view') {
+        sheetData = parseCsv(curDoc.content, curDoc.ext === '.tsv');
+      }
+      viewMode = m;
+      renderHeader();
+      renderWorkspace();
+    }
+
+    function renderHeader() {
+      const titleEl = document.getElementById('doc-title');
+      const extEl = document.getElementById('doc-ext');
+      const seg = document.getElementById('mode-seg');
+      const btnSave = document.getElementById('btn-save');
+      const btnDocx = document.getElementById('btn-docx');
+      const btnCopyG = document.getElementById('btn-copy-g');
+      const btnFmt = document.getElementById('btn-fmt-json');
+      const roBan = document.getElementById('ro-banner');
+
+      if (!curDoc) {
+        titleEl.textContent = 'Savia Docs';
+        extEl.style.display = 'none';
+        seg.style.display = 'none';
+        btnSave.style.display = 'none';
+        btnDocx.style.display = 'none';
+        btnCopyG.style.display = 'none';
+        btnFmt.style.display = 'none';
+        roBan.style.display = 'none';
+        document.getElementById('st-left').textContent = 'Selecione ou crie um documento';
+        return;
+      }
+      const ext = (curDoc.ext || '').replace(/^\./, '') || 'txt';
+      titleEl.textContent = curDoc.name;
+      extEl.textContent = ext;
+      extEl.className = 'ext-pill ' + extClass(ext);
+      extEl.style.display = 'inline-block';
+      roBan.style.display = curDoc.read_only ? 'flex' : 'none';
+      btnSave.style.display = curDoc.read_only ? 'none' : 'inline-flex';
+      btnDocx.style.display = (curDoc.kind === 'markdown' || curDoc.kind === 'text') ? 'inline-flex' : 'none';
+      btnCopyG.style.display = 'inline-flex';
+      btnCopyG.textContent = curDoc.kind === 'csv' ? 'Copiar p/ Planilhas' : 'Copiar p/ Docs';
+      btnFmt.style.display = (curDoc.ext === '.json' && !curDoc.read_only) ? 'inline-flex' : 'none';
+
+      if (curDoc.read_only) {
+        seg.style.display = 'none';
+      } else if (curDoc.kind === 'markdown') {
+        seg.style.display = 'inline-flex';
+        seg.innerHTML = [
+          ['view', 'Ler'],
+          ['split', 'Dividido'],
+          ['edit', 'Editar'],
+        ].map(([k, l]) => `<button type="button" class="${viewMode === k ? 'active' : ''}" onclick="setMode('${k}')">${l}</button>`).join('');
+      } else if (curDoc.kind === 'csv') {
+        seg.style.display = 'inline-flex';
+        seg.innerHTML = [
+          ['view', 'Planilha'],
+          ['edit', 'CSV'],
+        ].map(([k, l]) => `<button type="button" class="${viewMode === k ? 'active' : ''}" onclick="setMode('${k}')">${l}</button>`).join('');
+      } else {
+        seg.style.display = 'inline-flex';
+        seg.innerHTML = [
+          ['view', 'Visualizar'],
+          ['edit', 'Editar'],
+        ].map(([k, l]) => `<button type="button" class="${viewMode === k ? 'active' : ''}" onclick="setMode('${k}')">${l}</button>`).join('');
+      }
+      const lines = (curDoc.content || '').split('\n').length;
+      document.getElementById('st-left').textContent = `${curDoc.path} · ${lines} linhas`;
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById('workspace');
+      if (!curDoc) {
+        ws.innerHTML = `<div class="empty">
+          <img src="/icons/savia-docs.svg" alt="Savia Docs" width="56" height="56" />
+          <h2>Savia Docs</h2>
+          <p>Leia e edite seus documentos Markdown, planilhas CSV e códigos offline, ou abra o Google Documentos e Google Planilhas quando precisar da nuvem.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn primary" onclick="promptNew('md')">+ Novo Documento (.md)</button>
+            <button type="button" class="btn" onclick="promptNew('csv')">+ Nova Planilha (.csv)</button>
+            <button type="button" class="btn" onclick="launchApp('google-docs')">Google Docs</button>
+            <button type="button" class="btn" onclick="launchApp('google-sheets')">Google Planilhas</button>
+          </div>
+        </div>`;
+        return;
+      }
+
+      if (curDoc.kind === 'csv' && viewMode === 'view') {
+        if (!sheetData.length) sheetData = [['Coluna 1', 'Coluna 2'], ['', '']];
+        const header = sheetData[0] || [];
+        const body = sheetData.slice(1);
+        const ths = `<th class="sheet-rn">#</th>` + header.map((h, ci) => `<th contenteditable="true" onblur="onCellEdit(0,${ci},this.textContent)">${esc(h)}</th>`).join('');
+        const trs = body.map((row, ri) => {
+          const tds = `<td class="sheet-rn">${ri + 1}</td>` + header.map((_, ci) => `<td contenteditable="true" onblur="onCellEdit(${ri + 1},${ci},this.textContent)">${esc(row[ci] || '')}</td>`).join('');
+          return `<tr>${tds}</tr>`;
+        }).join('');
+        ws.innerHTML = `<div class="pane-view"><div class="paper" style="max-width:1100px;">
+          <div class="sheet-bar">
+            <span style="font-size:12.5px;color:var(--text-2);">${body.length} linhas × ${header.length} colunas · clique em qualquer célula para editar</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn" onclick="addSheetRow()">+ Linha</button>
+              <button type="button" class="btn" onclick="addSheetCol()">+ Coluna</button>
+            </div>
+          </div>
+          <div class="sheet-wrap"><table class="sheet-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>
+        </div></div>`;
+        return;
+      }
+
+      if (viewMode === 'edit') {
+        ws.innerHTML = `<div class="pane-edit solo"><textarea id="editor" spellcheck="false"></textarea></div>`;
+        const ed = document.getElementById('editor');
+        ed.value = curDoc.content || '';
+        ed.addEventListener('input', () => { curDoc.content = ed.value; setDirty(true); });
+        ed.addEventListener('keydown', onEditorKey);
+        return;
+      }
+
+      if (viewMode === 'split' && curDoc.kind === 'markdown') {
+        ws.innerHTML = `<div class="pane-edit"><textarea id="editor" spellcheck="false"></textarea></div><div class="pane-view"><div id="live-preview" class="paper"></div></div>`;
+        const ed = document.getElementById('editor');
+        const pv = document.getElementById('live-preview');
+        ed.value = curDoc.content || '';
+        pv.innerHTML = renderMarkdown(curDoc.content);
+        ed.addEventListener('input', () => {
+          curDoc.content = ed.value;
+          setDirty(true);
+          pv.innerHTML = renderMarkdown(curDoc.content);
+        });
+        ed.addEventListener('keydown', onEditorKey);
+        return;
+      }
+
+      // View mode (markdown, docx preview, code, or text)
+      if (curDoc.kind === 'markdown' || curDoc.kind === 'docx') {
+        ws.innerHTML = `<div class="pane-view"><div class="paper">${renderMarkdown(curDoc.content)}</div></div>`;
+      } else {
+        codeStore = [];
+        ws.innerHTML = `<div class="pane-view"><div class="paper">${renderCodeBox(curDoc.content, curDoc.ext || 'txt')}</div></div>`;
+      }
+    }
+
+    function onEditorKey(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const t = e.target, s = t.selectionStart, end = t.selectionEnd;
+        t.value = t.value.slice(0, s) + '  ' + t.value.slice(end);
+        t.selectionStart = t.selectionEnd = s + 2;
+        curDoc.content = t.value;
+        setDirty(true);
+      }
+    }
+    function onCellEdit(r, c, val) {
+      if (!sheetData[r]) return;
+      if (sheetData[r][c] !== val) {
+        sheetData[r][c] = val;
+        curDoc.content = serializeCsv(sheetData, sheetDelim);
+        setDirty(true);
+      }
+    }
+    function addSheetRow() {
+      const cols = (sheetData[0] || ['','']).length;
+      sheetData.push(Array(cols).fill(''));
+      curDoc.content = serializeCsv(sheetData, sheetDelim);
+      setDirty(true);
+      renderWorkspace();
+    }
+    function addSheetCol() {
+      const idx = (sheetData[0] || []).length + 1;
+      sheetData.forEach((r, i) => r.push(i === 0 ? `Coluna ${idx}` : ''));
+      curDoc.content = serializeCsv(sheetData, sheetDelim);
+      setDirty(true);
+      renderWorkspace();
+    }
+    function formatJson() {
+      if (!curDoc) return;
+      try {
+        curDoc.content = JSON.stringify(JSON.parse(curDoc.content), null, 2) + '\n';
+        setDirty(true);
+        renderWorkspace();
+        showToast('JSON formatado');
+      } catch (e) {
+        showToast('JSON inválido: ' + e.message);
+      }
+    }
+    async function saveDoc() {
+      if (!curDoc || curDoc.read_only) return;
+      const res = await fetch('/api/docs/save', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ path: curDoc.path, content: curDoc.content })
+      });
+      const d = await res.json();
+      if (d.ok) {
+        setDirty(false);
+        showToast('Salvo em ' + curDoc.name);
+        loadDocList();
+      } else {
+        showToast(d.error || 'Erro ao salvar');
+      }
+    }
+    async function exportDocx() {
+      if (!curDoc) return;
+      if (dirty && !curDoc.read_only) await saveDoc();
+      const res = await fetch('/api/docs/export-docx', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ path: curDoc.path })
+      });
+      const d = await res.json();
+      if (d.ok) {
+        showToast('Exportado: ' + d.name);
+        loadDocList();
+      } else {
+        showToast(d.error || 'Erro ao exportar .docx');
+      }
+    }
+    function copyForGoogle() {
+      if (!curDoc) return;
+      const payload = curDoc.kind === 'csv'
+        ? sheetData.map(r => r.join('\t')).join('\n')
+        : (curDoc.content || '');
+      copyText(payload).then(() => {
+        showToast(curDoc.kind === 'csv' ? 'Planilha copiada (cole no Google Planilhas)' : 'Conteúdo copiado (cole no Google Docs)');
+      });
+    }
+
+    function promptNew(ext) {
+      newExt = ext || 'md';
+      document.getElementById('new-wrap').classList.remove('open');
+      const labels = { md: 'Novo documento Markdown', csv: 'Nova planilha CSV', txt: 'Nova nota de texto' };
+      document.getElementById('modal-title').textContent = labels[newExt] || 'Novo arquivo';
+      const inp = document.getElementById('modal-input');
+      inp.value = `novo-${newExt === 'csv' ? 'planilha' : 'documento'}.${newExt}`;
+      document.getElementById('modal-bg').classList.add('show');
+      setTimeout(() => { inp.focus(); inp.setSelectionRange(0, inp.value.lastIndexOf('.')); }, 20);
+    }
+    function closeModal() { document.getElementById('modal-bg').classList.remove('show'); }
+    async function confirmNew() {
+      let name = (document.getElementById('modal-input').value || '').trim();
+      if (!name) return;
+      if (!name.includes('.')) name += '.' + newExt;
+      const defaults = {
+        md: `# ${name.replace(/\.md$/i, '')}\n\nEscreva aqui...\n`,
+        csv: `Item,Categoria,Valor\nExemplo,Geral,0\n`,
+        txt: '',
+      };
+      const ext = name.split('.').pop().toLowerCase();
+      const res = await fetch('/api/docs/save', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ name, content: defaults[ext] ?? '' })
+      });
+      const d = await res.json();
+      closeModal();
+      if (d.ok) {
+        await loadDocList();
+        await openDoc(d.path);
+        if (ext === 'md') setMode('split');
+        showToast('Criado: ' + name);
+      } else {
+        showToast(d.error || 'Erro ao criar');
+      }
+    }
+    document.getElementById('modal-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') confirmNew();
+      if (e.key === 'Escape') closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveDoc();
+      }
+    });
+
+    async function init() {
+      await syncTheme();
+      await loadDocList();
+      const qs = new URLSearchParams(location.search);
+      const target = qs.get('path');
+      if (target) {
+        await openDoc(target);
+      } else if (docsList.length) {
+        const firstMd = docsList.find(d => d.ext === '.md') || docsList[0];
+        await openDoc(firstMd.path);
+      } else {
+        renderHeader();
+        renderWorkspace();
+      }
+      setInterval(syncTheme, 4000);
+    }
+    init();
+  </script>
+</body>
+</html>

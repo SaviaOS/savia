@@ -1,0 +1,33 @@
+services:
+  aios-node:
+    build:
+      context: ../..
+      dockerfile: os/docker/Dockerfile.node
+    container_name: aios-mesh-node
+    restart: unless-stopped
+    hostname: aios-vps
+    mem_limit: 8g
+    ports:
+      - "7777:7777"
+      - "7789:7789/udp"
+    environment:
+      - AIOS_NODE_ONLY=1
+      - AIOS_MODEL=qwen3:8b
+      - OLLAMA_KEEP_ALIVE=30m
+      # Token lido do .env na VPS (nunca deixe vazio em VPS pública!)
+      - AIOS_CLUSTER_TOKEN=${AIOS_CLUSTER_TOKEN:?defina AIOS_CLUSTER_TOKEN}
+    volumes:
+      - ollama_data:/root/.ollama
+      - aios_data:/root/.local/share/aios
+    # Descomente o bloco abaixo se a VPS tiver GPU NVIDIA (nvidia-container-toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama_data:
+  aios_data:

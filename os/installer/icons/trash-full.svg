@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="trashfull_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F4F7FC"/>
+      <stop offset="100%" stop-color="#E5EDF8"/>
+    </linearGradient>
+    <filter id="trashfull_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="trashfull_body" x1="18%" y1="10%" x2="84%" y2="90%">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="55%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="trashfull_lid" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="trashfull_paper1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0070F2"/>
+    </linearGradient>
+    <linearGradient id="trashfull_paper2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#3B4CE8"/>
+    </linearGradient>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#trashfull_bg)" stroke="#D5E0EE" stroke-width="6" filter="url(#trashfull_sh)"/>
+  <rect x="444" y="252" width="188" height="190" rx="24" transform="rotate(14 538 347)" fill="url(#trashfull_paper2)"/>
+  <rect x="350" y="264" width="186" height="186" rx="24" transform="rotate(-12 443 357)" fill="url(#trashfull_paper1)"/>
+  <g transform="rotate(-10 310 330)">
+    <rect x="424" y="226" width="152" height="44" rx="22" fill="url(#trashfull_lid)"/>
+    <rect x="256" y="282" width="488" height="52" rx="26" fill="url(#trashfull_lid)"/>
+  </g>
+  <path d="M 294 388 L 706 388 L 664 684 C 659 718, 632 742, 598 742 L 402 742 C 368 742, 341 718, 336 684 Z M 483 456 C 483 444, 491 436, 500 436 C 509 436, 517 444, 517 456 L 517 656 C 517 668, 509 676, 500 676 C 491 676, 483 668, 483 656 Z M 384 456 C 383 444, 391 436, 401 436 C 410 436, 418 444, 419 456 L 434 656 C 435 668, 427 676, 417 676 C 408 676, 400 668, 399 656 Z M 616 456 C 617 444, 609 436, 599 436 C 590 436, 582 444, 581 456 L 566 656 C 565 668, 573 676, 583 676 C 592 676, 600 668, 601 656 Z" fill="url(#trashfull_body)" fill-rule="evenodd"/>
+</svg>

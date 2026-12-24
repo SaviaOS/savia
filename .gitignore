@@ -1,0 +1,14 @@
+/target
+os/iso/
+os/utm/AIOS.utm/
+os/utm/*.qcow2
+os/aios*.raw
+os/aios*.img
+os/aios*.iso
+os/savia*.iso
+os/mkosi.cache/
+os/mkosi.builddir/
+**/__pycache__/
+*.pyc
+.env
+.DS_Store

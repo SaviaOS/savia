@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Google Planilhas
+Comment=Planilhas na nuvem via Web App limpo
+Exec=chromium --app=https://docs.google.com/spreadsheets/u/0/ --class=GoogleSheets
+Icon=/usr/local/share/aios/icons/google-sheets.svg
+Terminal=false
+Categories=Office;Spreadsheet;Network;
+StartupWMClass=GoogleSheets
+StartupNotify=true

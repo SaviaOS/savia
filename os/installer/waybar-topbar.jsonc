@@ -1,0 +1,48 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "spacing": 4,
+  "modules-left": ["custom/apple", "custom/menu-settings", "custom/menu-files", "custom/menu-term"],
+  "modules-center": [],
+  "modules-right": ["tray", "custom/gear", "clock", "custom/power"],
+  "tray": {
+    "icon-size": 16,
+    "spacing": 8,
+    "show-passive-items": true
+  },
+  "custom/apple": {
+    "format": "❖ AIOS",
+    "tooltip-format": "Launchpad em Grid (Super)",
+    "on-click": "/usr/local/bin/aios-launchpad &"
+  },
+  "custom/menu-settings": {
+    "format": "Ajustes",
+    "tooltip-format": "Configurações do Sistema (Docker, VPN, Rede, IA)",
+    "on-click": "/usr/local/bin/aios-hud --settings &"
+  },
+  "custom/menu-files": {
+    "format": "Arquivos",
+    "tooltip": false,
+    "on-click": "pcmanfm ~/Documentos &"
+  },
+  "custom/menu-term": {
+    "format": "Terminal",
+    "tooltip": false,
+    "on-click": "foot &"
+  },
+  "custom/gear": {
+    "format": "⚙",
+    "tooltip-format": "Ajustes do Sistema",
+    "on-click": "/usr/local/bin/aios-hud --settings &"
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}",
+    "tooltip-format": "{:%A, %d de %B de %Y}"
+  },
+  "custom/power": {
+    "format": "⏻",
+    "tooltip-format": "Reiniciar",
+    "on-click": "systemctl reboot"
+  }
+}
