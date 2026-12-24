@@ -2,8 +2,8 @@
 Type=Application
 Name=Savia Docs
 Comment=Leitor e editor rápido de Markdown, planilhas CSV e código
-Exec=/usr/local/bin/aios-hud --docs=%f
-Icon=/usr/local/share/aios/icons/savia-docs.svg
+Exec=/usr/local/bin/savia-hud --docs=%f
+Icon=/usr/local/share/saviaos/icons/savia-docs.svg
 Terminal=false
 Categories=Office;TextEditor;Utility;
 MimeType=text/markdown;text/plain;text/csv;text/tab-separated-values;application/json;text/x-python;application/x-shellscript;text/yaml;text/xml;text/html;text/css;application/javascript;application/vnd.openxmlformats-officedocument.wordprocessingml.document;

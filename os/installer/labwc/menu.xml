@@ -2,10 +2,10 @@
 <openbox_menu>
   <menu id="root-menu" label="Savia">
     <item label="Chat">
-      <action name="Execute" command="/usr/local/bin/aios-hud" />
+      <action name="Execute" command="/usr/local/bin/savia-hud" />
     </item>
     <item label="Arquivos">
-      <action name="Execute" command="/usr/local/bin/aios-hud --files=documentos" />
+      <action name="Execute" command="/usr/local/bin/savia-hud --files=documentos" />
     </item>
     <item label="Terminal">
       <action name="Execute" command="foot" />
@@ -18,13 +18,13 @@
     </item>
     <separator />
     <item label="Aplicativos">
-      <action name="Execute" command="/usr/local/bin/aios-launchpad" />
+      <action name="Execute" command="/usr/local/bin/savia-launchpad" />
     </item>
     <item label="Ajustes">
-      <action name="Execute" command="/usr/local/bin/aios-hud --settings" />
+      <action name="Execute" command="/usr/local/bin/savia-hud --settings" />
     </item>
     <item label="Alternar Tema">
-      <action name="Execute" command="/usr/local/bin/aios-theme toggle" />
+      <action name="Execute" command="/usr/local/bin/savia-theme toggle" />
     </item>
     <item label="Mostrar Área de Trabalho">
       <action name="ToggleShowDesktop" />

@@ -1,10 +1,10 @@
 /target
 os/iso/
-os/utm/AIOS.utm/
+os/utm/SaviaOS.utm/
 os/utm/*.qcow2
-os/aios*.raw
-os/aios*.img
-os/aios*.iso
+os/saviaos*.raw
+os/saviaos*.img
+os/saviaos*.iso
 os/savia*.iso
 os/mkosi.cache/
 os/mkosi.builddir/

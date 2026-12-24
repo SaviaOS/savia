@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIOS Native GTK4 + WebKitGTK Window (Dark/Light ao vivo + Chat, Ajustes e Arquivos)."""
+"""SaviaOS Native GTK4 + WebKitGTK Window (Dark/Light ao vivo + Chat, Ajustes e Arquivos)."""
 import json
 import os
 import signal
@@ -16,13 +16,13 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("WebKit", "6.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit
 
-THEME_FILE = Path.home() / ".config/aios/theme.json"
+THEME_FILE = Path.home() / ".config/saviaos/theme.json"
 
 CSS_DARK = b"""
 *:focus { outline: none; }
 window { background: #131316; border-radius: 12px; border: 1px solid #2a2a2f; }
-.aios-titlebar { background: #1c1c1f; padding: 5px 8px 5px 14px; border-bottom: 1px solid #26262a; }
-.aios-title { color: #e4e4e7; font-weight: 600; font-size: 12.5px; }
+.savia-titlebar { background: #1c1c1f; padding: 5px 8px 5px 14px; border-bottom: 1px solid #26262a; }
+.savia-title { color: #e4e4e7; font-weight: 600; font-size: 12.5px; }
 button.win-btn {
   background: transparent; color: #a1a1aa; border: none; box-shadow: none; outline: none;
   border-radius: 6px; min-width: 28px; min-height: 26px; padding: 0; margin: 0 1px;
@@ -54,8 +54,8 @@ dropdown > button:hover, combobox button.combo:hover {
 CSS_LIGHT = b"""
 *:focus { outline: none; }
 window { background: #ffffff; border-radius: 12px; border: 1px solid #d4d4d8; }
-.aios-titlebar { background: #f3f4f6; padding: 5px 8px 5px 14px; border-bottom: 1px solid #e4e4e7; }
-.aios-title { color: #18181b; font-weight: 600; font-size: 12.5px; }
+.savia-titlebar { background: #f3f4f6; padding: 5px 8px 5px 14px; border-bottom: 1px solid #e4e4e7; }
+.savia-title { color: #18181b; font-weight: 600; font-size: 12.5px; }
 button.win-btn {
   background: transparent; color: #52525b; border: none; box-shadow: none; outline: none;
   border-radius: 6px; min-width: 28px; min-height: 26px; padding: 0; margin: 0 1px;
@@ -111,9 +111,9 @@ def parse_args_target(args: list[str]) -> tuple[str, str]:
     return param, frag
 
 
-class AiosWindowApp(Gtk.Application):
+class SaviaWindowApp(Gtk.Application):
     def __init__(self, mode: str, start_full: bool) -> None:
-        app_id = {"settings": "org.aios.settings", "files": "org.aios.files", "docs": "org.aios.docs"}.get(mode, "org.aios.hud")
+        app_id = {"settings": "org.saviaos.settings", "files": "org.saviaos.files", "docs": "org.saviaos.docs"}.get(mode, "org.saviaos.hud")
         super().__init__(application_id=app_id, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.mode = mode
         self.start_full = start_full
@@ -182,10 +182,10 @@ class AiosWindowApp(Gtk.Application):
 
             handle = Gtk.WindowHandle()
             bar = Gtk.CenterBox()
-            bar.add_css_class("aios-titlebar")
+            bar.add_css_class("savia-titlebar")
 
             lbl = Gtk.Label(label=title)
-            lbl.add_css_class("aios-title")
+            lbl.add_css_class("savia-title")
             bar.set_center_widget(lbl)
 
             controls = Gtk.Box(spacing=2)
@@ -243,5 +243,5 @@ if __name__ == "__main__":
     elif any(a == "--docs" or a.startswith("--docs=") for a in sys.argv[1:]):
         mode = "docs"
     start_full = "--fullscreen" in sys.argv[1:]
-    app = AiosWindowApp(mode=mode, start_full=start_full)
+    app = SaviaWindowApp(mode=mode, start_full=start_full)
     raise SystemExit(app.run(sys.argv))

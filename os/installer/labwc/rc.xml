@@ -12,7 +12,7 @@
   </placement>
 
   <theme>
-    <name>AIOS-Mac</name>
+    <name>SaviaOS</name>
     <titlebar>
       <layout>:iconify,max,close</layout>
       <showTitle>yes</showTitle>
@@ -71,7 +71,7 @@
     <default />
     <!-- Navegação fluida estilo macOS -->
     <keybind key="Super_L">
-      <action name="Execute" command="/usr/local/bin/aios-launchpad" />
+      <action name="Execute" command="/usr/local/bin/savia-launchpad" />
     </keybind>
     <keybind key="A-Tab">
       <action name="NextWindow" />
@@ -80,19 +80,19 @@
       <action name="NextWindow" />
     </keybind>
     <keybind key="W-d">
-      <action name="Execute" command="/usr/local/bin/aios-launchpad" />
+      <action name="Execute" command="/usr/local/bin/savia-launchpad" />
     </keybind>
     <keybind key="W-space">
-      <action name="Execute" command="/usr/local/bin/aios-hud" />
+      <action name="Execute" command="/usr/local/bin/savia-hud" />
     </keybind>
     <keybind key="W-v">
-      <action name="Execute" command="/usr/local/bin/aios-hud --voice" />
+      <action name="Execute" command="/usr/local/bin/savia-hud --voice" />
     </keybind>
     <keybind key="W-Return">
       <action name="Execute" command="foot" />
     </keybind>
     <keybind key="W-e">
-      <action name="Execute" command="/usr/local/bin/aios-hud --files=documentos" />
+      <action name="Execute" command="/usr/local/bin/savia-hud --files=documentos" />
     </keybind>
     <keybind key="W-q">
       <action name="Close" />

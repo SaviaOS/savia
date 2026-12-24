@@ -15,7 +15,7 @@ fi
 
 # 2. Detecta usuário principal criado pelo instalador (ou cria 'savia')
 TARGET_USER=""
-for cand in savia aios; do
+for cand in savia saviaos; do
   if id -u "$cand" >/dev/null 2>&1; then
     TARGET_USER="$cand"
     break
@@ -56,43 +56,43 @@ update-alternatives --set x-www-browser /usr/bin/chromium 2>/dev/null || true
 # 4. Instala binários, UI, ícones, wallpapers e atalhos .desktop da Savia
 mkdir -p \
   /usr/local/bin \
-  /usr/local/share/aios/icons/menu \
-  /usr/local/share/aios/catalog \
+  /usr/local/share/saviaos/icons/menu \
+  /usr/local/share/saviaos/catalog \
   /usr/share/applications \
   /etc/greetd \
   /etc/chromium.d
 
-install -m 0755 "${PAYLOAD}/aios" /usr/local/bin/aios
-ln -sf /usr/local/bin/aios /usr/local/bin/savia
-install -m 0755 "${PAYLOAD}/aios-hud" /usr/local/bin/aios-hud
-install -m 0755 "${PAYLOAD}/aios-topbar" /usr/local/bin/aios-topbar
-install -m 0755 "${PAYLOAD}/aios-dock" /usr/local/bin/aios-dock
-install -m 0755 "${PAYLOAD}/aios-theme" /usr/local/bin/aios-theme
-install -m 0755 "${PAYLOAD}/aios-launchpad" /usr/local/bin/aios-launchpad
+install -m 0755 "${PAYLOAD}/saviaos" /usr/local/bin/saviaos
+ln -sf /usr/local/bin/saviaos /usr/local/bin/savia
+install -m 0755 "${PAYLOAD}/savia-hud" /usr/local/bin/savia-hud
+install -m 0755 "${PAYLOAD}/savia-topbar" /usr/local/bin/savia-topbar
+install -m 0755 "${PAYLOAD}/savia-dock" /usr/local/bin/savia-dock
+install -m 0755 "${PAYLOAD}/savia-theme" /usr/local/bin/savia-theme
+install -m 0755 "${PAYLOAD}/savia-launchpad" /usr/local/bin/savia-launchpad
 
-install -m 0755 "${PAYLOAD}/aios-ui-server.py" /usr/local/share/aios/aios-ui-server.py
-install -m 0644 "${PAYLOAD}/aios-shell.html" /usr/local/share/aios/index.html
-install -m 0644 "${PAYLOAD}/aios-settings.html" /usr/local/share/aios/settings.html
-install -m 0644 "${PAYLOAD}/aios-files.html" /usr/local/share/aios/files.html
-install -m 0644 "${PAYLOAD}/aios-docs.html" /usr/local/share/aios/docs.html
-install -m 0644 "${PAYLOAD}/models-catalog.json" /usr/local/share/aios/models-catalog.json
-install -m 0644 "${PAYLOAD}/catalog/models.json" /usr/local/share/aios/catalog/models.json
+install -m 0755 "${PAYLOAD}/savia-ui-server.py" /usr/local/share/saviaos/savia-ui-server.py
+install -m 0644 "${PAYLOAD}/savia-shell.html" /usr/local/share/saviaos/index.html
+install -m 0644 "${PAYLOAD}/savia-settings.html" /usr/local/share/saviaos/settings.html
+install -m 0644 "${PAYLOAD}/savia-files.html" /usr/local/share/saviaos/files.html
+install -m 0644 "${PAYLOAD}/savia-docs.html" /usr/local/share/saviaos/docs.html
+install -m 0644 "${PAYLOAD}/models-catalog.json" /usr/local/share/saviaos/models-catalog.json
+install -m 0644 "${PAYLOAD}/catalog/models.json" /usr/local/share/saviaos/catalog/models.json
 
-cp "${PAYLOAD}"/icons/*.svg /usr/local/share/aios/icons/
+cp "${PAYLOAD}"/icons/*.svg /usr/local/share/saviaos/icons/
 if [[ -d "${PAYLOAD}/icons/menu" ]]; then
-  cp "${PAYLOAD}"/icons/menu/*.svg /usr/local/share/aios/icons/menu/
+  cp "${PAYLOAD}"/icons/menu/*.svg /usr/local/share/saviaos/icons/menu/
 fi
 
-install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/aios/wallpaper-dark.png
-install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-light.png" /usr/local/share/aios/wallpaper-light.png
-install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/aios/wallpaper.png
+install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/saviaos/wallpaper-dark.png
+install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-light.png" /usr/local/share/saviaos/wallpaper-light.png
+install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/saviaos/wallpaper.png
 
 if [[ -d "${PAYLOAD}/desktop" ]]; then
   cp "${PAYLOAD}"/desktop/*.desktop /usr/share/applications/
 fi
 
 # 5. Sessão Wayland Savia (hardware GPU quando disponível, software fallback seguro em VM)
-cat > /usr/local/bin/aios-session <<'EOF'
+cat > /usr/local/bin/savia-session <<'EOF'
 #!/bin/sh
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 mkdir -p "$XDG_RUNTIME_DIR"
@@ -104,7 +104,7 @@ if [ ! -e /dev/dri/renderD128 ]; then
 fi
 exec labwc >/tmp/labwc.log 2>&1
 EOF
-chmod 0755 /usr/local/bin/aios-session
+chmod 0755 /usr/local/bin/savia-session
 
 cat > /etc/chromium.d/99-savia <<'EOF'
 export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --ozone-platform=wayland --no-first-run --lang=pt-BR"
@@ -119,7 +119,7 @@ cat > /etc/greetd/config.toml <<EOF
 vt = 1
 
 [default_session]
-command = "/usr/local/bin/aios-session"
+command = "/usr/local/bin/savia-session"
 user = "${TARGET_USER}"
 EOF
 
@@ -130,7 +130,7 @@ done
 
 # 8. Configurações do ambiente gráfico (labwc, GTK3/GTK4 Terracota, foot, pcmanfm, MIME)
 mkdir -p \
-  "${TARGET_HOME}/.config/aios" \
+  "${TARGET_HOME}/.config/saviaos" \
   "${TARGET_HOME}/.config/labwc" \
   "${TARGET_HOME}/.config/waybar" \
   "${TARGET_HOME}/.config/fuzzel" \
@@ -139,14 +139,14 @@ mkdir -p \
   "${TARGET_HOME}/.config/gtk-4.0" \
   "${TARGET_HOME}/.config/pcmanfm/default" \
   "${TARGET_HOME}/.config/libfm" \
-  "${TARGET_HOME}/.local/share/themes/AIOS-Mac/openbox-3" \
+  "${TARGET_HOME}/.local/share/themes/SaviaOS/openbox-3" \
   "${TARGET_HOME}/Documentos" \
   "${TARGET_HOME}/Downloads"
 
-printf '{"theme": "dark"}\n' > "${TARGET_HOME}/.config/aios/theme.json"
+printf '{"theme": "dark"}\n' > "${TARGET_HOME}/.config/saviaos/theme.json"
 cp "${PAYLOAD}/labwc/rc.xml" "${PAYLOAD}/labwc/menu.xml" "${TARGET_HOME}/.config/labwc/"
 install -m 0755 "${PAYLOAD}/labwc/autostart" "${TARGET_HOME}/.config/labwc/autostart"
-cp "${PAYLOAD}/labwc/themerc" "${TARGET_HOME}/.local/share/themes/AIOS-Mac/openbox-3/"
+cp "${PAYLOAD}/labwc/themerc" "${TARGET_HOME}/.local/share/themes/SaviaOS/openbox-3/"
 cp "${PAYLOAD}/waybar-topbar.jsonc" "${TARGET_HOME}/.config/waybar/topbar.jsonc"
 cp "${PAYLOAD}/waybar-topbar.css" "${TARGET_HOME}/.config/waybar/topbar.css"
 cp "${PAYLOAD}/fuzzel.ini" "${TARGET_HOME}/.config/fuzzel/fuzzel.ini"

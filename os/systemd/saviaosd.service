@@ -1,18 +1,18 @@
 [Unit]
-Description=AIOS Hybrid Agent Router Daemon
+Description=SaviaOS Hybrid Agent Router Daemon
 After=network-online.target pipewire.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/aios daemon
+ExecStart=/usr/local/bin/saviaos daemon
 Restart=on-failure
 RestartSec=3
 
 # Hardening nativo do kernel Linux (a fronteira real de segurança)
 DynamicUser=yes
-StateDirectory=aios
-RuntimeDirectory=aios
+StateDirectory=saviaos
+RuntimeDirectory=saviaos
 NoNewPrivileges=yes
 PrivateTmp=yes
 PrivateDevices=yes
@@ -29,7 +29,7 @@ CapabilityBoundingSet=
 SystemCallFilter=@system-service
 SystemCallArchitectures=native
 
-# ponytail: expandir para uma unit template aiosd@.service por role Linux no v0.2
+# ponytail: expandir para uma unit template saviaosd@.service por role Linux no v0.2
 
 [Install]
 WantedBy=multi-user.target

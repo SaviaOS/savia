@@ -16,8 +16,8 @@
   },
   "custom/chat": {
     "format": "✦ Chat IA",
-    "tooltip-format": "Chat de Tarefas AIOS (Super+Space)",
-    "on-click": "/usr/local/bin/aios-hud &"
+    "tooltip-format": "Chat de Tarefas SaviaOS (Super+Space)",
+    "on-click": "/usr/local/bin/savia-hud &"
   },
   "custom/files": {
     "format": "Arquivos",

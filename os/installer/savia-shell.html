@@ -484,7 +484,7 @@
     let chats = [];
     let selectedChatId = null;
     let enginesList = [];
-    let selectedEngine = 'aios-mesh';
+    let selectedEngine = 'saviaos-mesh';
     let lastSig = '';
     let recording = false;
 
@@ -989,11 +989,11 @@
         selectedEngine = enginesList[0].id;
       }
       const active = enginesList.find(e => e.id === selectedEngine) || enginesList[0];
-      const fmtLabel = e => e.id === 'aios-mesh' ? `Savia · ${e.model || 'qwen2.5:1.5b'}` : e.name;
+      const fmtLabel = e => e.id === 'saviaos-mesh' ? `Savia · ${e.model || 'qwen2.5:1.5b'}` : e.name;
       engineLabel.textContent = fmtLabel(active);
       engineMenu.innerHTML = enginesList.map(e => {
         const isSel = e.id === selectedEngine;
-        const tag = e.id === 'aios-mesh' ? 'Local' : 'CLI';
+        const tag = e.id === 'saviaos-mesh' ? 'Local' : 'CLI';
         const chk = isSel
           ? '<svg class="combo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
           : '';
@@ -1133,7 +1133,7 @@
     async function send() {
       const prompt = inp.value.trim();
       if (!prompt) return;
-      const engine = selectedEngine || 'aios-mesh';
+      const engine = selectedEngine || 'saviaos-mesh';
       closeEngineMenu();
       inp.value = '';
       voiceNote.style.display = 'none';

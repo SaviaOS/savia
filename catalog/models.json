@@ -1,6 +1,6 @@
 {
-  "schema": "aios.catalog.v1",
-  "repo": "https://github.com/aios-os/aios-catalog",
+  "schema": "saviaos.catalog.v1",
+  "repo": "https://github.com/SaviaOS/savia",
   "updated_at": "2026-12-23",
   "models": [
     {

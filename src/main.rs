@@ -20,7 +20,7 @@ fn main() -> ExitCode {
         Some("voice") => run_voice(&args[1..]),
         Some("check-skill") => run_check_skill(&args[1..]),
         Some("daemon") => {
-            eprintln!("aios daemon: Unix-socket + MCP server chegam na v0.2 (use `aios shell` ou `aios ask` na v0.1).");
+            eprintln!("saviaos daemon: Unix-socket + MCP server chegam na v0.2 (use `saviaos shell` ou `saviaos ask` na v0.1).");
             ExitCode::from(2)
         }
         Some("-h" | "--help" | "help") => {
@@ -38,19 +38,19 @@ fn main() -> ExitCode {
 fn print_help() {
     println!(
         "\
-AIOS v0.1 — Roteador Híbrido (Motor Local Free + 3 Slots Nativos)
+SaviaOS v0.1 — Roteador Híbrido (Motor Local Free + 3 Slots Nativos)
 
 USO:
-  aios                        Inicia shell interativa de demandas
-  aios doctor                 Detecta motor local, 3 slots nativos, voz e sandbox
-  aios ask [--dry-run] <txt>  Roteia demanda (use @local, @antigravity, @codex ou @claude)
-  aios voice [--dry-run] <wav> Transcreve áudio offline (whisper-cli) e envia ao roteador
-  aios check-skill <arquivo>  Valida manifesto de skill com travas anti-envenenamento
+  saviaos                        Inicia shell interativa de demandas
+  saviaos doctor                 Detecta motor local, 3 slots nativos, voz e sandbox
+  saviaos ask [--dry-run] <txt>  Roteia demanda (use @local, @antigravity, @codex ou @claude)
+  saviaos voice [--dry-run] <wav> Transcreve áudio offline (whisper-cli) e envia ao roteador
+  saviaos check-skill <arquivo>  Valida manifesto de skill com travas anti-envenenamento
 
 VARIÁVEIS OPCIONAIS:
-  AIOS_LOCAL_MODEL            Modelo local no Ollama (padrão: qwen2.5:7b)
-  AIOS_FRONTIER_SLOT          Slot preferido para tarefas pesadas (antigravity|codex|claude)
-  AIOS_SANDBOX=1              Envolve execução em bubblewrap no Linux"
+  SAVIAOS_LOCAL_MODEL            Modelo local no Ollama (padrão: qwen2.5:7b)
+  SAVIAOS_FRONTIER_SLOT          Slot preferido para tarefas pesadas (antigravity|codex|claude)
+  SAVIAOS_SANDBOX=1              Envolve execução em bubblewrap no Linux"
     );
 }
 
@@ -60,7 +60,7 @@ fn status_mark(ok: bool) -> &'static str {
 
 fn run_doctor() {
     let avail = AvailableEngines::detect();
-    println!("=== AIOS Doctor (v0.1) ===");
+    println!("=== SaviaOS Doctor (v0.1) ===");
     println!("SO atual: {} / {}", env::consts::OS, env::consts::ARCH);
     println!();
     println!("Motores de IA:");
@@ -101,7 +101,7 @@ fn dispatch_prompt(prompt: &str, dry_run: bool) -> ExitCode {
     }
 
     let avail = AvailableEngines::detect();
-    let preferred = env::var("AIOS_FRONTIER_SLOT")
+    let preferred = env::var("SAVIAOS_FRONTIER_SLOT")
         .ok()
         .and_then(|v| Engine::from_name(&v));
     let decision = match route(prompt, avail, preferred) {
@@ -112,13 +112,13 @@ fn dispatch_prompt(prompt: &str, dry_run: bool) -> ExitCode {
         }
     };
 
-    let local_model = env::var("AIOS_LOCAL_MODEL").unwrap_or_else(|_| "qwen2.5:7b".into());
+    let local_model = env::var("SAVIAOS_LOCAL_MODEL").unwrap_or_else(|_| "qwen2.5:7b".into());
     let (raw_bin, raw_args) = decision.engine.build_command(&decision.prompt, &local_model);
-    let enable_sandbox = env::var("AIOS_SANDBOX").as_deref() == Ok("1");
+    let enable_sandbox = env::var("SAVIAOS_SANDBOX").as_deref() == Ok("1");
     let (bin, cmd_args) = wrap_for_linux_sandbox(&raw_bin, &raw_args, enable_sandbox);
 
     println!(
-        "[aios] motor: {} ({})",
+        "[saviaos] motor: {} ({})",
         decision.engine.label(),
         decision.reason
     );
@@ -130,7 +130,7 @@ fn dispatch_prompt(prompt: &str, dry_run: bool) -> ExitCode {
 
     if !find_in_path(&bin) {
         eprintln!(
-            "binário `{bin}` não encontrado no PATH. Instale o motor oficial ou rode `aios doctor`."
+            "binário `{bin}` não encontrado no PATH. Instale o motor oficial ou rode `saviaos doctor`."
         );
         return ExitCode::from(127);
     }
@@ -169,7 +169,7 @@ fn run_voice(args: &[String]) -> ExitCode {
         }
     }
     let Some(path) = audio_path else {
-        eprintln!("uso: aios voice [--dry-run] <arquivo.wav>");
+        eprintln!("uso: saviaos voice [--dry-run] <arquivo.wav>");
         return ExitCode::from(2);
     };
     if !find_in_path("whisper-cli") {
@@ -200,7 +200,7 @@ fn run_voice(args: &[String]) -> ExitCode {
 
 fn run_check_skill(args: &[String]) -> ExitCode {
     let Some(path) = args.first() else {
-        eprintln!("uso: aios check-skill <manifesto>");
+        eprintln!("uso: saviaos check-skill <manifesto>");
         return ExitCode::from(2);
     };
     let content = match fs::read_to_string(path) {
@@ -223,11 +223,11 @@ fn run_check_skill(args: &[String]) -> ExitCode {
 }
 
 fn run_shell() -> ExitCode {
-    println!("AIOS v0.1 — digite sua demanda (@local, @antigravity, @codex, @claude) ou :doctor / :quit");
+    println!("SaviaOS v0.1 — digite sua demanda (@local, @antigravity, @codex, @claude) ou :doctor / :quit");
     let stdin = io::stdin();
     let mut line = String::new();
     loop {
-        print!("aios> ");
+        print!("saviaos> ");
         let _ = io::stdout().flush();
         line.clear();
         if stdin.read_line(&mut line).unwrap_or(0) == 0 {

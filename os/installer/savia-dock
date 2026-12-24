@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIOS Native macOS Sonoma-style Glass Dock (GTK3 + GtkLayerShell)
+"""SaviaOS Native macOS Sonoma-style Glass Dock (GTK3 + GtkLayerShell)
 - Apps fixados em ícones squircle limpos com ponto azul (•) nos apps abertos
 - Separador | + Stack estilo macOS (lista vertical flutuante de janelas abertas e arquivos recentes)
 - Lixeira funcional (XDG Trash) no canto direito com botão direito para Abrir / Esvaziar."""
@@ -17,12 +17,12 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell
 
-ICON_DIR = Path("/usr/local/share/aios/icons")
+ICON_DIR = Path("/usr/local/share/saviaos/icons")
 DOCS_DIR = Path.home() / "Documentos"
 TRASH_FILES = Path.home() / ".local/share/Trash/files"
 TRASH_INFO = Path.home() / ".local/share/Trash/info"
-CONFIG_FILE = Path.home() / ".config/aios/dock.json"
-THEME_FILE = Path.home() / ".config/aios/theme.json"
+CONFIG_FILE = Path.home() / ".config/saviaos/dock.json"
+THEME_FILE = Path.home() / ".config/saviaos/theme.json"
 MIN_ICON, MAX_ICON, DEFAULT_ICON = 26, 64, 44
 
 
@@ -172,9 +172,9 @@ def load_icon(svg_name: str, theme_fallback: str, size: int = 44) -> Gtk.Image:
 
 def icon_for_app_id(app_id: str) -> str:
     return {
-        "org.aios.hud": "savia.svg",
-        "org.aios.settings": "settings.svg",
-        "org.aios.files": "files.svg",
+        "org.saviaos.hud": "savia.svg",
+        "org.saviaos.settings": "settings.svg",
+        "org.saviaos.files": "files.svg",
         "pcmanfm": "files.svg",
         "chromium": "browser.svg",
         "chromium-browser": "browser.svg",
@@ -208,7 +208,7 @@ class StackPopup(Gtk.Window):
     def __init__(self, on_close, dock_width: int = 576, stack_center_in_dock: int = 490) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self._on_close = on_close
-        self.set_title("AIOS Stack")
+        self.set_title("SaviaOS Stack")
         self.set_app_paintable(True)
         screen = self.get_screen()
         vis = screen.get_rgba_visual()
@@ -220,7 +220,7 @@ class StackPopup(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, edge, True)
-        GtkLayerShell.set_namespace(self, "aios-stack")
+        GtkLayerShell.set_namespace(self, "saviaos-stack")
 
         outer = Gtk.EventBox()
         outer.set_visible_window(False)
@@ -243,7 +243,7 @@ class StackPopup(Gtk.Window):
 
         # Topo: "Mais no Arquivos ↗" (igual "Mais no Finder" do macOS)
         self._add_row(vbox, "Abrir tudo em Arquivos ↗", "files.svg", "system-file-manager",
-                      lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]))
+                      lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]))
 
         # Seção 1: Programas Abertos
         windows = wlr_list()
@@ -334,10 +334,10 @@ class StackPopup(Gtk.Window):
         return False
 
 
-class AiosDock(Gtk.Window):
+class SaviaDock(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
-        self.set_title("AIOS Dock")
+        self.set_title("SaviaOS Dock")
         self.set_app_paintable(True)
         screen = self.get_screen()
         vis = screen.get_rgba_visual()
@@ -348,7 +348,7 @@ class AiosDock(Gtk.Window):
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 10)
-        GtkLayerShell.set_namespace(self, "aios-dock")
+        GtkLayerShell.set_namespace(self, "savia-dock")
         GtkLayerShell.auto_exclusive_zone_enable(self)
 
         self.css_prov = Gtk.CssProvider()
@@ -370,34 +370,34 @@ class AiosDock(Gtk.Window):
         self.apps = [
             {
                 "app_id": None, "label": "Aplicativos", "svg": "apps.svg", "icon": "view-app-grid-symbolic",
-                "launch": ["/usr/local/bin/aios-launchpad"],
+                "launch": ["/usr/local/bin/savia-launchpad"],
                 "menu": [
-                    ("Abrir Aplicativos", lambda: run_bg(["/usr/local/bin/aios-launchpad"]), "apps", "accent"),
+                    ("Abrir Aplicativos", lambda: run_bg(["/usr/local/bin/savia-launchpad"]), "apps", "accent"),
                     ("Mostrar Área de Trabalho", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
                 ],
             },
             {
-                "app_id": "org.aios.hud", "label": "Savia", "svg": "savia.svg", "icon": "savia",
-                "launch": ["/usr/local/bin/aios-hud"],
+                "app_id": "org.saviaos.hud", "label": "Savia", "svg": "savia.svg", "icon": "savia",
+                "launch": ["/usr/local/bin/savia-hud"],
                 "menu": [
-                    ("Abrir Savia", lambda: run_bg(["/usr/local/bin/aios-hud"]), "sparkles", "accent"),
-                    ("Minimizar", lambda: wlr_action("minimize", "org.aios.hud"), "minimize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "org.aios.hud"), "close", "danger"),
+                    ("Abrir Savia", lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
+                    ("Minimizar", lambda: wlr_action("minimize", "org.saviaos.hud"), "minimize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "org.saviaos.hud"), "close", "danger"),
                 ],
             },
             {
-                "app_id": "org.aios.files", "label": "Arquivos", "svg": "files.svg", "icon": "system-file-manager",
-                "launch": ["/usr/local/bin/aios-hud", "--files=documentos"],
+                "app_id": "org.saviaos.files", "label": "Arquivos", "svg": "files.svg", "icon": "system-file-manager",
+                "launch": ["/usr/local/bin/savia-hud", "--files=documentos"],
                 "menu": [
-                    ("Documentos", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]), "folder", "accent"),
-                    ("Downloads", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=downloads"]), "download", "default"),
-                    ("Recentes", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=recent"]), "clock", "default"),
-                    ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=home"]), "home", "default"),
+                    ("Documentos", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "accent"),
+                    ("Downloads", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=downloads"]), "download", "default"),
+                    ("Recentes", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=recent"]), "clock", "default"),
+                    ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=home"]), "home", "default"),
                     None,
-                    ("Lixeira", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=trash"]), "trash", "danger"),
+                    ("Lixeira", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "danger"),
                     None,
-                    ("Minimizar", lambda: wlr_action("minimize", "org.aios.files"), "minimize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "org.aios.files"), "close", "danger"),
+                    ("Minimizar", lambda: wlr_action("minimize", "org.saviaos.files"), "minimize", "default"),
+                    ("Fechar", lambda: wlr_action("close", "org.saviaos.files"), "close", "danger"),
                 ],
             },
             {
@@ -430,11 +430,11 @@ class AiosDock(Gtk.Window):
                 ],
             },
             {
-                "app_id": "org.aios.settings", "label": "Ajustes", "svg": "settings.svg", "icon": "preferences-system",
-                "launch": ["/usr/local/bin/aios-hud", "--settings"],
+                "app_id": "org.saviaos.settings", "label": "Ajustes", "svg": "settings.svg", "icon": "preferences-system",
+                "launch": ["/usr/local/bin/savia-hud", "--settings"],
                 "menu": [
-                    ("Abrir Ajustes", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "accent"),
-                    ("Fechar", lambda: wlr_action("close", "org.aios.settings"), "close", "danger"),
+                    ("Abrir Ajustes", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "accent"),
+                    ("Fechar", lambda: wlr_action("close", "org.saviaos.settings"), "close", "danger"),
                 ],
             },
         ]
@@ -688,7 +688,7 @@ class AiosDock(Gtk.Window):
         if event.button == 3:
             self._popup_menu(event, [
                 ("Abrir lista (Abertos & Recentes)", self._toggle_stack, "layers", "accent"),
-                ("Abrir pasta Documentos", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]), "folder", "default"),
+                ("Abrir pasta Documentos", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "default"),
                 ("Minimizar todas as janelas", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "minimize", "default"),
             ])
             return True
@@ -698,10 +698,10 @@ class AiosDock(Gtk.Window):
         TRASH_FILES.mkdir(parents=True, exist_ok=True)
         count = trash_count()
         if event.button == 1:
-            run_bg(["/usr/local/bin/aios-hud", "--files=trash"])
+            run_bg(["/usr/local/bin/savia-hud", "--files=trash"])
             return True
         if event.button == 3:
-            entries = [("Abrir Lixeira", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=trash"]), "trash", "default")]
+            entries = [("Abrir Lixeira", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "default")]
             if count > 0:
                 entries.append((f"Esvaziar Lixeira ({count} itens)", lambda: (empty_trash(), self._refresh()), "trash-x", "danger"))
             else:
@@ -717,7 +717,7 @@ class AiosDock(Gtk.Window):
                 ("Tamanho da Dock: Médio (44px)", lambda: self.set_icon_size(44), "dock-size", "default"),
                 ("Tamanho da Dock: Grande (56px)", lambda: self.set_icon_size(56), "dock-size", "default"),
                 None,
-                ("Ajustar Dock nos Ajustes...", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "accent"),
+                ("Ajustar Dock nos Ajustes...", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "accent"),
                 ("Mostrar Área de Trabalho", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
             ])
             return True
@@ -748,5 +748,5 @@ class AiosDock(Gtk.Window):
 
 
 if __name__ == "__main__":
-    AiosDock()
+    SaviaDock()
     Gtk.main()

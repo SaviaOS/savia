@@ -245,8 +245,8 @@
       if (cur === 'ai') {
         const engines = (engInfo && engInfo.engines) || info.engines || [];
         const gpu = (engInfo && engInfo.gpu) || { has_gpu: false, name: 'CPU', vram_mb: 0 };
-        const mesh = engines.find(e => e.id === 'aios-mesh') || {};
-        const ext = engines.filter(e => e.id !== 'aios-mesh');
+        const mesh = engines.find(e => e.id === 'saviaos-mesh') || {};
+        const ext = engines.filter(e => e.id !== 'saviaos-mesh');
         const shareOn = !!(info.mesh && info.mesh.share_compute);
         const routingMode = (info.mesh && info.mesh.routing_mode) || 'hybrid';
         const plan = (engInfo && engInfo.hybrid_plan) || null;

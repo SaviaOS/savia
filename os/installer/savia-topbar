@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""AIOS Native macOS-style Menu Bar (GTK3 + GtkLayerShell + StatusNotifierWatcher/DBusMenu)
-- Menus dropdown no clique esquerdo na barra superior (AIOS, Arquivos, Terminal)
+"""SaviaOS Native macOS-style Menu Bar (GTK3 + GtkLayerShell + StatusNotifierWatcher/DBusMenu)
+- Menus dropdown no clique esquerdo na barra superior (SaviaOS, Arquivos, Terminal)
 - System Tray real (org.kde.StatusNotifierWatcher): apps como ArtCraft, Docker Desktop,
   FortiClient, Discord, etc. aparecem automaticamente e abrem o menu dropdown no CLIQUE ESQUERDO."""
 import json
@@ -19,10 +19,10 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell
 
-ICON_DIR = Path("/usr/local/share/aios/icons")
+ICON_DIR = Path("/usr/local/share/saviaos/icons")
 DOCS_DIR = Path.home() / "Documentos"
 TRASH_FILES = Path.home() / ".local/share/Trash/files"
-THEME_FILE = Path.home() / ".config/aios/theme.json"
+THEME_FILE = Path.home() / ".config/saviaos/theme.json"
 
 
 def read_theme() -> str:
@@ -368,7 +368,7 @@ def pixbuf_from_sni(props: dict, size: int = 17) -> GdkPixbuf.Pixbuf | None:
 
 class TrayItemWidget:
     """Representa um icone real de app Linux na barra superior com dropdown DBusMenu no clique esquerdo."""
-    def __init__(self, bar: "AiosTopBar", key: str, bus_name: str, obj_path: str) -> None:
+    def __init__(self, bar: "SaviaTopBar", key: str, bus_name: str, obj_path: str) -> None:
         self.bar = bar
         self.key = key
         self.bus_name = bus_name
@@ -515,7 +515,7 @@ class TrayItemWidget:
 
 class AudioPopover(Gtk.Window):
     """Popover nativo estilo macOS Control Center com barra de volume arrastável + sliders por programa."""
-    def __init__(self, bar: "AiosTopBar", on_close) -> None:
+    def __init__(self, bar: "SaviaTopBar", on_close) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.bar = bar
         self._on_close = on_close
@@ -533,7 +533,7 @@ class AudioPopover(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, edge, True)
-        GtkLayerShell.set_namespace(self, "aios-audio-popover")
+        GtkLayerShell.set_namespace(self, "saviaos-audio-popover")
 
         outer = Gtk.EventBox()
         outer.set_visible_window(False)
@@ -623,7 +623,7 @@ class AudioPopover(Gtk.Window):
 
         foot = Gtk.Button(label="Abrir Mixer por Programa...")
         foot.get_style_context().add_class("audio-foot-btn")
-        foot.connect("clicked", lambda *_: (run_bg(["/usr/local/bin/aios-hud", "--settings=sound"]), self._close()))
+        foot.connect("clicked", lambda *_: (run_bg(["/usr/local/bin/savia-hud", "--settings=sound"]), self._close()))
         card.pack_start(foot, False, False, 0)
 
         outer.add(card)
@@ -752,7 +752,7 @@ class AudioPopover(Gtk.Window):
         return False
 
 
-class AiosTopBar(Gtk.Window):
+class SaviaTopBar(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.set_title("Savia Menu Bar")
@@ -767,7 +767,7 @@ class AiosTopBar(Gtk.Window):
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
-        GtkLayerShell.set_namespace(self, "aios-topbar")
+        GtkLayerShell.set_namespace(self, "savia-topbar")
         GtkLayerShell.auto_exclusive_zone_enable(self)
         self.set_size_request(-1, 30)
 
@@ -782,12 +782,12 @@ class AiosTopBar(Gtk.Window):
         # Esquerda: menus macOS (todos abrem dropdown no clique esquerdo)
         left = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         self.brand_icon = Gtk.Image()
-        self.brand_btn = self._add_menu_button(left, "Savia", self._menu_aios, extra_class="bar-brand", icon_widget=self.brand_icon)
+        self.brand_btn = self._add_menu_button(left, "Savia", self._menu_savia, extra_class="bar-brand", icon_widget=self.brand_icon)
         self.files_btn = self._add_menu_button(left, "Arquivos", self._menu_files)
         self.term_btn = self._add_menu_button(left, "Terminal", self._menu_terminal)
         root.pack_start(left, False, False, 0)
 
-        # Direita: System Tray real (Docker, FortiClient, ArtCraft...) + Agente AIOS + Relogio
+        # Direita: System Tray real (Docker, FortiClient, ArtCraft...) + Agente SaviaOS + Relogio
         right = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         self.tray_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         right.pack_start(self.tray_box, False, False, 0)
@@ -806,12 +806,12 @@ class AiosTopBar(Gtk.Window):
 
         self._refresh_bar_icons()
 
-        self.aios_tray_btn = Gtk.Button()
-        self.aios_tray_btn.get_style_context().add_class("tray-btn")
-        self.aios_tray_btn.set_tooltip_text("Savia · Agente & Motores de IA")
-        self.aios_tray_btn.add(load_svg_icon("savia.svg", 17))
-        self.aios_tray_btn.connect("button-press-event", self._on_aios_tray_click)
-        right.pack_start(self.aios_tray_btn, False, False, 0)
+        self.saviaos_tray_btn = Gtk.Button()
+        self.saviaos_tray_btn.get_style_context().add_class("tray-btn")
+        self.saviaos_tray_btn.set_tooltip_text("Savia · Agente & Motores de IA")
+        self.saviaos_tray_btn.add(load_svg_icon("savia.svg", 17))
+        self.saviaos_tray_btn.connect("button-press-event", self._on_saviaos_tray_click)
+        right.pack_start(self.saviaos_tray_btn, False, False, 0)
 
         self.clock_btn = Gtk.Button()
         self.clock_btn.get_style_context().add_class("bar-btn")
@@ -866,13 +866,13 @@ class AiosTopBar(Gtk.Window):
         return True
 
     def _test_open_first_tray(self) -> bool:
-        probe = Path("/tmp/aios-test-menu")
+        probe = Path("/tmp/saviaos-test-menu")
         if probe.exists():
             try:
                 target = probe.read_text(encoding="utf-8").strip().lower()
                 probe.unlink(missing_ok=True)
                 mapping = {
-                    "aios": (self.brand_btn, self._menu_aios),
+                    "saviaos": (self.brand_btn, self._menu_savia),
                     "files": (self.files_btn, self._menu_files),
                     "terminal": (self.term_btn, self._menu_terminal),
                 }
@@ -886,7 +886,7 @@ class AiosTopBar(Gtk.Window):
             first = next(iter(self.tray_items.values()))
             first.open_dropdown(None)
         else:
-            self.popup_under_button(self.aios_tray_btn, self._build_menu(self._menu_agent()), align_right=True)
+            self.popup_under_button(self.saviaos_tray_btn, self._build_menu(self._menu_agent()), align_right=True)
         return True
 
     def _add_menu_button(self, parent: Gtk.Box, text: str, builder, extra_class: str = "", icon_widget: Gtk.Image | None = None) -> Gtk.Button:
@@ -965,15 +965,15 @@ class AiosTopBar(Gtk.Window):
         else:
             menu.popup_at_widget(btn, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, event)
 
-    def _menu_aios(self) -> list:
+    def _menu_savia(self) -> list:
         is_dark = read_theme() == "dark"
         next_label = "Modo Claro" if is_dark else "Modo Escuro"
         return [
-            ("Ajustes", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "default"),
-            ("Aplicativos", lambda: run_bg(["/usr/local/bin/aios-launchpad"]), "apps", "default"),
-            ("Chat", lambda: run_bg(["/usr/local/bin/aios-hud"]), "sparkles", "accent"),
+            ("Ajustes", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
+            ("Aplicativos", lambda: run_bg(["/usr/local/bin/savia-launchpad"]), "apps", "default"),
+            ("Chat", lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
             None,
-            (next_label, lambda: run_bg(["/usr/local/bin/aios-theme", "toggle"]), "sun" if is_dark else "moon", "default"),
+            (next_label, lambda: run_bg(["/usr/local/bin/savia-theme", "toggle"]), "sun" if is_dark else "moon", "default"),
             None,
             ("Reiniciar", lambda: run_bg(["systemctl", "reboot"]), "restart", "default"),
             ("Desligar", lambda: run_bg(["systemctl", "poweroff"]), "power", "danger"),
@@ -981,18 +981,18 @@ class AiosTopBar(Gtk.Window):
 
     def _menu_files(self) -> list:
         return [
-            ("Documentos", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=documentos"]), "folder", "accent"),
-            ("Downloads", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=downloads"]), "download", "default"),
-            ("Recentes", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=recent"]), "clock", "default"),
-            ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=home"]), "home", "default"),
+            ("Documentos", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "accent"),
+            ("Downloads", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=downloads"]), "download", "default"),
+            ("Recentes", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=recent"]), "clock", "default"),
+            ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=home"]), "home", "default"),
             None,
-            ("Lixeira", lambda: run_bg(["/usr/local/bin/aios-hud", "--files=trash"]), "trash", "danger"),
+            ("Lixeira", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "danger"),
         ]
 
     def _menu_terminal(self) -> list:
         return [
             ("Novo Terminal", lambda: run_bg(["foot"]), "terminal", "default"),
-            ("Savia CLI", lambda: run_bg(["foot", "-T", "Savia CLI", "-e", "/usr/local/bin/aios"]), "cli", "accent"),
+            ("Savia CLI", lambda: run_bg(["foot", "-T", "Savia CLI", "-e", "/usr/local/bin/saviaos"]), "cli", "accent"),
         ]
 
     def _fetch_runs(self) -> dict:
@@ -1005,9 +1005,9 @@ class AiosTopBar(Gtk.Window):
     def _poll_agent_status(self) -> bool:
         d = self._fetch_runs()
         busy = int(d.get("running", 0)) > 0
-        ctx = self.aios_tray_btn.get_style_context()
+        ctx = self.saviaos_tray_btn.get_style_context()
         ctx.add_class("agent-busy") if busy else ctx.remove_class("agent-busy")
-        self.aios_tray_btn.set_tooltip_text(
+        self.saviaos_tray_btn.set_tooltip_text(
             f"Savia · {d.get('running')} em andamento" if busy else "Savia · Nenhuma execução ativa"
         )
         return True
@@ -1029,13 +1029,13 @@ class AiosTopBar(Gtk.Window):
                 tn = "accent" if st == "running" else ("success" if st == "done" else "danger")
                 title = str(r.get("title", "Tarefa"))[:34]
                 rid = str(r.get("id", ""))
-                entries.append((title, lambda run_id=rid: run_bg(["/usr/local/bin/aios-hud", "--run", run_id]), ic, tn))
+                entries.append((title, lambda run_id=rid: run_bg(["/usr/local/bin/savia-hud", "--run", run_id]), ic, tn))
         entries.extend([
             None,
-            ("Abrir Chat", lambda: run_bg(["/usr/local/bin/aios-hud"]), "sparkles", "accent"),
-            ("Áudio", lambda: run_bg(["/usr/local/bin/aios-hud", "--voice"]), "mic", "default"),
+            ("Abrir Chat", lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
+            ("Áudio", lambda: run_bg(["/usr/local/bin/savia-hud", "--voice"]), "mic", "default"),
             None,
-            ("Ajustes", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "default"),
+            ("Ajustes", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
         ])
         return entries
 
@@ -1100,9 +1100,9 @@ class AiosTopBar(Gtk.Window):
             return True
         return False
 
-    def _on_aios_tray_click(self, _w, ev) -> bool:
+    def _on_saviaos_tray_click(self, _w, ev) -> bool:
         if ev.button in (1, 3):
-            self.popup_under_button(self.aios_tray_btn, self._build_menu(self._menu_agent()), align_right=True, event=ev)
+            self.popup_under_button(self.saviaos_tray_btn, self._build_menu(self._menu_agent()), align_right=True, event=ev)
             return True
         return False
 
@@ -1115,7 +1115,7 @@ class AiosTopBar(Gtk.Window):
             entries = [
                 (full_date, None, "calendar", "muted"),
                 None,
-                ("Ajustes do Sistema...", lambda: run_bg(["/usr/local/bin/aios-hud", "--settings"]), "settings", "default"),
+                ("Ajustes do Sistema...", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
             ]
             self.popup_under_button(self.clock_btn, self._build_menu(entries), align_right=True, event=ev)
             return True
@@ -1152,7 +1152,7 @@ class AiosTopBar(Gtk.Window):
             "/org/freedesktop/DBus", None, Gio.DBusSignalFlags.NONE,
             self._on_name_owner_changed,
         )
-        # Descobre SNIs que ja estavam abertos antes do aios-topbar iniciar
+        # Descobre SNIs que ja estavam abertos antes do savia-topbar iniciar
         GLib.idle_add(self._discover_existing_snis)
 
     def _discover_existing_snis(self) -> bool:
@@ -1235,5 +1235,5 @@ class AiosTopBar(Gtk.Window):
 
 
 if __name__ == "__main__":
-    AiosTopBar()
+    SaviaTopBar()
     Gtk.main()

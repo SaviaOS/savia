@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIOS Launchpad — Grid de aplicativos (Dark/Light, sem outlines nem labels extras)."""
+"""SaviaOS Launchpad — Grid de aplicativos (Dark/Light, sem outlines nem labels extras)."""
 import configparser
 import json
 import os
@@ -14,8 +14,8 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell
 
-ICON_DIR = Path("/usr/local/share/aios/icons")
-THEME_FILE = Path.home() / ".config/aios/theme.json"
+ICON_DIR = Path("/usr/local/share/saviaos/icons")
+THEME_FILE = Path.home() / ".config/saviaos/theme.json"
 
 CSS_DARK = b"""
 *:focus { outline: none; }
@@ -55,12 +55,12 @@ def read_theme() -> str:
 
 def collect_apps() -> list:
     apps = [
-        {"name": "Savia", "exec": ["/usr/local/bin/aios-hud"], "svg": "savia.svg", "icon": "savia"},
-        {"name": "Savia Docs", "exec": ["/usr/local/bin/aios-hud", "--docs"], "svg": "savia-docs.svg", "icon": "accessories-text-editor"},
+        {"name": "Savia", "exec": ["/usr/local/bin/savia-hud"], "svg": "savia.svg", "icon": "savia"},
+        {"name": "Savia Docs", "exec": ["/usr/local/bin/savia-hud", "--docs"], "svg": "savia-docs.svg", "icon": "accessories-text-editor"},
         {"name": "Google Docs", "exec": ["chromium", "--app=https://docs.google.com/document/u/0/", "--class=GoogleDocs"], "svg": "google-docs.svg", "icon": "x-office-document"},
         {"name": "Google Planilhas", "exec": ["chromium", "--app=https://docs.google.com/spreadsheets/u/0/", "--class=GoogleSheets"], "svg": "google-sheets.svg", "icon": "x-office-spreadsheet"},
-        {"name": "Arquivos", "exec": ["/usr/local/bin/aios-hud", "--files=documentos"], "svg": "files.svg", "icon": "system-file-manager"},
-        {"name": "Ajustes", "exec": ["/usr/local/bin/aios-hud", "--settings"], "svg": "settings.svg", "icon": "preferences-system"},
+        {"name": "Arquivos", "exec": ["/usr/local/bin/savia-hud", "--files=documentos"], "svg": "files.svg", "icon": "system-file-manager"},
+        {"name": "Ajustes", "exec": ["/usr/local/bin/savia-hud", "--settings"], "svg": "settings.svg", "icon": "preferences-system"},
         {"name": "ArtCraft", "exec": ["/usr/bin/artcraft-launcher"], "svg": "artcraft.svg", "icon": "ai.storyteller.artcraft-launcher"},
         {"name": "Chrome", "exec": ["chromium"], "svg": "browser.svg", "icon": "chromium"},
         {"name": "Terminal", "exec": ["foot"], "svg": "terminal.svg", "icon": "utilities-terminal"},
@@ -130,7 +130,7 @@ class Launchpad(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, edge, True)
-        GtkLayerShell.set_namespace(self, "aios-launchpad")
+        GtkLayerShell.set_namespace(self, "savia-launchpad")
 
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS_LIGHT if read_theme() == "light" else CSS_DARK)
@@ -231,7 +231,7 @@ class Launchpad(Gtk.Window):
 
 
 if __name__ == "__main__":
-    existing = subprocess.run(["pgrep", "-f", "/usr/local/bin/aios-launchpad"], capture_output=True, text=True).stdout.split()
+    existing = subprocess.run(["pgrep", "-f", "/usr/local/bin/savia-launchpad"], capture_output=True, text=True).stdout.split()
     others = [p for p in existing if p != str(os.getpid())]
     if others:
         for p in others:

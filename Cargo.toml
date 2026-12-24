@@ -1,5 +1,5 @@
 [package]
-name = "aios"
+name = "saviaos"
 version = "0.1.0"
 edition = "2021"
 description = "AI-first Debian Minimal OS core: local free LLM + 3 native frontier slots + Linux sandbox"

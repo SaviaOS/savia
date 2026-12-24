@@ -1,4 +1,4 @@
-# RFC-001: Arquitetura do AIOS (v0.1)
+# RFC-001: Arquitetura do SaviaOS (v0.1)
 
 - **Status:** Draft / v0.1
 - **Foco inicial:** Uso pessoal (desktop leve + desenvolvimento + uso diário), com perfil `enterprise` ativável na instalação/imagem.
@@ -11,7 +11,7 @@
 
 Sistemas desktop tradicionais foram desenhados em torno de dezenas de apps isolados e menus manuais. Por outro lado, tentar usar uma IA proprietária via scraping de GUI web quebra com anti-bot, viola Termos de Uso e expõe dados privados.
 
-O **AIOS** resolve isso com uma arquitetura aberta em duas frentes:
+O **SaviaOS** resolve isso com uma arquitetura aberta em duas frentes:
 
 1. **Base Linux mínima e limpa:** Debian Minimal reproduzível via `mkosi`, áudio moderno (`PipeWire`), Wayland leve, apps isolados via `Flatpak` e ambientes dev via `Podman`/`Distrobox`.
 2. **Cérebro Híbrido (1 Motor Local Free + 3 Aberturas Nativas):**
@@ -28,7 +28,7 @@ O **AIOS** resolve isso com uma arquitetura aberta em duas frentes:
 │    PipeWire → Silero VAD → whisper.cpp → Router → Piper/Kokoro     │
 │    Apps sob demanda via Flatpak (Krita/GIMP/Photopea, Zed, Browser)│
 ├────────────────────────────────────────────────────────────────────┤
-│ 3. AIOS Core (Rust — aios / aiosd)                                 │
+│ 3. SaviaOS Core (Rust — saviaos / saviaosd)                                 │
 │    • Router Híbrido: Local Free | @antigravity | @codex | @claude  │
 │    • Skill/Playbook Store (versionado e assinado)                  │
 │    • Policy Gate (Safe / NeedsApproval / Blocked)                  │
@@ -66,7 +66,7 @@ O mesmo repositório gera as duas variantes por perfil `mkosi`:
 3. **Escalonamento para Frontier (opcional):** tarefas complexas (ex: arquitetura, refatoração grande, auditoria profunda) podem escalar automaticamente para o slot configurado pelo usuário — respeitando os termos de cada CLI oficial autenticado na própria máquina.
 
 ### 4.2 Como o Motor Local "Aprende" com Segurança e Legalidade
-Provedores frontier proíbem usar suas respostas para destilar/treinar pesos de modelos concorrentes. Por isso, o aprendizado do AIOS funciona em três camadas legítimas:
+Provedores frontier proíbem usar suas respostas para destilar/treinar pesos de modelos concorrentes. Por isso, o aprendizado do SaviaOS funciona em três camadas legítimas:
 
 1. **Skills e Playbooks verificados:** fluxos úteis viram scripts/workflows determinísticos que o modelo local executa com precisão em chamadas futuras.
 2. **Memória local privada:** preferências, diretórios e contexto ficam exclusivamente no disco do usuário (criptografável com LUKS/TPM2).
@@ -77,9 +77,9 @@ Para funcionar como projeto open-source global sem custo central proibitivo e se
 
 | Camada | Conteúdo | Onde fica guardado | Regra de Privacidade |
 | :--- | :--- | :--- | :--- |
-| **1. Cofre Privado Local** | E-mails, senhas (`chmod 600`), arquivos pessoais, conversas, preferências e auditoria | Exclusivamente no disco do usuário (`~/.config/aios/` e `~/.local/share/aios/`) | **Nunca sai da máquina** (0% sincronizado no P2P). |
-| **2. Pesos de Modelos Open-Source** (`qwen3:8b`, `gemma3:4b`, `llama3.2:3b`, etc.) | Binários GGUF/Ollama atualizados conforme a comunidade lança modelos melhores | Baixados sob demanda de registries abertos (Ollama / Hugging Face) ou compartilhados na LAN/WireGuard via **AIOS Mesh**. A distro publica apenas um **manifesto leve de catálogo** (`models-catalog.json`, poucos KB, assinado). | Escolha livre nos Ajustes com detecção de RAM/disco e upgrade em 1 clique. |
-| **3. Conhecimento Coletivo P2P** (Skills, Playbooks de Agentes, Workflows, LoRAs) | Pacotes públicos de automação (ex: triagem de boletos, receitas de apps, adaptadores LoRA open-weights) | **Content-Addressed Storage (`sha256` / CID)**: cache local distribuído em `~/.local/share/aios/p2p-knowledge/` (limite configurável em disco, ex: 512 MB) sincronizado entre nós opt-in via **AIOS Mesh / IPFS / BitTorrent** + mirrors Git comunitários para bootstrap. | **Opt-in**, imutável por hash `sha256`, assinado com **Ed25519** e validado pelo `aios check-skill` antes de executar. |
+| **1. Cofre Privado Local** | E-mails, senhas (`chmod 600`), arquivos pessoais, conversas, preferências e auditoria | Exclusivamente no disco do usuário (`~/.config/saviaos/` e `~/.local/share/saviaos/`) | **Nunca sai da máquina** (0% sincronizado no P2P). |
+| **2. Pesos de Modelos Open-Source** (`qwen3:8b`, `gemma3:4b`, `llama3.2:3b`, etc.) | Binários GGUF/Ollama atualizados conforme a comunidade lança modelos melhores | Baixados sob demanda de registries abertos (Ollama / Hugging Face) ou compartilhados na LAN/WireGuard via **SaviaOS Mesh**. A distro publica apenas um **manifesto leve de catálogo** (`models-catalog.json`, poucos KB, assinado). | Escolha livre nos Ajustes com detecção de RAM/disco e upgrade em 1 clique. |
+| **3. Conhecimento Coletivo P2P** (Skills, Playbooks de Agentes, Workflows, LoRAs) | Pacotes públicos de automação (ex: triagem de boletos, receitas de apps, adaptadores LoRA open-weights) | **Content-Addressed Storage (`sha256` / CID)**: cache local distribuído em `~/.local/share/saviaos/p2p-knowledge/` (limite configurável em disco, ex: 512 MB) sincronizado entre nós opt-in via **SaviaOS Mesh / IPFS / BitTorrent** + mirrors Git comunitários para bootstrap. | **Opt-in**, imutável por hash `sha256`, assinado com **Ed25519** e validado pelo `saviaos check-skill` antes de executar. |
 
 ---
 
@@ -89,7 +89,7 @@ Fluxo pensado para rodar até em notebooks sem GPU dedicada:
 
 1. Captura via **PipeWire** com atalho global (*push-to-talk*) ou **Silero VAD** (zero gravação contínua fora de ativação).
 2. Transcrição local via **`whisper.cpp`** (ou `sherpa-onnx`).
-3. Despacho para o **Router** (`aios`), exibindo plano e pedindo confirmação antes de qualquer ação mutável/destrutiva.
+3. Despacho para o **Router** (`saviaos`), exibindo plano e pedindo confirmação antes de qualquer ação mutável/destrutiva.
 4. Resposta curta falada opcional via **`Piper`** ou **`Kokoro`** + feedback visual na shell.
 
 ---
@@ -110,7 +110,7 @@ Fluxo pensado para rodar até em notebooks sem GPU dedicada:
 
 ## 7. Roadmap Enxuto
 
-- **v0.1 (atual):** RFC + configs `mkosi`/`systemd` + binário Rust `aios` com `doctor`, roteador híbrido (Local + 3 slots nativos), hook de voz e sandbox/guardrails testados.
-- **v0.2:** Shell gráfica leve (Wayland + barra de comando texto/voz) + daemon `aiosd` em socket Unix + MCP server nativo do OS para expor ferramentas aos 3 slots.
+- **v0.1 (atual):** RFC + configs `mkosi`/`systemd` + binário Rust `saviaos` com `doctor`, roteador híbrido (Local + 3 slots nativos), hook de voz e sandbox/guardrails testados.
+- **v0.2:** Shell gráfica leve (Wayland + barra de comando texto/voz) + daemon `saviaosd` em socket Unix + MCP server nativo do OS para expor ferramentas aos 3 slots.
 - **v0.3:** Imagem ISO bootável com instalador gráfico simples (`Pessoal` vs `Enterprise`) + instalação sob demanda de apps Flatpak (Krita/GIMP/Photopea, dev tools).
 - **v0.4:** Mesh P2P local (LAN/WireGuard para somar RAM/GPU com `llama.cpp RPC`) + registro assinado de Skills/LoRAs com pipeline de validação anti-envenenamento.

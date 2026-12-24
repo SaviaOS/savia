@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""AIOS Global Theme Switcher (dark | light | toggle)
+"""SaviaOS Global Theme Switcher (dark | light | toggle)
 Atualiza ao vivo: wallpaper, labwc (janelas + menu botão direito), GTK3/4, foot,
-aios-topbar, aios-dock e aios-hud sem reiniciar a sessão."""
+savia-topbar, savia-dock e savia-hud sem reiniciar a sessão."""
 import json
 import math
 import os
@@ -12,10 +12,10 @@ import zlib
 from pathlib import Path
 
 HOME = Path.home()
-CFG_FILE = HOME / ".config/aios/theme.json"
-WALL_DARK = Path("/usr/local/share/aios/wallpaper-dark.png")
-WALL_LIGHT = Path("/usr/local/share/aios/wallpaper-light.png")
-THEMERC = HOME / ".local/share/themes/AIOS-Mac/openbox-3/themerc"
+CFG_FILE = HOME / ".config/saviaos/theme.json"
+WALL_DARK = Path("/usr/local/share/saviaos/wallpaper-dark.png")
+WALL_LIGHT = Path("/usr/local/share/saviaos/wallpaper-light.png")
+THEMERC = HOME / ".local/share/themes/SaviaOS/openbox-3/themerc"
 
 
 def get_theme() -> str:
@@ -53,7 +53,7 @@ def make_wallpaper(path: Path, mode: str) -> None:
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
     raw = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b"")
-    tmp = Path(f"/tmp/aios-wall-{mode}.png")
+    tmp = Path(f"/tmp/savia-wall-{mode}.png")
     tmp.write_bytes(raw)
     subprocess.run(["sudo", "install", "-m", "0644", str(tmp), str(path)], check=False)
     tmp.unlink(missing_ok=True)
@@ -246,8 +246,8 @@ def apply_theme(mode: str) -> str:
     subprocess.run(["pkill", "-x", "swaybg"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.Popen(["swaybg", "-i", str(wall), "-m", "fill"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # 5. Notifica barra superior, dock e janelas AIOS (SIGUSR2)
-    for pat in ("/usr/local/bin/aios-topbar", "/usr/local/bin/aios-dock", "/usr/local/bin/aios-hud"):
+    # 5. Notifica barra superior, dock e janelas SaviaOS (SIGUSR2)
+    for pat in ("/usr/local/bin/savia-topbar", "/usr/local/bin/savia-dock", "/usr/local/bin/savia-hud"):
         subprocess.run(["pkill", "-USR2", "-f", pat], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return mode
 

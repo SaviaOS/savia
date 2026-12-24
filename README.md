@@ -76,7 +76,7 @@ Para subir apenas um **nó Mesh em Docker** em uma VPS:
 
 ```bash
 cd os/docker
-cp .env.example .env 2>/dev/null || echo "AIOS_CLUSTER_TOKEN=$(openssl rand -hex 24)" > .env
+cp .env.example .env 2>/dev/null || echo "SAVIAOS_CLUSTER_TOKEN=$(openssl rand -hex 24)" > .env
 docker compose up -d --build
 ```
 

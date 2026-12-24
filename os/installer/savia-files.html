@@ -388,7 +388,7 @@
     let curLoc = params.get('loc') || 'documentos';
     let hist = [curLoc];
     let histIdx = 0;
-    let viewMode = localStorage.getItem('aios_files_view') || 'grid';
+    let viewMode = localStorage.getItem('saviaos_files_view') || 'grid';
     let inspectorOpen = true;
     let data = null;
     let selectedPath = null;
@@ -444,7 +444,7 @@
 
     function setView(v) {
       viewMode = v;
-      localStorage.setItem('aios_files_view', v);
+      localStorage.setItem('saviaos_files_view', v);
       document.getElementById('v-grid').classList.toggle('active', v === 'grid');
       document.getElementById('v-list').classList.toggle('active', v === 'list');
       renderItems();

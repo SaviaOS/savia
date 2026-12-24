@@ -7,14 +7,14 @@
   "modules-center": ["wlr/taskbar"],
   "modules-right": ["cpu", "memory", "clock", "custom/power"],
   "custom/start": {
-    "format": "❖ AIOS",
+    "format": "❖ SaviaOS",
     "tooltip-format": "Menu de Aplicativos (Super+D)",
     "on-click": "fuzzel &"
   },
   "custom/chat": {
     "format": "✦ Chat IA",
-    "tooltip-format": "Abrir/Alternar Chat de Tarefas AIOS (Super+Space)",
-    "on-click": "swaymsg '[app_id=\"org.aios.hud\"] focus' || /usr/local/bin/aios-hud &"
+    "tooltip-format": "Abrir/Alternar Chat de Tarefas SaviaOS (Super+Space)",
+    "on-click": "swaymsg '[app_id=\"org.saviaos.hud\"] focus' || /usr/local/bin/savia-hud &"
   },
   "custom/files": {
     "format": "Arquivos",

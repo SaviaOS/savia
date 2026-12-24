@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "aios"
+name = "saviaos"
 version = "0.1.0"

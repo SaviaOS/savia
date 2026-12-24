@@ -1,6 +1,6 @@
 {
   "catalog_version": "2026.12.1",
-  "distro_channel": "aios-stable",
+  "distro_channel": "saviaos-stable",
   "updated_at": "2026-12-23",
   "models": [
     {
@@ -10,7 +10,7 @@
       "size_gb": 5.2,
       "min_ram_gb": 8,
       "tags": ["Melhor Geral", "Agentes", "Português", "Código"],
-      "desc": "Excelente raciocínio, uso de ferramentas e automação em português. Ideal para PCs com 8–16 GB RAM ou via AIOS Mesh."
+      "desc": "Excelente raciocínio, uso de ferramentas e automação em português. Ideal para PCs com 8–16 GB RAM ou via SaviaOS Mesh."
     },
     {
       "id": "gemma3:4b",
@@ -64,7 +64,7 @@
       "size_gb": 8.1,
       "min_ram_gb": 16,
       "tags": ["Alta Qualidade", "Visão", "16 GB+"],
-      "desc": "Qualidade superior de escrita, visão e análise para máquinas com 16 GB+ ou servidor AIOS Mesh."
+      "desc": "Qualidade superior de escrita, visão e análise para máquinas com 16 GB+ ou servidor SaviaOS Mesh."
     },
     {
       "id": "deepseek-r1:8b",

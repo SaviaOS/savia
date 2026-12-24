@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""AIOS v0.2 Local Bridge + AIOS Mesh + Agentes & Privilégios (porta 7777):
-- Chat conversacional real (Ollama local qwen2.5:1.5b + AIOS Mesh P2P + APIs Gemini/OpenAI/Claude/OpenRouter + CLIs nativos)
+"""SaviaOS v0.2 Local Bridge + SaviaOS Mesh + Agentes & Privilégios (porta 7777):
+- Chat conversacional real (Ollama local qwen2.5:1.5b + SaviaOS Mesh P2P + APIs Gemini/OpenAI/Claude/OpenRouter + CLIs nativos)
 - Ferramentas ao vivo sob controle de Privilégios (cotação dólar/euro/btc, clima, web/Wikipedia, arquivos, documentos, apps, terminal)
 - Central de Agentes & Automações em background (Agente de E-mail IMAP/SMTP por temas + Resumo Diário + Organizador + personalizados)
-- Fila de Aprovações + Registro de Auditoria + Execuções em segundo plano (compatível com aios-topbar)
+- Fila de Aprovações + Registro de Auditoria + Execuções em segundo plano (compatível com savia-topbar)
 - Ajustes estilo macOS (Privilégios & Ferramentas, Modo Avançado de diretórios no PCManFM oculto por padrão, Som PipeWire, Dock, Mesh, VPN, Contas)."""
 import ast
 import configparser
@@ -38,10 +38,10 @@ from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-WEB_ROOT = os.environ.get("AIOS_WEB_ROOT", "/usr/local/share/aios")
-AIOS_BIN = os.environ.get("AIOS_BIN", "/usr/local/bin/aios")
-OLLAMA_URL = os.environ.get("AIOS_OLLAMA_URL", "http://127.0.0.1:11434")
-DEFAULT_LOCAL_MODEL = os.environ.get("AIOS_MODEL", "qwen2.5:1.5b")
+WEB_ROOT = os.environ.get("SAVIAOS_WEB_ROOT", "/usr/local/share/saviaos")
+SAVIAOS_BIN = os.environ.get("SAVIAOS_BIN", "/usr/local/bin/saviaos")
+OLLAMA_URL = os.environ.get("SAVIAOS_OLLAMA_URL", "http://127.0.0.1:11434")
+DEFAULT_LOCAL_MODEL = os.environ.get("SAVIAOS_MODEL", "qwen2.5:1.5b")
 MESH_UDP_PORT = 7789
 LLAMA_RPC_PORT = int(os.environ.get("SAVIA_RPC_PORT", "50052"))
 LLAMA_SHARD_PORT = int(os.environ.get("SAVIA_SHARD_PORT", "11439"))
@@ -49,8 +49,8 @@ LAN_SHARD_DEFAULT_RTT_MS = 2.5
 
 HOME = Path.home()
 DOCS_DIR = HOME / "Documentos"
-STATE_DIR = HOME / ".local/share/aios"
-CFG_DIR = HOME / ".config/aios"
+STATE_DIR = HOME / ".local/share/saviaos"
+CFG_DIR = HOME / ".config/saviaos"
 for _d in (DOCS_DIR, STATE_DIR, CFG_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
@@ -64,7 +64,7 @@ APPROVALS_PATH = CFG_DIR / "approvals.json"
 DOCK_PATH = CFG_DIR / "dock.json"
 MESH_CFG_PATH = CFG_DIR / "mesh.json"
 RUNS_PATH = STATE_DIR / "runs.json"
-VOICE_WAV = Path("/tmp/aios-voice.wav")
+VOICE_WAV = Path("/tmp/saviaos-voice.wav")
 
 STATE_LOCK = threading.RLock()
 PEERS_LOCK = threading.Lock()
@@ -201,7 +201,7 @@ def active_run_count() -> int:
 
 def default_config() -> dict:
     return {
-        "profile": {"name": "Andre Orozco", "subtitle": "Conta Local · AIOS 0.2", "role": "Administrador Local"},
+        "profile": {"name": "Andre Orozco", "subtitle": "Conta Local · SaviaOS 0.2", "role": "Administrador Local"},
         "appearance": {
             "dock_size": 44,
             "advanced_mode": False,
@@ -214,7 +214,7 @@ def default_config() -> dict:
             "model": "",
             "base_url": OLLAMA_URL,
             "system_prompt": (
-                "Você é o assistente pessoal nativo do AIOS. Responda sempre em português brasileiro de forma "
+                "Você é o assistente pessoal nativo do SaviaOS. Responda sempre em português brasileiro de forma "
                 "natural, clara, concisa e útil como um chat normal. Quando receber dados ao vivo ou contexto "
                 "de ferramentas/agentes, utilize-os com precisão."
             ),
@@ -396,13 +396,13 @@ def wayland_env() -> dict:
 def launch_desktop_app(app: str, arg: str = "") -> bool:
     env = wayland_env()
     if app == "settings":
-        cmd = ["/usr/local/bin/aios-hud", f"--settings={arg}" if arg else "--settings"]
+        cmd = ["/usr/local/bin/savia-hud", f"--settings={arg}" if arg else "--settings"]
     elif app == "files":
         loc_map = {"": "documentos", "documentos": "documentos", "downloads": "downloads", "home": "home", "trash": "trash", "lixeira": "trash", "recent": "recent", "recentes": "recent"}
         loc = loc_map.get(arg.lower().strip(), arg.strip() or "documentos")
-        cmd = ["/usr/local/bin/aios-hud", f"--files={loc}"]
+        cmd = ["/usr/local/bin/savia-hud", f"--files={loc}"]
     elif app == "docs":
-        cmd = ["/usr/local/bin/aios-hud", f"--docs={arg}" if arg else "--docs"]
+        cmd = ["/usr/local/bin/savia-hud", f"--docs={arg}" if arg else "--docs"]
     elif app == "google-docs":
         cmd = ["chromium", "--app=https://docs.google.com/document/u/0/", "--class=GoogleDocs"]
     elif app == "google-sheets":
@@ -412,8 +412,8 @@ def launch_desktop_app(app: str, arg: str = "") -> bool:
     else:
         cmds = {
             "terminal": ["foot"],
-            "cli": ["foot", "-T", "AIOS CLI", "-e", AIOS_BIN],
-            "launcher": ["/usr/local/bin/aios-launchpad"],
+            "cli": ["foot", "-T", "SaviaOS CLI", "-e", SAVIAOS_BIN],
+            "launcher": ["/usr/local/bin/savia-launchpad"],
             "artcraft": ["/usr/bin/artcraft-launcher"],
         }
         if app not in cmds:
@@ -519,7 +519,7 @@ def apply_file_manager_settings(cfg: dict, restart_if_running: bool = False) -> 
 AUDIO_RULES_PATH = CFG_DIR / "audio_apps.json"
 AUDIO_TEST_LOCK = threading.Lock()
 AUDIO_TEST_PROC: subprocess.Popen | None = None
-AUDIO_TEST_WAV = Path("/tmp/aios-audio-test.wav")
+AUDIO_TEST_WAV = Path("/tmp/saviaos-audio-test.wav")
 
 APP_AUDIO_NAMES = {
     "chromium": "Chrome (Chromium)",
@@ -534,8 +534,8 @@ APP_AUDIO_NAMES = {
     "vlc": "VLC Media Player",
     "mpv": "MPV Player",
     "foot": "Terminal",
-    "pw-play": "Teste de Som (AIOS)",
-    "pw-cat": "Teste de Som (AIOS)",
+    "pw-play": "Teste de Som (SaviaOS)",
+    "pw-cat": "Teste de Som (SaviaOS)",
 }
 
 
@@ -632,8 +632,8 @@ def get_audio_mixer() -> dict:
                 akey = _norm_app_key(binary if binary.lower() in APP_AUDIO_NAMES else raw_app)
                 friendly = APP_AUDIO_NAMES.get(akey, raw_app)
                 media = props.get("media.name") or ""
-                if media.startswith("/tmp/aios-audio-test"):
-                    media = "Som de teste do AIOS (8s)"
+                if media.startswith("/tmp/saviaos-audio-test"):
+                    media = "Som de teste do SaviaOS (8s)"
                 sv, sm, _ = _wpctl_vol(str(nid))
                 streams.append({
                     "id": nid,
@@ -777,7 +777,7 @@ def list_docs() -> list:
 # -------------------- HTTP Helpers & Live Tools --------------------
 
 def http_json(url: str, method: str = "GET", headers: dict = None, payload: dict = None, timeout: int = 12):
-    hdrs = {"User-Agent": "AIOS/0.2 (+https://aios.local)"}
+    hdrs = {"User-Agent": "SaviaOS/0.2 (+https://saviaos.local)"}
     if headers:
         hdrs.update(headers)
     data = None
@@ -988,7 +988,7 @@ def safe_eval_math(expr: str):
     return _eval(ast.parse(expr, mode="eval").body)
 
 
-# -------------------- Ollama + AIOS Mesh + Cloud LLM Providers --------------------
+# -------------------- Ollama + SaviaOS Mesh + Cloud LLM Providers --------------------
 
 def ollama_models(base_url: str = OLLAMA_URL) -> list[str]:
     try:
@@ -1004,8 +1004,8 @@ STREAM_STATE: dict[str, dict] = {}
 PEER_INFLIGHT: dict[str, int] = {}
 REMOTE_INFLIGHT = 0
 INFLIGHT_LOCK = threading.Lock()
-CATALOG_PATH = Path("/usr/local/share/aios/catalog/models.json")
-MODELS_DIR = HOME / ".local/share/aios/models"
+CATALOG_PATH = Path("/usr/local/share/saviaos/catalog/models.json")
+MODELS_DIR = HOME / ".local/share/saviaos/models"
 P2P_JOBS: dict[str, dict] = {}
 
 
@@ -1114,7 +1114,7 @@ def resolve_local_gguf(model_name: str) -> str | None:
     mname = str(model_name or "").strip()
     if not mname:
         return None
-    # 1. Verifica catálogo P2P (~/.local/share/aios/models/*.gguf)
+    # 1. Verifica catálogo P2P (~/.local/share/saviaos/models/*.gguf)
     cat = load_catalog()
     entry = next((m for m in cat.get("models", []) if m.get("id") == mname), None)
     if entry and entry.get("filename"):
@@ -1176,7 +1176,7 @@ def load_catalog() -> dict:
                 return json.loads(p.read_text(encoding="utf-8"))
             except Exception:
                 pass
-    return {"schema": "aios.catalog.v1", "models": []}
+    return {"schema": "saviaos.catalog.v1", "models": []}
 
 
 def get_catalog_state() -> dict:
@@ -1194,7 +1194,7 @@ def get_catalog_state() -> dict:
         item["job"] = job
         enriched.append(item)
     return {
-        "schema": cat.get("schema", "aios.catalog.v1"),
+        "schema": cat.get("schema", "saviaos.catalog.v1"),
         "repo": cat.get("repo", ""),
         "updated_at": cat.get("updated_at", ""),
         "aria2_available": bool(find_bin("aria2c")),
@@ -1552,7 +1552,7 @@ def detect_engines() -> list[dict]:
     if models and model_name not in models:
         model_name = models[0]
     engines = [{
-        "id": "aios-mesh", "name": "AIOS Padrão (Ollama + Mesh)",
+        "id": "saviaos-mesh", "name": "SaviaOS Padrão (Ollama + Mesh)",
         "subtitle": f"Mesh · {nodes} {'nó' if nodes == 1 else 'nós'} · {model_name}" if (local_ok or peers) else "Offline",
         "installed": local_ok or bool(find_bin("ollama")), "authenticated": True,
         "ready": local_ok or bool(peers), "default": True, "nodes": nodes, "model": model_name,
@@ -1598,7 +1598,7 @@ def get_ai_status(cfg: dict, secrets: dict) -> dict:
         return {"provider": provider, "model": eff, "ready": bool(key), "label": f"{provider.capitalize()} ({eff})" if key else f"{provider.capitalize()} (sem chave)", "ollama_detected": bool(ol), "mesh_nodes": (1 if ol else 0) + len(peers)}
     if provider == "ollama":
         if ol:
-            return {"provider": "ollama", "model": ol[1], "ready": True, "label": f"AIOS Local ({ol[1]})", "base_url": ol[0], "ollama_detected": True, "mesh_nodes": 1 + len(peers)}
+            return {"provider": "ollama", "model": ol[1], "ready": True, "label": f"SaviaOS Local ({ol[1]})", "base_url": ol[0], "ollama_detected": True, "mesh_nodes": 1 + len(peers)}
         return {"provider": "ollama", "model": model or DEFAULT_LOCAL_MODEL, "ready": False, "label": "Ollama (offline)", "ollama_detected": False, "mesh_nodes": len(peers)}
 
     # auto: se tem chave API explícita usa nuvem, senão usa Ollama local (qwen2.5:1.5b) + Mesh!
@@ -1608,9 +1608,9 @@ def get_ai_status(cfg: dict, secrets: dict) -> dict:
         return {"provider": guessed, "model": eff, "ready": True, "label": f"{guessed.capitalize()} ({eff})", "ollama_detected": bool(ol), "mesh_nodes": (1 if ol else 0) + len(peers)}
     if ol:
         nodes = 1 + len(peers)
-        return {"provider": "ollama", "model": ol[1], "ready": True, "label": f"AIOS Local · {ol[1]}" + (f" ({nodes} nós)" if nodes > 1 else ""), "base_url": ol[0], "ollama_detected": True, "mesh_nodes": nodes}
+        return {"provider": "ollama", "model": ol[1], "ready": True, "label": f"SaviaOS Local · {ol[1]}" + (f" ({nodes} nós)" if nodes > 1 else ""), "base_url": ol[0], "ollama_detected": True, "mesh_nodes": nodes}
     if peers:
-        return {"provider": "mesh", "model": peers[0].get("model", DEFAULT_LOCAL_MODEL), "ready": True, "label": f"AIOS Mesh ({len(peers)} nó)", "ollama_detected": False, "mesh_nodes": len(peers)}
+        return {"provider": "mesh", "model": peers[0].get("model", DEFAULT_LOCAL_MODEL), "ready": True, "label": f"SaviaOS Mesh ({len(peers)} nó)", "ollama_detected": False, "mesh_nodes": len(peers)}
     return {"provider": "builtin", "model": "tools", "ready": False, "label": "Modo Ferramentas", "ollama_detected": False, "mesh_nodes": 0}
 
 
@@ -2072,7 +2072,7 @@ def _write_document(prompt: str) -> tuple[str, str]:
     cfg, secrets = load_config(), load_secrets()
     ok, md_body, _ = call_llm([{"role": "user", "content": f"Redija em Markdown limpo e profissional em português: {prompt}"}], "Escreva documentos objetivos em Markdown.", cfg, secrets)
     if not ok or not md_body:
-        md_body = f"# {title}\n\n_Gerado pelo AIOS em {datetime.now().strftime('%d/%m/%Y %H:%M')}_\n\n## Pedido\n\n{prompt}\n"
+        md_body = f"# {title}\n\n_Gerado pelo SaviaOS em {datetime.now().strftime('%d/%m/%Y %H:%M')}_\n\n## Pedido\n\n{prompt}\n"
     md_path = DOCS_DIR / f"{slug}-{stamp}.md"
     html_path = DOCS_DIR / f"{slug}-{stamp}.html"
     md_path.write_text(md_body + "\n", encoding="utf-8")
@@ -2123,8 +2123,8 @@ def decide_approval(approval_id: str, decision: str, edited_body: str = None) ->
 
     if kind == "shell_cmd":
         cmd = item.get("meta", {}).get("cmd", "")
-        if load_permissions().get("block_destructive", True) and os.path.exists(AIOS_BIN):
-            if subprocess.run([AIOS_BIN, "ask", "--dry-run", cmd], capture_output=True, timeout=10).returncode == 3:
+        if load_permissions().get("block_destructive", True) and os.path.exists(SAVIAOS_BIN):
+            if subprocess.run([SAVIAOS_BIN, "ask", "--dry-run", cmd], capture_output=True, timeout=10).returncode == 3:
                 return {"ok": False, "error": "Bloqueado pela sandbox de segurança Linux."}
         res = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True, timeout=20)
         out = (res.stdout + res.stderr).strip() or "(sem saída)"
@@ -2184,7 +2184,7 @@ def handle_chat_message(msg: str, chat_id: str = "", engine: str = "", skip_user
             conv = {
                 "id": cid,
                 "title": msg[:42] + ("…" if len(msg) > 42 else ""),
-                "engine": engine or "aios-mesh",
+                "engine": engine or "saviaos-mesh",
                 "status": "running",
                 "updated_at": now_iso(),
                 "messages": [],
@@ -2226,11 +2226,11 @@ def handle_chat_message(msg: str, chat_id: str = "", engine: str = "", skip_user
         return resp
 
     # 1. Trava determinística Rust
-    if perms.get("block_destructive", True) and os.path.exists(AIOS_BIN):
+    if perms.get("block_destructive", True) and os.path.exists(SAVIAOS_BIN):
         try:
-            if subprocess.run([AIOS_BIN, "ask", "--dry-run", msg], capture_output=True, text=True, timeout=10).returncode == 3:
+            if subprocess.run([SAVIAOS_BIN, "ask", "--dry-run", msg], capture_output=True, text=True, timeout=10).returncode == 3:
                 log_audit("Chat", "sandbox", msg, "BLOQUEADO")
-                return finish({"kind": "blocked", "title": "Bloqueado pela Segurança do AIOS", "text": "Detectei um padrão potencialmente destrutivo nesse comando e bloqueei a execução na sandbox Linux."})
+                return finish({"kind": "blocked", "title": "Bloqueado pela Segurança do SaviaOS", "text": "Detectei um padrão potencialmente destrutivo nesse comando e bloqueei a execução na sandbox Linux."})
         except Exception:
             pass
 
@@ -2383,7 +2383,7 @@ def handle_chat_message(msg: str, chat_id: str = "", engine: str = "", skip_user
         if "terminal" in low:
             return finish(execute_os_action("window_action", "close:foot", source="Chat"))
         if any(w in low for w in ("arquivo", "pasta", "finder")):
-            return finish(execute_os_action("window_action", "close:org.aios.files", source="Chat"))
+            return finish(execute_os_action("window_action", "close:org.saviaos.files", source="Chat"))
 
     # 6j. Esvaziar lixeira pelo chat
     if any(w in low for w in ("esvazia a lixeira", "esvaziar lixeira", "limpa a lixeira", "limpar lixeira")):
@@ -2577,11 +2577,11 @@ def handle_chat_message(msg: str, chat_id: str = "", engine: str = "", skip_user
                     act_res["text"] = f"{act_res['text']}\n\n{rest}"
                 return finish(act_res)
             return finish({"kind": "chat", "title": f"{label} · verificado" if web_ctx else label, "text": text})
-        return finish({"kind": "chat", "title": "Erro no provedor de IA", "text": f"Não consegui resposta de **{label}** ({text}).", "action": {"label": "Abrir AIOS Intelligence", "open_settings": "ai"}})
+        return finish({"kind": "chat", "title": "Erro no provedor de IA", "text": f"Não consegui resposta de **{label}** ({text}).", "action": {"label": "Abrir SaviaOS Intelligence", "open_settings": "ai"}})
 
     return finish({
-        "kind": "chat", "title": "AIOS",
-        "text": "Conecte um provedor de IA ou inicie o Ollama local em **Ajustes → AIOS Intelligence** para conversas livres completas.",
+        "kind": "chat", "title": "SaviaOS",
+        "text": "Conecte um provedor de IA ou inicie o Ollama local em **Ajustes → SaviaOS Intelligence** para conversas livres completas.",
         "action": {"label": "Configurar IA", "open_settings": "ai"},
     })
 
@@ -2617,7 +2617,7 @@ def fetch_website_text(url: str) -> dict:
     if not re.match(r"^https?://", url, re.I):
         url = "https://" + url
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux aarch64) AIOS/0.2"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux aarch64) SaviaOS/0.2"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             raw = resp.read(200000).decode("utf-8", "replace")
         m_title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
@@ -2652,7 +2652,7 @@ KNOWN_SITES = {
 }
 
 OS_EXECUTIVE_PROMPT = """
-Você é o assistente executivo nativo do sistema operacional AIOS (Linux).
+Você é o assistente executivo nativo do sistema operacional SaviaOS (Linux).
 Você PODE e DEVE executar ações reais no sistema do usuário usando tags de ação.
 NUNCA diga "não tenho capacidade de abrir sites, pastas, programas ou acessar a internet".
 
@@ -2666,7 +2666,7 @@ Quando o usuário pedir para FAZER algo no computador, responda começando com U
 [AÇÃO: set_volume | 70]  (ou: up, down, mute, unmute)
 [AÇÃO: set_dock | 44]  (ou: bigger, smaller)
 [AÇÃO: screenshot | tela]
-[AÇÃO: window_action | minimize_all]  (ou: close:chromium, close:foot, close:org.aios.files)
+[AÇÃO: window_action | minimize_all]  (ou: close:chromium, close:foot, close:org.saviaos.files)
 [AÇÃO: run_agent | email-agent]
 
 Se for apenas conversa normal ou pergunta de conhecimento, responda direto em português brasileiro claro e conciso sem tag [AÇÃO:].
@@ -2724,7 +2724,7 @@ def execute_os_action(action: str, arg: str, source: str = "Chat") -> dict:
         labels = {"documentos": "Documentos", "downloads": "Downloads", "home": "Pasta Pessoal", "trash": "Lixeira", "recent": "Recentes"}
         launch_desktop_app("files", loc)
         log_audit(source, "desktop_apps", f"Abriu Arquivos ({loc})", "PERMITIDO")
-        return {"kind": "action", "title": "Arquivos aberto", "text": f"Abri **{labels.get(loc, loc)}** no AIOS Arquivos."}
+        return {"kind": "action", "title": "Arquivos aberto", "text": f"Abri **{labels.get(loc, loc)}** no SaviaOS Arquivos."}
 
     if act == "open_app":
         if check_tool_policy("desktop_apps") == "deny":
@@ -2791,7 +2791,7 @@ def execute_os_action(action: str, arg: str, source: str = "Chat") -> dict:
         cfg["appearance"]["dock_size"] = sz
         save_config(cfg)
         write_json(DOCK_PATH, {"icon_size": sz})
-        subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/aios-dock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/savia-dock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         log_audit(source, "desktop_apps", f"Dock -> {sz}px", "PERMITIDO")
         return {"kind": "action", "title": "Dock ajustada", "text": f"Tamanho da Dock ajustado para **{sz} px**."}
 
@@ -2833,7 +2833,7 @@ def execute_os_action(action: str, arg: str, source: str = "Chat") -> dict:
             return {"kind": "chat", "title": "Agente", "text": res.get("error", "Erro ao rodar agente.")}
         return {"kind": "agent_result", "title": res["agent"]["name"], "text": res["summary"], "drafted": res.get("drafted", 0)}
 
-    return {"kind": "chat", "title": "AIOS", "text": f"Ação `{act}` não reconhecida."}
+    return {"kind": "chat", "title": "SaviaOS", "text": f"Ação `{act}` não reconhecida."}
 
 
 def _human_size(n: int) -> str:
@@ -3095,9 +3095,9 @@ def active_ollama_base() -> str:
 def load_model_catalog() -> dict:
     fallback = {
         "catalog_version": "2026.12.1",
-        "distro_channel": "aios-stable",
+        "distro_channel": "saviaos-stable",
         "models": [
-            {"id": "qwen3:8b", "name": "Qwen 3 8B", "family": "Qwen", "size_gb": 5.2, "min_ram_gb": 8, "tags": ["Melhor Geral", "Agentes"], "desc": "Raciocínio avançado e agentes (8–16 GB RAM ou AIOS Mesh)."},
+            {"id": "qwen3:8b", "name": "Qwen 3 8B", "family": "Qwen", "size_gb": 5.2, "min_ram_gb": 8, "tags": ["Melhor Geral", "Agentes"], "desc": "Raciocínio avançado e agentes (8–16 GB RAM ou SaviaOS Mesh)."},
             {"id": "gemma3:4b", "name": "Gemma 3 4B", "family": "Gemma", "size_gb": 3.3, "min_ram_gb": 6, "tags": ["Visão", "Português"], "desc": "Multimodal com visão nativa e excelente português."},
             {"id": "qwen3:4b", "name": "Qwen 3 4B", "family": "Qwen", "size_gb": 2.6, "min_ram_gb": 6, "tags": ["Equilibrado"], "desc": "Ótimo equilíbrio para notebooks."},
             {"id": "llama3.2:3b", "name": "Llama 3.2 3B", "family": "Llama", "size_gb": 2.0, "min_ram_gb": 4, "tags": ["4 GB RAM"], "desc": "Rápido e leve para 4 GB RAM."},
@@ -3147,7 +3147,7 @@ def load_model_catalog() -> dict:
 
     return {
         "catalog_version": raw.get("catalog_version", "2026.12.1"),
-        "distro_channel": raw.get("distro_channel", "aios-stable"),
+        "distro_channel": raw.get("distro_channel", "saviaos-stable"),
         "ollama_base": base,
         "ram_gb": ram_gb,
         "disk_free_gb": disk_free,
@@ -3245,15 +3245,15 @@ def load_p2p_state() -> dict:
         "enabled": True,
         "seed_public": False,
         "cache_limit_mb": 512,
-        "bootstrap_mirrors": ["github.com/aios-os/knowledge-index", "LAN/WireGuard UDP:7789"],
+        "bootstrap_mirrors": ["github.com/saviaos-os/knowledge-index", "LAN/WireGuard UDP:7789"],
     })
     packages_path = P2P_DIR / "index.json"
     pkgs = read_json(packages_path, None)
     if not isinstance(pkgs, list) or not pkgs:
         seed = [
-            {"id": "skill-email-triagem", "name": "Playbook: Triagem de E-mails por Tema", "kind": "Skill / Agente", "version": "0.2.0", "verified": True, "size_kb": 4.2, "source": "AIOS Core (Assinado Ed25519)"},
-            {"id": "skill-cotacoes-brl", "name": "Skill: Cotações Ao Vivo (Dólar/Euro/BTC)", "kind": "Skill Web", "version": "0.2.0", "verified": True, "size_kb": 2.8, "source": "AIOS Core (Assinado Ed25519)"},
-            {"id": "catalog-models-2026", "name": "Catálogo de Modelos Open-Source (Qwen3 / Gemma3 / Llama3)", "kind": "Manifesto Distro", "version": "2026.12.1", "verified": True, "size_kb": 1.9, "source": "Distro AIOS"},
+            {"id": "skill-email-triagem", "name": "Playbook: Triagem de E-mails por Tema", "kind": "Skill / Agente", "version": "0.2.0", "verified": True, "size_kb": 4.2, "source": "SaviaOS Core (Assinado Ed25519)"},
+            {"id": "skill-cotacoes-brl", "name": "Skill: Cotações Ao Vivo (Dólar/Euro/BTC)", "kind": "Skill Web", "version": "0.2.0", "verified": True, "size_kb": 2.8, "source": "SaviaOS Core (Assinado Ed25519)"},
+            {"id": "catalog-models-2026", "name": "Catálogo de Modelos Open-Source (Qwen3 / Gemma3 / Llama3)", "kind": "Manifesto Distro", "version": "2026.12.1", "verified": True, "size_kb": 1.9, "source": "Distro SaviaOS"},
             {"id": "skill-finder-clean", "name": "Playbook: Organização de Documentos e Planilhas", "kind": "Skill Arquivos", "version": "0.1.4", "verified": True, "size_kb": 3.1, "source": "Comunidade (Verificado em Sandbox)"},
         ]
         for p in seed:
@@ -3302,9 +3302,9 @@ class Handler(BaseHTTPRequestHandler):
         ssh_active = subprocess.run(["systemctl", "is-active", "--quiet", "ssh"]).returncode == 0
         ips = subprocess.run(["ip", "-br", "addr"], capture_output=True, text=True)
         doc_out = ""
-        if os.path.exists(AIOS_BIN):
+        if os.path.exists(SAVIAOS_BIN):
             try:
-                doc = subprocess.run([AIOS_BIN, "doctor"], capture_output=True, text=True, timeout=10)
+                doc = subprocess.run([SAVIAOS_BIN, "doctor"], capture_output=True, text=True, timeout=10)
                 doc_out = (doc.stdout + doc.stderr).strip()
             except Exception:
                 pass
@@ -3348,7 +3348,7 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
-        if os.environ.get("AIOS_NODE_ONLY") == "1" and path != "/mesh/ping":
+        if os.environ.get("SAVIAOS_NODE_ONLY") == "1" and path != "/mesh/ping":
             self._json(403, {"error": "mesh node only"})
             return
         if path in ("/", "/index.html"):
@@ -3456,7 +3456,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/theme":
             t = "dark"
             try:
-                t = json.loads((HOME / ".config/aios/theme.json").read_text(encoding="utf-8")).get("theme", "dark")
+                t = json.loads((HOME / ".config/saviaos/theme.json").read_text(encoding="utf-8")).get("theme", "dark")
             except Exception:
                 pass
             self._json(200, {"theme": "light" if t == "light" else "dark"})
@@ -3533,7 +3533,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         global VOICE_PROC
         path = urllib.parse.urlparse(self.path).path
-        if os.environ.get("AIOS_NODE_ONLY") == "1" and path != "/mesh/infer":
+        if os.environ.get("SAVIAOS_NODE_ONLY") == "1" and path != "/mesh/infer":
             self._json(403, {"error": "mesh node only"})
             return
         try:
@@ -3560,7 +3560,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/runs":
             prompt = str(data.get("prompt", "")).strip()
             chat_id = str(data.get("chat_id", "")).strip()
-            engine = str(data.get("engine", "aios-mesh")).strip() or "aios-mesh"
+            engine = str(data.get("engine", "saviaos-mesh")).strip() or "saviaos-mesh"
             if not prompt:
                 self._json(400, {"error": "empty prompt"})
                 return
@@ -3719,7 +3719,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/settings/theme":
             mode = "light" if str(data.get("theme", "")).lower() == "light" else "dark"
-            subprocess.run(["/usr/local/bin/aios-theme", mode], env=wayland_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["/usr/local/bin/savia-theme", mode], env=wayland_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self._json(200, {"ok": True, "theme": mode})
             return
 
@@ -3729,7 +3729,7 @@ class Handler(BaseHTTPRequestHandler):
             cfg["appearance"]["dock_size"] = size
             save_config(cfg)
             write_json(DOCK_PATH, {"icon_size": size})
-            subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/aios-dock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["pkill", "-USR2", "-f", "/usr/local/bin/savia-dock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self._json(200, {"ok": True, "icon_size": size})
             return
 
@@ -3817,7 +3817,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/ai/test":
             cfg, secrets = load_config(), load_secrets()
-            ok, text, label = call_llm([{"role": "user", "content": "Responda apenas: Conexão AIOS OK!"}], "Responda em no máximo 5 palavras.", cfg, secrets)
+            ok, text, label = call_llm([{"role": "user", "content": "Responda apenas: Conexão SaviaOS OK!"}], "Responda em no máximo 5 palavras.", cfg, secrets)
             self._json(200, {"ok": ok, "label": label, "message": text})
             return
 
@@ -3945,7 +3945,7 @@ class Handler(BaseHTTPRequestHandler):
                 ext = p.suffix.lower()
                 savia_doc_exts = {".md", ".txt", ".csv", ".tsv", ".json", ".py", ".sh", ".rs", ".js", ".ts", ".yaml", ".yml", ".toml", ".xml", ".html", ".css", ".sql", ".log", ".conf", ".ini", ".docx", ".odt"}
                 if p.is_file() and ext in savia_doc_exts:
-                    subprocess.Popen(["/usr/local/bin/aios-hud", f"--docs={p}"], env=wayland_env(), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.Popen(["/usr/local/bin/savia-hud", f"--docs={p}"], env=wayland_env(), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 elif p.is_file() and ext == ".pdf" and find_bin("evince"):
                     subprocess.Popen(["evince", str(p)], env=wayland_env(), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 else:
@@ -4043,7 +4043,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if os.environ.get("AIOS_NODE_ONLY") != "1":
+    if os.environ.get("SAVIAOS_NODE_ONLY") != "1":
         try:
             apply_file_manager_settings(load_config(), restart_if_running=False)
         except Exception:
@@ -4051,5 +4051,5 @@ if __name__ == "__main__":
         start_mesh_threads()
         threading.Thread(target=_agent_scheduler_loop, daemon=True).start()
         threading.Thread(target=_audio_rules_watcher, daemon=True).start()
-    host = os.environ.get("AIOS_HOST", "0.0.0.0")
+    host = os.environ.get("SAVIAOS_HOST", "0.0.0.0")
     ThreadingHTTPServer((host, 7777), Handler).serve_forever()

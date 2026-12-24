@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap do AIOS em uma VM Debian 13 (Trixie) ARM64 (ex: UTM no Apple Silicon)
+# Bootstrap do SaviaOS em uma VM Debian 13 (Trixie) ARM64 (ex: UTM no Apple Silicon)
 # Uso dentro da VM (a partir da raiz do repo ou pasta compartilhada):
 #   bash os/bootstrap.sh [--mode=personal|enterprise] [--no-ollama] [--pull-model=qwen2.5:3b]
 set -euo pipefail
@@ -71,15 +71,15 @@ if [[ -n "$PULL_MODEL" ]] && command -v ollama >/dev/null 2>&1; then
   ollama pull "$PULL_MODEL"
 fi
 
-echo "==> [5/5] Compilando e instalando AIOS..."
+echo "==> [5/5] Compilando e instalando SaviaOS..."
 if [[ -f "${REPO_DIR}/Cargo.toml" ]]; then
   (cd "$REPO_DIR" && cargo build --release)
-  $SUDO install -m 0755 "${REPO_DIR}/target/release/aios" /usr/local/bin/aios
+  $SUDO install -m 0755 "${REPO_DIR}/target/release/saviaos" /usr/local/bin/saviaos
 else
-  echo "Aviso: Cargo.toml não encontrado em ${REPO_DIR}; pulei o build do aios." >&2
+  echo "Aviso: Cargo.toml não encontrado em ${REPO_DIR}; pulei o build do saviaos." >&2
 fi
 
-# Atalho amigável no Sway: Super+Space abre direto a barra de demandas do AIOS
+# Atalho amigável no Sway: Super+Space abre direto a barra de demandas do SaviaOS
 if [[ "$MODE" == "personal" ]]; then
   mkdir -p "${HOME}/.config/sway"
   if [[ ! -f "${HOME}/.config/sway/config" ]]; then
@@ -90,8 +90,8 @@ set $term foot
 output * bg #12141a solid_color
 default_border pixel 2
 
-# Barra de demandas AIOS (Super + Space) e terminal (Super + Enter)
-bindsym $mod+space exec $term -T "AIOS" -e aios
+# Barra de demandas SaviaOS (Super + Space) e terminal (Super + Enter)
+bindsym $mod+space exec $term -T "SaviaOS" -e saviaos
 bindsym $mod+Return exec $term
 bindsym $mod+Shift+q kill
 bindsym $mod+Shift+e exit
@@ -109,9 +109,9 @@ EOF
 fi
 
 echo
-echo "=== AIOS Bootstrap concluído (modo: ${MODE}) ==="
-if command -v aios >/dev/null 2>&1; then
-  aios doctor
+echo "=== SaviaOS Bootstrap concluído (modo: ${MODE}) ==="
+if command -v saviaos >/dev/null 2>&1; then
+  saviaos doctor
 fi
 echo
 echo "IPs da VM para conectar via SSH do Mac:"

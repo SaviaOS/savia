@@ -12,14 +12,14 @@
     "show-passive-items": true
   },
   "custom/apple": {
-    "format": "❖ AIOS",
+    "format": "❖ SaviaOS",
     "tooltip-format": "Launchpad em Grid (Super)",
-    "on-click": "/usr/local/bin/aios-launchpad &"
+    "on-click": "/usr/local/bin/savia-launchpad &"
   },
   "custom/menu-settings": {
     "format": "Ajustes",
     "tooltip-format": "Configurações do Sistema (Docker, VPN, Rede, IA)",
-    "on-click": "/usr/local/bin/aios-hud --settings &"
+    "on-click": "/usr/local/bin/savia-hud --settings &"
   },
   "custom/menu-files": {
     "format": "Arquivos",
@@ -34,7 +34,7 @@
   "custom/gear": {
     "format": "⚙",
     "tooltip-format": "Ajustes do Sistema",
-    "on-click": "/usr/local/bin/aios-hud --settings &"
+    "on-click": "/usr/local/bin/savia-hud --settings &"
   },
   "clock": {
     "format": "{:%a %d %b  %H:%M}",
