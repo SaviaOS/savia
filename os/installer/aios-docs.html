@@ -565,8 +565,8 @@
         return esc(p);
       }).join('');
     }
-    function renderMarkdown(content) {
-      codeStore = [];
+    function renderMarkdown(content, resetStore = true) {
+      if (resetStore) codeStore = [];
       const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
       const blocks = [];
       let i = 0;
@@ -575,13 +575,46 @@
       while (i < lines.length) {
         const raw = lines[i] || '', tr = raw.trim();
         if (!tr) { i++; continue; }
-        const fm = tr.match(/^```([A-Za-z0-9_+#.-]*)/);
+        const fm = tr.match(/^(`{3,})\s*([A-Za-z0-9_+#.-]*)\s*$/);
         if (fm) {
-          const cl = []; i++;
-          while (i < lines.length && !(lines[i] || '').trim().startsWith('```')) { cl.push(lines[i]); i++; }
-          if (i < lines.length) i++;
-          blocks.push(renderCodeBox(cl.join('\n'), fm[1] || 'code'));
+          const tickLen = fm[1].length;
+          const cl = [];
+          let closedProperly = false;
+          i++;
+          while (i < lines.length) {
+            const ct = (lines[i] || '').trim();
+            const cm = ct.match(/^(`{3,})\s*$/);
+            if (cm && cm[1].length >= tickLen) { closedProperly = true; i++; break; }
+            if (tickLen === 3 && /^`{3,}[A-Za-z0-9_+#.-]+\s*$/.test(ct)) break;
+            cl.push(lines[i]);
+            i++;
+          }
+          const leaked = [];
+          if (!closedProperly && i < lines.length) {
+            while (cl.length) {
+              const last = (cl[cl.length - 1] || '').trim();
+              if (!last || /^\*\*[^*]+:\*\*$/.test(last) || /^#{1,6}\s+/.test(last)) leaked.unshift(cl.pop());
+              else break;
+            }
+          }
+          if (cl.some(l => (l || '').trim())) blocks.push(renderCodeBox(cl.join('\n'), fm[2] || 'code'));
+          if (leaked.length) blocks.push(renderMarkdown(leaked.join('\n'), false));
           continue;
+        }
+        if (tr === '{' || tr === '[') {
+          const closeCh = tr === '{' ? '}' : ']';
+          let depth = 0, j = i, endIdx = -1;
+          while (j < lines.length && j - i < 120) {
+            for (const ch of (lines[j] || '')) { if (ch === tr) depth++; else if (ch === closeCh) depth--; }
+            if (depth <= 0) { endIdx = j; break; }
+            j++;
+          }
+          if (endIdx > i) {
+            const cand = lines.slice(i, endIdx + 1).join('\n');
+            let isJson = false;
+            try { JSON.parse(cand); isJson = true; } catch (_) { isJson = /"[^"]+"\s*:/.test(cand); }
+            if (isJson) { blocks.push(renderCodeBox(cand, 'json')); i = endIdx + 1; continue; }
+          }
         }
         if (/^(-{3,}|\*{3,}|_{3,})$/.test(tr)) { blocks.push('<hr class="md-hr"/>'); i++; continue; }
         const hm = tr.match(/^(#{1,6})\s+(.*)$/);

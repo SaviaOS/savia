@@ -745,19 +745,77 @@
         const trimmed = raw.trim();
         if (!trimmed) { i += 1; continue; }
 
-        // Fenced code block (suporta bloco ainda aberto durante streaming)
-        const fence = trimmed.match(/^```([A-Za-z0-9_+#.-]*)/);
+        // Fenced code block (suporta 3+ crases, bloco aberto em streaming e recuperação de fence esquecida pelo LLM)
+        const fence = trimmed.match(/^(`{3,})\s*([A-Za-z0-9_+#.-]*)\s*$/);
         if (fence) {
-          const lang = fence[1] || '';
+          const tickLen = fence[1].length;
+          const lang = fence[2] || '';
           const codeLines = [];
+          let closedProperly = false;
           i += 1;
           while (i < lines.length) {
-            if ((lines[i] || '').trim().startsWith('```')) { i += 1; break; }
+            const curTrim = (lines[i] || '').trim();
+            // Fechamento válido: apenas crases (>= tickLen) sem nome de linguagem
+            const closeM = curTrim.match(/^(`{3,})\s*$/);
+            if (closeM && closeM[1].length >= tickLen) {
+              closedProperly = true;
+              i += 1;
+              break;
+            }
+            // Se o LLM esqueceu de fechar um bloco de 3 crases e abriu outro com linguagem (ex: ```json),
+            // encerra o bloco atual sem consumir o novo ```lang!
+            if (tickLen === 3 && /^`{3,}[A-Za-z0-9_+#.-]+\s*$/.test(curTrim)) {
+              break;
+            }
             codeLines.push(lines[i]);
             i += 1;
           }
-          blocks.push({ kind: 'code', lang, code: codeLines.join('\n') });
+          // Se o bloco não foi fechado antes de um novo ```lang, devolve linhas finais de prosa Markdown (ex: **Exemplo de Payload:**)
+          const leakedProse = [];
+          if (!closedProperly && i < lines.length) {
+            while (codeLines.length) {
+              const last = (codeLines[codeLines.length - 1] || '').trim();
+              if (!last || /^\*\*[^*]+:\*\*$/.test(last) || /^#{1,6}\s+/.test(last) || /^[-*•]\s+\*\*/.test(last)) {
+                leakedProse.unshift(codeLines.pop());
+              } else {
+                break;
+              }
+            }
+          }
+          if (codeLines.some(l => (l || '').trim())) {
+            blocks.push({ kind: 'code', lang, code: codeLines.join('\n') });
+          }
+          if (leakedProse.length) {
+            for (const sub of parseBlocks(leakedProse.join('\n'))) blocks.push(sub);
+          }
           continue;
+        }
+
+        // Bloco JSON solto multi-linha sem crases (ex: { \n "key": "val" \n })
+        if (trimmed === '{' || trimmed === '[') {
+          const closeCh = trimmed === '{' ? '}' : ']';
+          let depth = 0, j = i, foundEnd = -1;
+          while (j < lines.length && j - i < 120) {
+            const ln = lines[j] || '';
+            for (const ch of ln) {
+              if (ch === trimmed) depth++;
+              else if (ch === closeCh) depth--;
+            }
+            if (depth <= 0) { foundEnd = j; break; }
+            j++;
+          }
+          if (foundEnd > i) {
+            const candidate = lines.slice(i, foundEnd + 1).join('\n');
+            let isJson = false;
+            try { JSON.parse(candidate); isJson = true; } catch (_) {
+              isJson = /"[^"]+"\s*:/.test(candidate);
+            }
+            if (isJson) {
+              blocks.push({ kind: 'code', lang: 'json', code: candidate });
+              i = foundEnd + 1;
+              continue;
+            }
+          }
         }
 
         // Horizontal rule
