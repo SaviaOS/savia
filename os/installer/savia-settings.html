@@ -1608,7 +1608,7 @@
         const latestVer = u.latest_version || (u.last_check && u.last_check.latest_version) || curVer;
         const hasUpd = !!(u.update_available || (u.last_check && u.last_check.update_available));
         const autoOn = u.auto_update !== false;
-        const updMsg = u.message || u.error || (hasUpd ? `Nova versão v${latestVer} disponível no GitHub (SHA-256 verificado).` : `SaviaOS v${curVer} está atualizado (SaviaOS/savia).`);
+        const updMsg = u.message || u.error || (hasUpd ? `Nova versão v${latestVer} disponível no GitHub (SHA-256 verificado).` : `SaviaOS v${curVer} está atualizado (SaviaOS/saviaOS).`);
         c.innerHTML = `
           <h1>Sistema</h1>
           <div class="card">

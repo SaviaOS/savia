@@ -5284,7 +5284,7 @@ def load_p2p_state() -> dict:
         "enabled": False,
         "seed_public": False,
         "cache_limit_mb": 512,
-        "bootstrap_mirrors": ["github.com/SaviaOS/savia"],
+        "bootstrap_mirrors": ["github.com/SaviaOS/saviaOS"],
     })
     packages_path = P2P_DIR / "index.json"
     raw_pkgs = read_json(packages_path, [])

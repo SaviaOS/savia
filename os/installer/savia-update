@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """SaviaOS OTA Updater (check | apply | status | rollback)
-Verifica e aplica automaticamente novas Releases oficiais de github.com/SaviaOS/savia
+Verifica e aplica automaticamente novas Releases oficiais de github.com/SaviaOS/saviaOS
 com validação obrigatória de SHA-256 e backup/rollback local."""
 import hashlib
 import json
@@ -14,7 +14,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-REPO = os.environ.get("SAVIAOS_UPDATE_REPO", "SaviaOS/savia")
+REPO = os.environ.get("SAVIAOS_UPDATE_REPO", "SaviaOS/saviaOS")
 API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 API_RELEASES = f"https://api.github.com/repos/{REPO}/releases?per_page=10"
 VERSION_FILE = Path("/etc/saviaos-version")

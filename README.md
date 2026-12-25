@@ -15,22 +15,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SaviaOS/savia/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/SaviaOS/savia?color=E55935&label=SaviaOS&style=flat-square" /></a>
-  <a href="https://github.com/SaviaOS/savia/actions/workflows/release.yml"><img alt="Release Pipeline" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/savia/release.yml?label=Release%20CI&style=flat-square" /></a>
+  <a href="https://github.com/SaviaOS/saviaOS/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/SaviaOS/saviaOS?color=E55935&label=SaviaOS&style=flat-square" /></a>
+  <a href="https://github.com/SaviaOS/saviaOS/actions/workflows/release.yml"><img alt="Release Pipeline" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/saviaOS/release.yml?label=Release%20CI&style=flat-square" /></a>
 </p>
 
 ---
 
 ## Download Image (Official Releases)
 
-Always download the latest release directly from [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/savia/releases/latest):
+Always download the latest release directly from [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/saviaOS/releases/latest):
 
 | Architecture | Where to use | Release Files |
 | :--- | :--- | :--- |
 | **Intel / AMD (`x86_64`)** | Intel / AMD PCs and laptops (UEFI and Legacy BIOS), VirtualBox, VMware, Proxmox | `saviaos-vX.Y.Z-intel-x86_64.iso` + `saviaos-update-vX.Y.Z-amd64.tar.gz` |
 | **ARM64 (`aarch64`)** | Apple Silicon Macs (UTM / QEMU), ARM64 VMs and hardware (UEFI) | `saviaos-vX.Y.Z-arm64.iso` + `saviaos-update-vX.Y.Z-arm64.tar.gz` |
 
-> Dedicated **Intel / x86_64** release is also available at [`v0.1.0-intel`](https://github.com/SaviaOS/savia/releases/tag/v0.1.0-intel).
+> Dedicated **Intel / x86_64** release is also available at [`v0.1.0-intel`](https://github.com/SaviaOS/saviaOS/releases/tag/v0.1.0-intel).
+> Want to join the P2P Mesh or chat from **macOS or Windows** without installing Linux? Use [**Savia Companion**](https://github.com/SaviaOS/savia-companion).
 
 Verify file integrity with `SHA256SUMS.txt` included in the release:
 

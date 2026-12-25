@@ -15,22 +15,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SaviaOS/savia/releases/latest"><img alt="Última Release" src="https://img.shields.io/github/v/release/SaviaOS/savia?color=E55935&label=SaviaOS&style=flat-square" /></a>
-  <a href="https://github.com/SaviaOS/savia/actions/workflows/release.yml"><img alt="Pipeline de Release" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/savia/release.yml?label=Release%20CI&style=flat-square" /></a>
+  <a href="https://github.com/SaviaOS/saviaOS/releases/latest"><img alt="Última Release" src="https://img.shields.io/github/v/release/SaviaOS/saviaOS?color=E55935&label=SaviaOS&style=flat-square" /></a>
+  <a href="https://github.com/SaviaOS/saviaOS/actions/workflows/release.yml"><img alt="Pipeline de Release" src="https://img.shields.io/github/actions/workflow/status/SaviaOS/saviaOS/release.yml?label=Release%20CI&style=flat-square" /></a>
 </p>
 
 ---
 
 ## Descarga de la Imagen (Releases Oficiales)
 
-Descarga siempre la versión más reciente directamente en [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/savia/releases/latest):
+Descarga siempre la versión más reciente directamente en [**GitHub Releases (`latest`)**](https://github.com/SaviaOS/saviaOS/releases/latest):
 
 | Arquitectura | Dónde usar | Archivos en la Release |
 | :--- | :--- | :--- |
 | **Intel / AMD (`x86_64`)** | PCs y portátiles Intel / AMD (UEFI y Legacy BIOS), VirtualBox, VMware, Proxmox | `saviaos-vX.Y.Z-intel-x86_64.iso` + `saviaos-update-vX.Y.Z-amd64.tar.gz` |
 | **ARM64 (`aarch64`)** | Mac Apple Silicon (UTM / QEMU), VMs y equipos ARM64 (UEFI) | `saviaos-vX.Y.Z-arm64.iso` + `saviaos-update-vX.Y.Z-arm64.tar.gz` |
 
-> También hay una release dedicada **Intel / x86_64** disponible en [`v0.1.0-intel`](https://github.com/SaviaOS/savia/releases/tag/v0.1.0-intel).
+> También hay una release dedicada **Intel / x86_64** disponible en [`v0.1.0-intel`](https://github.com/SaviaOS/saviaOS/releases/tag/v0.1.0-intel).
+> ¿Quieres unirte a la malla P2P o usar el Chat desde **macOS o Windows** sin instalar Linux? Usa [**Savia Companion**](https://github.com/SaviaOS/savia-companion).
 
 Verifica la integridad con el archivo `SHA256SUMS.txt` incluido en la release:
 

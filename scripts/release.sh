@@ -52,4 +52,4 @@ git tag -a "$TAG" -m "SaviaOS ${TAG}"
 echo "==> Enviando branch main e tag ${TAG} para o GitHub..."
 git -c http.postBuffer=524288000 -c http.version=HTTP/1.1 push origin main "$TAG"
 
-echo "==> Release ${TAG} disparada! Acompanhe em: https://github.com/SaviaOS/savia/actions"
+echo "==> Release ${TAG} disparada! Acompanhe em: https://github.com/SaviaOS/saviaOS/actions"

@@ -1,6 +1,6 @@
 {
   "schema": "saviaos.catalog.v1",
-  "repo": "https://github.com/SaviaOS/savia",
+  "repo": "https://github.com/SaviaOS/saviaOS",
   "updated_at": "2026-12-23",
   "models": [
     {
