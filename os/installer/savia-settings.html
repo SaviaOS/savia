@@ -114,6 +114,120 @@
     .wall-card.active { border-color: #e55935; }
     .wall-card img { width: 100%; height: 108px; object-fit: cover; display: block; }
     .wall-meta { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; }
+
+    /* Conectores MCP Hub (useLambda + Antigravity style) */
+    .mcp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .mcp-head-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .mcp-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mcp-search {
+      flex: 1; min-width: 180px; display: flex; align-items: center; gap: 8px;
+      padding: 0 10px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--card);
+    }
+    .mcp-search svg { width: 14px; height: 14px; color: var(--muted); flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; }
+    .mcp-search input { border: none; background: transparent; padding: 0; height: 100%; font-size: 12.5px; color: var(--text); flex: 1; }
+    .mcp-shelves { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mcp-shelf {
+      padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text-2); font-size: 12px; font-weight: 500;
+      cursor: pointer; font-family: inherit; transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .mcp-shelf:hover { background: var(--active); color: var(--text); }
+    .mcp-shelf.active { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); font-weight: 600; }
+    .mcp-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: 9px; font-size: 12.5px; line-height: 1.4;
+      border: 1px solid var(--border-strong); background: var(--card);
+    }
+    .mcp-banner.ok { background: rgba(34,197,94,0.10); border-color: rgba(34,197,94,0.35); color: #16a34a; }
+    :root:not([data-theme="light"]) .mcp-banner.ok { color: #4ade80; }
+    .mcp-banner.err { background: rgba(239,68,68,0.10); border-color: rgba(239,68,68,0.35); color: #dc2626; }
+    :root:not([data-theme="light"]) .mcp-banner.err { color: #f87171; }
+    .mcp-banner.info { background: rgba(229,89,53,0.10); border-color: rgba(229,89,53,0.35); color: #e55935; }
+    :root:not([data-theme="light"]) .mcp-banner.info { color: #f4a158; }
+    .mcp-banner-x { background: transparent; border: none; color: inherit; cursor: pointer; font-size: 15px; padding: 0 4px; opacity: 0.75; }
+    .mcp-banner-x:hover { opacity: 1; }
+    .mcp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .mcp-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 13px 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .mcp-card:hover { border-color: var(--border-strong); }
+    .mcp-card.connected { border-color: rgba(34,197,94,0.32); }
+    .mcp-card-top { display: flex; align-items: flex-start; gap: 11px; }
+    .mcp-logo-box {
+      width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); user-select: none;
+    }
+    .mcp-logo-box img { object-fit: contain; display: block; pointer-events: none; }
+    .mcp-card-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .mcp-card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mcp-card-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mcp-card-desc {
+      font-size: 12px; color: var(--text-2); line-height: 1.42;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .mcp-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; border-top: 1px solid var(--border); }
+    .mcp-card-btns { display: flex; align-items: center; gap: 6px; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn.accent { background: #e55935; border-color: #e55935; color: #ffffff; font-weight: 600; }
+    .btn.accent:hover { opacity: 0.92; }
+    .btn.danger { color: #ef4444; border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.08); }
+    .btn.danger:hover { background: rgba(239,68,68,0.16); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .pill.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); color: #d97706; }
+    :root:not([data-theme="light"]) .pill.warn { color: #fbbf24; }
+    .pill.err { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.35); color: #dc2626; }
+    :root:not([data-theme="light"]) .pill.err { color: #f87171; }
+    .mcp-switch {
+      width: 34px; height: 20px; border-radius: 99px; border: 1px solid var(--border-strong);
+      background: var(--side); position: relative; cursor: pointer; padding: 0; flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .mcp-switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      border-radius: 99px; background: var(--text-2); transition: transform 140ms ease, background 140ms ease;
+    }
+    .mcp-switch.on { background: #22c55e; border-color: #22c55e; }
+    .mcp-switch.on::after { transform: translateX(14px); background: #ffffff; }
+    .mcp-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .mcp-mode-card {
+      text-align: left; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text); cursor: pointer; font-family: inherit;
+      display: flex; flex-direction: column; gap: 4px; transition: border-color 120ms ease, background 120ms ease;
+    }
+    .mcp-mode-card:hover { background: var(--side); }
+    .mcp-mode-card.active { border-color: #e55935; background: rgba(229,89,53,0.09); }
+    .mcp-mode-title { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mcp-mode-sub { font-size: 11.5px; color: var(--text-2); line-height: 1.38; }
+    .mcp-field { display: flex; flex-direction: column; gap: 5px; }
+    .mcp-field label { font-size: 12px; font-weight: 500; color: var(--text-2); }
+    .mcp-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    select.mcp-sel, textarea.mcp-code {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text); font-size: 12.5px; font-family: inherit;
+    }
+    textarea.mcp-code { font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.48; resize: vertical; min-height: 92px; }
+    .mcp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); cursor: pointer; user-select: none; }
+    .mcp-check input[type="checkbox"] { flex: 0; width: 15px; height: 15px; accent-color: #e55935; cursor: pointer; }
+    details.mcp-adv { border-top: 1px solid var(--border); padding-top: 10px; }
+    details.mcp-adv summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--text-2); user-select: none; }
+    details.mcp-adv[open] summary { margin-bottom: 11px; color: var(--text); }
+    .mcp-tools-list {
+      max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      padding-right: 2px;
+    }
+    .mcp-tools-list::-webkit-scrollbar { width: 5px; }
+    .mcp-tools-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    .mcp-tool-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .mcp-tool-name { font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; color: var(--text); }
+    .mcp-tool-desc { font-size: 11.5px; color: var(--text-2); margin-top: 2px; line-height: 1.38; }
+    .mcp-empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--border-strong); border-radius: 10px; }
   </style>
 </head>
 <body>
@@ -122,6 +236,10 @@
       <button id="s-ai" class="active" onclick="tab('ai')">
         <svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>
         Motores de IA
+      </button>
+      <button id="s-mcp" onclick="tab('mcp')">
+        <svg viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+        Conectores MCP
       </button>
       <button id="s-dock" onclick="tab('dock')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -148,61 +266,934 @@
   </div>
 
   <script>
-    let cur = 'ai';
+    const VALID_TABS = ['ai', 'mcp', 'dock', 'containers', 'vpn', 'network', 'system'];
+    const _initTab = (new URLSearchParams(location.search).get('tab') || '').toLowerCase();
+    let cur = VALID_TABS.includes(_initTab) ? _initTab : 'ai';
     let info = null;
     let cat = null;
     let engInfo = null;
+    let mcpData = { servers: [], presets: [], brands: {} };
+    let mcpView = 'catalog';
+    let mcpShelf = 'all';
+    let mcpSearch = '';
+    let mcpBanner = null;
+    let mcpBusyId = '';
+    let mcpOauthPoll = null;
+    let mcpDraft = null;
+    let mcpToolSearch = '';
+    let mcpToolOut = null;
+    let mcpImportDraft = { rawJson: '', permissionMode: 'request_review', scope: 'global', allowLocalhost: false };
     let theme = 'dark';
+    let osLoc = null;
     let updInfo = null;
     let updBusy = false;
     let dockTimer = null;
+    let pollTimer = null;
+
+    function syncSidebarActive() {
+      document.querySelectorAll('.side button').forEach(b => b.classList.remove('active'));
+      const btn = document.getElementById('s-' + cur);
+      if (btn) btn.classList.add('active');
+    }
+    syncSidebarActive();
 
     function esc(s) {
       return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
     async function load() {
-      const [sRes, tRes, cRes, eRes, uRes] = await Promise.all([
-        fetch('/api/settings'), fetch('/api/theme'), fetch('/api/catalog'), fetch('/api/engines'),
-        fetch('/api/system/update').catch(() => null),
+      const [sRes, tRes, cRes, eRes, lRes, mRes, uRes] = await Promise.all([
+        fetch('/api/settings'), fetch('/api/theme'), fetch('/api/catalog'), fetch('/api/engines'), fetch('/api/locale'), fetch('/api/mcp/servers'), fetch('/api/system/update').catch(() => null),
       ]);
       info = await sRes.json();
       const td = await tRes.json();
       cat = await cRes.json();
       engInfo = await eRes.json();
+      osLoc = await lRes.json();
       if (uRes && uRes.ok) { try { updInfo = await uRes.json(); } catch (_) {} }
+      try {
+        const md = await mRes.json();
+        if (md && md.ok) mcpData = { servers: md.servers || [], presets: md.presets || [], brands: md.brands || {} };
+      } catch (_) {}
       theme = td.theme || 'dark';
       document.documentElement.dataset.theme = theme;
       render();
+      clearTimeout(pollTimer);
+      const activeDl = ((cat && cat.models) || []).some(m => m.job && (m.job.status === 'downloading' || m.job.status === 'importing'));
+      if (activeDl && cur === 'ai') {
+        pollTimer = setTimeout(load, 1400);
+      }
     }
     async function checkSystemUpdate() {
       updBusy = true; render();
-      try {
-        const res = await fetch('/api/system/update?check=1');
-        updInfo = await res.json();
-      } catch (e) {
-        updInfo = { ok: false, error: String(e), current_version: (updInfo && updInfo.current_version) || '0.1.0' };
-      }
+      try { updInfo = await (await fetch('/api/system/update?check=1')).json(); }
+      catch (e) { updInfo = { ok: false, error: String(e), current_version: (updInfo && updInfo.current_version) || '0.2.0-beta.4' }; }
       updBusy = false; render();
     }
     async function toggleAutoUpdate() {
       const next = !(updInfo ? updInfo.auto_update !== false : true);
-      await fetch('/api/system/update/config', {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ auto_update: next }),
-      });
-      if (!updInfo) updInfo = { ok: true, current_version: '0.1.0' };
-      updInfo.auto_update = next;
-      render();
+      await fetch('/api/system/update/config', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ auto_update: next }) });
+      if (!updInfo) updInfo = { ok: true, current_version: '0.2.0-beta.4' };
+      updInfo.auto_update = next; render();
     }
     async function applySystemUpdate() {
       updBusy = true; render();
-      try {
-        const res = await fetch('/api/system/update/apply', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
-        updInfo = await res.json();
-      } catch (e) {
-        updInfo = { ok: false, error: String(e), current_version: (updInfo && updInfo.current_version) || '0.1.0' };
-      }
+      try { updInfo = await (await fetch('/api/system/update/apply', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' })).json(); }
+      catch (e) { updInfo = { ok: false, error: String(e), current_version: (updInfo && updInfo.current_version) || '0.2.0-beta.4' }; }
       updBusy = false; render();
+    }
+    async function reloadMcp(silent) {
+      try {
+        const md = await (await fetch('/api/mcp/servers')).json();
+        if (md && md.ok) {
+          mcpData = { servers: md.servers || [], presets: md.presets || [], brands: md.brands || {} };
+          if (!silent && cur === 'mcp') render();
+        }
+      } catch (_) {}
+    }
+
+    // -------------------- Conectores MCP Helpers --------------------
+    function mcpIsConnected(srv) {
+      if (!srv) return false;
+      return srv.authMode === 'oauth' ? !!srv.oauthConnected : !!srv.verified;
+    }
+    function mcpModeLabel(mode) {
+      return mode === 'read_only' ? 'Leitura' : (mode === 'auto' ? 'Auto' : 'Revisão');
+    }
+    function mcpLogoHtml(brandId, sizePx) {
+      const sz = sizePx || 38;
+      const asset = (mcpData.brands || {})[brandId];
+      const bg = (asset && asset.surface) || 'var(--side)';
+      if (asset) {
+        const fname = (theme !== 'light' && asset.dark) ? asset.dark : asset.light;
+        const w = asset.wide ? Math.round(sz * 0.76) : Math.round(sz * 0.58);
+        const h = Math.round(sz * 0.58);
+        return `<div class="mcp-logo-box" style="width:${sz}px;height:${sz}px;background:${bg};"><img src="/icons/mcp/${esc(fname)}" alt="" style="width:${w}px;height:${h}px;" /></div>`;
+      }
+      const ico = Math.round(sz * 0.52);
+      return `<div class="mcp-logo-box" style="width:${sz}px;height:${sz}px;background:${bg};color:var(--text-2);"><svg width="${ico}" height="${ico}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></div>`;
+    }
+    function mcpFindServerForPreset(presetId) {
+      return (mcpData.servers || []).find(s => s.presetId === presetId || s.id === presetId) || null;
+    }
+    function mcpSetBanner(kind, text) {
+      mcpBanner = text ? { kind, text } : null;
+      if (cur === 'mcp') render();
+    }
+    function mcpSetShelf(s) {
+      mcpShelf = s;
+      render();
+    }
+    function mcpOnSearch(val) {
+      mcpSearch = val || '';
+      const host = document.getElementById('mcp-grid-host');
+      if (host) host.innerHTML = renderMcpCatalogGrid();
+    }
+    function mcpOnToolSearch(val) {
+      mcpToolSearch = val || '';
+      const host = document.getElementById('mcp-tools-host');
+      if (host) host.innerHTML = renderMcpToolsList();
+    }
+    function mcpOpenCatalog() {
+      mcpView = 'catalog';
+      mcpDraft = null;
+      mcpToolOut = null;
+      mcpToolSearch = '';
+      render();
+    }
+    function mcpOpenImport() {
+      mcpView = 'import';
+      mcpBanner = null;
+      render();
+    }
+    function mcpOpenNewCustom() {
+      mcpBanner = null;
+      mcpToolOut = null;
+      mcpToolSearch = '';
+      mcpDraft = {
+        id: '', presetId: '', brandId: 'custom', name: '', description: '',
+        transport: 'http', url: 'https://', command: 'npx', argsStr: '',
+        authMode: 'bearer', permissionMode: 'request_review', scope: 'global',
+        allowLocalhost: false, bearerToken: '', basicUsername: '', basicPassword: '',
+        headersText: '', envMap: {}, extraEnvText: '', envTemplate: [], setupHint: '', docsUrl: '',
+      };
+      mcpView = 'detail';
+      render();
+    }
+    function mcpOpenPreset(presetId) {
+      const p = (mcpData.presets || []).find(x => x.id === presetId);
+      const existing = mcpFindServerForPreset(presetId);
+      if (!p && !existing) return;
+      mcpBanner = null;
+      mcpToolOut = null;
+      mcpToolSearch = '';
+      const src = existing || p;
+      mcpDraft = {
+        id: existing ? existing.id : '',
+        presetId: p ? p.id : (existing.presetId || ''),
+        brandId: (existing && existing.brandId) || (p && p.brandId) || 'custom',
+        name: src.name || '',
+        description: src.description || (p ? p.description : ''),
+        transport: src.transport || 'http',
+        url: src.url || (p ? p.url || '' : ''),
+        command: src.command || (p ? p.command || '' : ''),
+        argsStr: Array.isArray(src.args) ? src.args.join(' ') : '',
+        authMode: src.authMode || (p ? p.authMode : 'none'),
+        permissionMode: src.permissionMode || (p ? p.defaultPermissionMode : 'request_review') || 'request_review',
+        scope: (existing && existing.scope) || 'global',
+        allowLocalhost: !!(existing && existing.allowLocalhost),
+        bearerToken: '',
+        basicUsername: (existing && existing.basicUsername) || '',
+        basicPassword: '',
+        headersText: '',
+        envMap: {},
+        extraEnvText: '',
+        envTemplate: (p && p.envTemplate) || [],
+        setupHint: (p && p.setupHint) || '',
+        docsUrl: (p && p.docsUrl) || '',
+      };
+      mcpView = 'detail';
+      render();
+    }
+    function mcpOpenServer(serverId) {
+      const s = (mcpData.servers || []).find(x => x.id === serverId);
+      if (!s) return;
+      if (s.presetId) { mcpOpenPreset(s.presetId); return; }
+      mcpBanner = null;
+      mcpToolOut = null;
+      mcpToolSearch = '';
+      mcpDraft = {
+        id: s.id, presetId: '', brandId: s.brandId || 'custom',
+        name: s.name || '', description: s.description || '',
+        transport: s.transport || 'http', url: s.url || '',
+        command: s.command || '', argsStr: (s.args || []).join(' '),
+        authMode: s.authMode || 'none', permissionMode: s.permissionMode || 'request_review',
+        scope: s.scope || 'global', allowLocalhost: !!s.allowLocalhost,
+        bearerToken: '', basicUsername: s.basicUsername || '', basicPassword: '',
+        headersText: '', envMap: {}, extraEnvText: '', envTemplate: [], setupHint: '', docsUrl: '',
+      };
+      mcpView = 'detail';
+      render();
+    }
+    function mcpReadDraftFromDom() {
+      if (!mcpDraft) return;
+      const g = id => { const el = document.getElementById(id); return el ? el.value : null; };
+      const c = id => { const el = document.getElementById(id); return el ? !!el.checked : null; };
+      if (g('mcp-name') !== null) mcpDraft.name = g('mcp-name');
+      if (g('mcp-transport') !== null) mcpDraft.transport = g('mcp-transport');
+      if (g('mcp-url') !== null) mcpDraft.url = g('mcp-url');
+      if (g('mcp-command') !== null) mcpDraft.command = g('mcp-command');
+      if (g('mcp-args') !== null) mcpDraft.argsStr = g('mcp-args');
+      if (g('mcp-auth') !== null) mcpDraft.authMode = g('mcp-auth');
+      if (g('mcp-scope') !== null) mcpDraft.scope = g('mcp-scope');
+      if (c('mcp-localhost') !== null) mcpDraft.allowLocalhost = c('mcp-localhost');
+      if (g('mcp-bearer') !== null) mcpDraft.bearerToken = g('mcp-bearer');
+      if (g('mcp-buser') !== null) mcpDraft.basicUsername = g('mcp-buser');
+      if (g('mcp-bpass') !== null) mcpDraft.basicPassword = g('mcp-bpass');
+      if (g('mcp-headers') !== null) mcpDraft.headersText = g('mcp-headers');
+      if (g('mcp-extra-env') !== null) mcpDraft.extraEnvText = g('mcp-extra-env');
+      (mcpDraft.envTemplate || []).forEach(f => {
+        const v = g('mcp-env-' + f.key);
+        if (v !== null) mcpDraft.envMap[f.key] = v;
+      });
+    }
+    function mcpSetDraftPerm(mode) {
+      mcpReadDraftFromDom();
+      if (!mcpDraft) return;
+      mcpDraft.permissionMode = mode;
+      render();
+    }
+    function mcpSetDraftField(field, val) {
+      mcpReadDraftFromDom();
+      if (!mcpDraft) return;
+      mcpDraft[field] = val;
+      render();
+    }
+    function mcpBuildPayloadFromDraft() {
+      mcpReadDraftFromDom();
+      const d = mcpDraft;
+      const headers = {};
+      (d.headersText || '').split('\n').forEach(line => {
+        const idx = line.indexOf(':');
+        if (idx > 0) {
+          const k = line.slice(0, idx).trim();
+          const v = line.slice(idx + 1).trim();
+          if (k && v) headers[k] = v;
+        }
+      });
+      const env = {};
+      Object.entries(d.envMap || {}).forEach(([k, v]) => {
+        if (String(v || '').trim()) env[k] = String(v).trim();
+      });
+      (d.extraEnvText || '').split('\n').forEach(line => {
+        const idx = line.indexOf('=');
+        if (idx > 0) {
+          const k = line.slice(0, idx).trim();
+          const v = line.slice(idx + 1).trim();
+          if (k && v) env[k] = v;
+        }
+      });
+      const args = (d.argsStr || '').trim() ? (d.argsStr || '').trim().split(/\s+/) : [];
+      return {
+        id: d.id || undefined,
+        presetId: d.presetId || '',
+        name: (d.name || '').trim(),
+        description: d.description || '',
+        transport: d.transport,
+        url: d.transport === 'stdio' ? '' : (d.url || '').trim(),
+        command: d.transport === 'stdio' ? (d.command || '').trim() : '',
+        args: d.transport === 'stdio' ? args : [],
+        authMode: d.transport === 'stdio' ? 'none' : d.authMode,
+        permissionMode: d.permissionMode,
+        scope: d.scope,
+        allowLocalhost: !!d.allowLocalhost,
+        bearerToken: (d.bearerToken || '').trim() || undefined,
+        basicUsername: (d.basicUsername || '').trim(),
+        basicPassword: (d.basicPassword || '').trim() || undefined,
+        headers: Object.keys(headers).length ? headers : undefined,
+        env: Object.keys(env).length ? env : undefined,
+      };
+    }
+    async function mcpSaveDraft(andTest) {
+      if (!mcpDraft) return null;
+      const payload = mcpBuildPayloadFromDraft();
+      mcpBusyId = 'save';
+      mcpBanner = null;
+      render();
+      try {
+        const res = await fetch('/api/mcp/servers', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+        });
+        const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || 'Falha ao salvar conector.');
+        mcpData.servers = d.servers || mcpData.servers;
+        mcpDraft.id = d.server.id;
+        mcpDraft.bearerToken = '';
+        mcpDraft.basicPassword = '';
+        mcpDraft.headersText = '';
+        mcpDraft.envMap = {};
+        mcpDraft.extraEnvText = '';
+        if (andTest) {
+          mcpBusyId = d.server.id;
+          render();
+          await mcpTestServer(d.server.id, true);
+        } else {
+          mcpSetBanner('ok', `Conector "${d.server.name}" salvo com sucesso.`);
+        }
+        return d.server;
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+        return null;
+      } finally {
+        mcpBusyId = '';
+        render();
+      }
+    }
+    function mcpStartOauthPolling(serverId, serverName) {
+      clearInterval(mcpOauthPoll);
+      let tries = 0;
+      mcpOauthPoll = setInterval(async () => {
+        tries += 1;
+        if (tries > 60) { clearInterval(mcpOauthPoll); return; }
+        await reloadMcp(true);
+        const srv = (mcpData.servers || []).find(s => s.id === serverId);
+        if (srv && srv.oauthConnected) {
+          clearInterval(mcpOauthPoll);
+          mcpSetBanner('ok', `${serverName} conectado via OAuth 2.1 (${srv.toolsCount || 0} ferramentas descobertas).`);
+        }
+      }, 2000);
+    }
+    async function mcpQuickOauthPreset(presetId) {
+      const p = (mcpData.presets || []).find(x => x.id === presetId);
+      if (!p) return;
+      mcpBusyId = presetId;
+      mcpBanner = null;
+      render();
+      try {
+        let srv = mcpFindServerForPreset(presetId);
+        if (!srv) {
+          const r1 = await fetch('/api/mcp/servers', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+              presetId: p.id, name: p.name, description: p.description,
+              transport: p.transport, url: p.url, authMode: p.authMode,
+              permissionMode: p.defaultPermissionMode || 'request_review', scope: 'global',
+            }),
+          });
+          const d1 = await r1.json();
+          if (!r1.ok || !d1.ok) throw new Error(d1.error || 'Erro ao criar conector.');
+          srv = d1.server;
+          mcpData.servers = d1.servers || mcpData.servers;
+        }
+        await mcpStartOauthForServer(srv.id, srv.name);
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      } finally {
+        mcpBusyId = '';
+        render();
+      }
+    }
+    async function mcpStartOauthFromDetail() {
+      const srv = await mcpSaveDraft(false);
+      if (!srv) return;
+      await mcpStartOauthForServer(srv.id, srv.name);
+    }
+    async function mcpStartOauthForServer(serverId, serverName) {
+      mcpBusyId = serverId;
+      render();
+      try {
+        const res = await fetch('/api/mcp/oauth/start', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id: serverId, openBrowser: true }),
+        });
+        const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || 'Falha ao iniciar OAuth 2.1.');
+        mcpSetBanner('info', `Abrimos o navegador para autorizar "${serverName}". Assim que você aprovar, o Savia atualiza automaticamente.`);
+        mcpStartOauthPolling(serverId, serverName);
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      } finally {
+        mcpBusyId = '';
+        render();
+      }
+    }
+    async function mcpOauthLogout(serverId) {
+      mcpBusyId = serverId;
+      render();
+      try {
+        const res = await fetch('/api/mcp/oauth/logout', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id: serverId }),
+        });
+        const d = await res.json();
+        if (d.servers) mcpData.servers = d.servers;
+        mcpSetBanner('info', 'Sessão OAuth desconectada.');
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      } finally {
+        mcpBusyId = '';
+        render();
+      }
+    }
+    async function mcpToggleServer(serverId, nextEnabled) {
+      try {
+        const res = await fetch('/api/mcp/toggle', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id: serverId, enabled: nextEnabled }),
+        });
+        const d = await res.json();
+        if (d.servers) mcpData.servers = d.servers;
+        render();
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      }
+    }
+    async function mcpTestServer(serverId, keepBusy) {
+      if (!keepBusy) { mcpBusyId = serverId; render(); }
+      try {
+        const res = await fetch('/api/mcp/test', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id: serverId }),
+        });
+        const d = await res.json();
+        if (d.servers) mcpData.servers = d.servers;
+        if (d.ok) {
+          mcpSetBanner('ok', `${d.serverName || serverId} verificado: ${d.toolsCount} ferramenta(s) descoberta(s) em ${d.latencyMs || 0} ms.`);
+        } else {
+          mcpSetBanner('err', d.error || 'Falha ao conectar no servidor MCP.');
+        }
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      } finally {
+        if (!keepBusy) { mcpBusyId = ''; render(); }
+      }
+    }
+    async function mcpDeleteServer(serverId) {
+      try {
+        const res = await fetch('/api/mcp/delete', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id: serverId }),
+        });
+        const d = await res.json();
+        if (d.servers) mcpData.servers = d.servers;
+        mcpView = 'catalog';
+        mcpDraft = null;
+        mcpSetBanner('info', 'Conector removido.');
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      }
+    }
+    async function mcpRunToolQuick(serverId, toolName) {
+      mcpToolOut = { toolName, loading: true };
+      render();
+      try {
+        const res = await fetch('/api/mcp/call', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ serverId, toolName, arguments: {} }),
+        });
+        const d = await res.json();
+        mcpToolOut = { toolName, ok: !!d.ok, ms: d.ms, text: d.text || '', error: d.error || '' };
+      } catch (e) {
+        mcpToolOut = { toolName, ok: false, error: e.message || String(e) };
+      }
+      render();
+    }
+    async function mcpSubmitImport() {
+      const rawEl = document.getElementById('mcp-import-raw');
+      const modeEl = document.getElementById('mcp-import-mode');
+      const scopeEl = document.getElementById('mcp-import-scope');
+      const locEl = document.getElementById('mcp-import-loc');
+      const rawJson = rawEl ? rawEl.value : mcpImportDraft.rawJson;
+      mcpImportDraft = {
+        rawJson,
+        permissionMode: modeEl ? modeEl.value : 'request_review',
+        scope: scopeEl ? scopeEl.value : 'global',
+        allowLocalhost: locEl ? !!locEl.checked : false,
+      };
+      mcpBusyId = 'import';
+      mcpBanner = null;
+      render();
+      try {
+        const res = await fetch('/api/mcp/import', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({
+            rawJson: mcpImportDraft.rawJson,
+            defaultPermissionMode: mcpImportDraft.permissionMode,
+            defaultScope: mcpImportDraft.scope,
+            allowLocalhost: mcpImportDraft.allowLocalhost,
+          }),
+        });
+        const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || 'Falha ao importar JSON / CLI.');
+        mcpData.servers = d.servers || mcpData.servers;
+        mcpImportDraft.rawJson = '';
+        mcpView = 'catalog';
+        mcpSetBanner('ok', `${d.importedCount} conector(es) importado(s) com sucesso! Clique em Conectar ou Testar para descobrir as ferramentas.`);
+      } catch (e) {
+        mcpSetBanner('err', e.message || String(e));
+      } finally {
+        mcpBusyId = '';
+        render();
+      }
+    }
+    function renderMcpBannerHtml() {
+      if (!mcpBanner) return '';
+      return `<div class="mcp-banner ${esc(mcpBanner.kind)}"><span>${esc(mcpBanner.text)}</span><button class="mcp-banner-x" onclick="mcpSetBanner(null,'')" title="Fechar">×</button></div>`;
+    }
+    function renderMcpCatalogGrid() {
+      const q = (mcpSearch || '').trim().toLowerCase();
+      const presets = mcpData.presets || [];
+      const servers = mcpData.servers || [];
+      const presetIds = new Set(presets.map(p => p.id));
+      const customServers = servers.filter(s => !s.presetId || !presetIds.has(s.presetId));
+
+      const cards = [];
+
+      customServers.forEach(s => {
+        const conn = mcpIsConnected(s);
+        if (mcpShelf === 'connected' && !conn) return;
+        if (mcpShelf !== 'all' && mcpShelf !== 'connected') return;
+        if (q && !(`${s.name} ${s.description} ${s.url} ${s.command}`.toLowerCase().includes(q))) return;
+        const busy = mcpBusyId === s.id;
+        const badge = conn
+          ? `<span class="pill on">Conectado${s.toolsCount ? ' · ' + s.toolsCount + ' tools' : ''}</span>`
+          : (s.lastError ? `<span class="pill err">Erro</span>` : `<span class="pill off">${esc((s.transport || 'http').toUpperCase())}</span>`);
+        const leftMeta = `${mcpModeLabel(s.permissionMode)} · ${s.transport === 'stdio' ? 'Stdio' : (s.authMode === 'oauth' ? 'OAuth' : s.transport.toUpperCase())}`;
+        cards.push(`
+          <div class="mcp-card${conn ? ' connected' : ''}">
+            <div class="mcp-card-top">
+              ${mcpLogoHtml(s.brandId || 'custom', 38)}
+              <div class="mcp-card-meta">
+                <div class="mcp-card-title-row">
+                  <span class="mcp-card-name" title="${esc(s.name)}">${esc(s.name)}</span>
+                  ${badge}
+                </div>
+                <div class="mcp-card-desc">${esc(s.description || s.url || (s.command + ' ' + (s.args || []).join(' ')))}</div>
+              </div>
+            </div>
+            <div class="mcp-card-foot">
+              <span class="muted">${esc(leftMeta)}</span>
+              <div class="mcp-card-btns">
+                <button class="mcp-switch ${s.enabled ? 'on' : ''}" title="${s.enabled ? 'Desativar' : 'Ativar'}" onclick="mcpToggleServer('${esc(s.id)}', ${!s.enabled})"></button>
+                <button class="btn sm" ${busy ? 'disabled' : ''} onclick="mcpTestServer('${esc(s.id)}', false)">${busy ? '...' : 'Testar'}</button>
+                <button class="btn sm" onclick="mcpOpenServer('${esc(s.id)}')">Gerenciar</button>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+
+      presets.forEach(p => {
+        const s = mcpFindServerForPreset(p.id);
+        const conn = mcpIsConnected(s);
+        if (mcpShelf === 'connected' && !conn) return;
+        if (mcpShelf !== 'all' && mcpShelf !== 'connected' && p.category !== mcpShelf) return;
+        if (q && !(`${p.name} ${p.vendor} ${p.description} ${p.category}`.toLowerCase().includes(q))) return;
+        const busy = mcpBusyId === p.id || (s && mcpBusyId === s.id);
+        let badge = '';
+        if (conn) {
+          badge = `<span class="pill on">Conectado${s.toolsCount ? ' · ' + s.toolsCount : ''}</span>`;
+        } else if (s && s.lastError) {
+          badge = `<span class="pill err">Erro</span>`;
+        } else if (s) {
+          badge = `<span class="pill warn">Configurado</span>`;
+        } else {
+          const tag = p.authMode === 'oauth' ? 'OAuth 1-clique' : (p.transport === 'stdio' ? 'Stdio' : 'Token');
+          badge = `<span class="pill off">${tag}</span>`;
+        }
+        const leftMeta = s
+          ? `${mcpModeLabel(s.permissionMode)} · ${p.vendor}`
+          : `${p.vendor} · ${p.transport === 'stdio' ? 'Local' : 'Remoto'}`;
+        let btns = '';
+        if (s && conn) {
+          btns = `
+            <button class="mcp-switch ${s.enabled ? 'on' : ''}" title="${s.enabled ? 'Desativar' : 'Ativar'}" onclick="mcpToggleServer('${esc(s.id)}', ${!s.enabled})"></button>
+            <button class="btn sm" ${busy ? 'disabled' : ''} onclick="mcpTestServer('${esc(s.id)}', false)">${busy ? '...' : 'Testar'}</button>
+            <button class="btn sm" onclick="mcpOpenPreset('${esc(p.id)}')">Gerenciar</button>`;
+        } else if (p.authMode === 'oauth') {
+          btns = `
+            <button class="btn sm" onclick="mcpOpenPreset('${esc(p.id)}')">Config</button>
+            <button class="btn sm accent" ${busy ? 'disabled' : ''} onclick="mcpQuickOauthPreset('${esc(p.id)}')">${busy ? 'Abrindo...' : 'Conectar'}</button>`;
+        } else {
+          btns = `<button class="btn sm ${s ? '' : 'primary'}" onclick="mcpOpenPreset('${esc(p.id)}')">${s ? 'Gerenciar' : 'Configurar'}</button>`;
+        }
+        cards.push(`
+          <div class="mcp-card${conn ? ' connected' : ''}">
+            <div class="mcp-card-top">
+              ${mcpLogoHtml(p.brandId || p.id, 38)}
+              <div class="mcp-card-meta">
+                <div class="mcp-card-title-row">
+                  <span class="mcp-card-name" title="${esc(p.name)}">${esc(p.name)}</span>
+                  ${badge}
+                </div>
+                <div class="mcp-card-desc">${esc(p.description)}</div>
+              </div>
+            </div>
+            <div class="mcp-card-foot">
+              <span class="muted">${esc(leftMeta)}</span>
+              <div class="mcp-card-btns">${btns}</div>
+            </div>
+          </div>
+        `);
+      });
+
+      if (!cards.length) {
+        return `<div class="mcp-empty">Nenhum conector encontrado para este filtro. Use <strong>+ Customizado</strong> ou <strong>Importar JSON / CLI</strong>.</div>`;
+      }
+      return `<div class="mcp-grid">${cards.join('')}</div>`;
+    }
+    function renderMcpToolsList() {
+      const srv = mcpDraft && mcpDraft.id ? (mcpData.servers || []).find(s => s.id === mcpDraft.id) : null;
+      if (!srv) return '';
+      const q = (mcpToolSearch || '').trim().toLowerCase();
+      const tools = (srv.tools || []).filter(t => !q || (`${t.name} ${t.description}`).toLowerCase().includes(q));
+      if (!tools.length) {
+        return `<div class="mcp-empty">${(srv.tools || []).length ? 'Nenhuma ferramenta bate com a busca.' : 'Nenhuma ferramenta descoberta ainda. Clique em <strong>Salvar e Testar</strong> acima.'}</div>`;
+      }
+      return `<div class="mcp-tools-list">${tools.map(t => {
+        const isW = !!t.inferredWrite;
+        const badge = isW ? '<span class="pill warn">Escrita</span>' : '<span class="pill on">Leitura</span>';
+        const reqProps = (t.inputSchema && Array.isArray(t.inputSchema.required)) ? t.inputSchema.required : [];
+        const canQuick = !isW && reqProps.length === 0;
+        const testBtn = canQuick
+          ? `<button class="btn sm" onclick="mcpRunToolQuick('${esc(srv.id)}', '${esc(t.name)}')">Testar</button>`
+          : '';
+        return `
+          <div class="mcp-tool-row">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="mcp-tool-name">${esc(t.name)}</span>
+                ${badge}
+              </div>
+              ${t.description ? `<div class="mcp-tool-desc">${esc(t.description)}</div>` : ''}
+            </div>
+            ${testBtn}
+          </div>`;
+      }).join('')}</div>`;
+    }
+    function renderMcpTab() {
+      const servers = mcpData.servers || [];
+      const presets = mcpData.presets || [];
+      const connectedCount = servers.filter(mcpIsConnected).length;
+
+      if (mcpView === 'import') {
+        return `
+          <div class="row">
+            <button class="btn sm" onclick="mcpOpenCatalog()">← Voltar ao catálogo</button>
+          </div>
+          <div>
+            <h1>Importar JSON ou CLI</h1>
+            <div class="muted">Cole o JSON de configuração do Antigravity / Claude Desktop / Cursor (<code>{"mcpServers": {...}}</code>) ou comandos <code>claude mcp add ...</code>. Wrappers <code>npx mcp-remote</code> são convertidos automaticamente para HTTP/OAuth nativo.</div>
+          </div>
+          ${renderMcpBannerHtml()}
+          <div class="card">
+            <div class="mcp-field">
+              <label for="mcp-import-raw">Configuração JSON ou comandos CLI</label>
+              <textarea id="mcp-import-raw" class="mcp-code" rows="8" placeholder='{\n  "mcpServers": {\n    "notion": { "url": "https://mcp.notion.com/mcp" }\n  }\n}\n\nou:\nclaude mcp add --transport http cloudflare https://mcp.cloudflare.com/mcp'>${esc(mcpImportDraft.rawJson || '')}</textarea>
+            </div>
+            <div class="mcp-grid-2">
+              <div class="mcp-field">
+                <label for="mcp-import-mode">Permissão padrão</label>
+                <select id="mcp-import-mode" class="mcp-sel">
+                  <option value="read_only" ${mcpImportDraft.permissionMode === 'read_only' ? 'selected' : ''}>Somente Leitura (mais seguro)</option>
+                  <option value="request_review" ${mcpImportDraft.permissionMode === 'request_review' ? 'selected' : ''}>Pedir Revisão antes de alterar</option>
+                  <option value="auto" ${mcpImportDraft.permissionMode === 'auto' ? 'selected' : ''}>Automático (leitura e escrita)</option>
+                </select>
+              </div>
+              <div class="mcp-field">
+                <label for="mcp-import-scope">Escopo inicial</label>
+                <select id="mcp-import-scope" class="mcp-sel">
+                  <option value="global" ${mcpImportDraft.scope === 'global' ? 'selected' : ''}>Global (disponível em todos os chats)</option>
+                  <option value="project_only" ${mcpImportDraft.scope === 'project_only' ? 'selected' : ''}>Sob demanda (ativar no chat)</option>
+                </select>
+              </div>
+            </div>
+            <label class="mcp-check">
+              <input id="mcp-import-loc" type="checkbox" ${mcpImportDraft.allowLocalhost ? 'checked' : ''} />
+              Permitir servidores em localhost ou rede corporativa (VPN)
+            </label>
+            <div class="row">
+              <button class="btn" onclick="mcpOpenCatalog()">Cancelar</button>
+              <button class="btn primary" ${mcpBusyId === 'import' ? 'disabled' : ''} onclick="mcpSubmitImport()">${mcpBusyId === 'import' ? 'Importando...' : 'Importar Conectores'}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (mcpView === 'detail' && mcpDraft) {
+        const d = mcpDraft;
+        const srv = d.id ? servers.find(s => s.id === d.id) : null;
+        const conn = mcpIsConnected(srv);
+        const isCustom = !d.presetId;
+        const busy = !!mcpBusyId;
+        const permCards = [
+          { id: 'read_only', title: 'Somente Leitura', sub: 'Só consulta e busca. Bloqueia qualquer alteração.' },
+          { id: 'request_review', title: 'Pedir Revisão', sub: 'Lê livremente e pede aprovação antes de criar ou alterar.' },
+          { id: 'auto', title: 'Automático', sub: 'Executa leitura e escrita direto sem pedir confirmação.' },
+        ].map(m => `
+          <button type="button" class="mcp-mode-card ${d.permissionMode === m.id ? 'active' : ''}" onclick="mcpSetDraftPerm('${m.id}')">
+            <span class="mcp-mode-title">${m.title}${d.permissionMode === m.id ? ' <span style="color:#e55935;">●</span>' : ''}</span>
+            <span class="mcp-mode-sub">${m.sub}</span>
+          </button>
+        `).join('');
+
+        let authHtml = '';
+        if (d.transport === 'stdio') {
+          const tplInputs = (d.envTemplate || []).map(f => {
+            const hasSaved = srv && (srv.envKeys || []).includes(f.key);
+            return `
+              <div class="mcp-field">
+                <label for="mcp-env-${esc(f.key)}">${esc(f.label)} ${hasSaved ? '<span class="pill on" style="margin-left:6px;">Salvo</span>' : ''}</label>
+                <input id="mcp-env-${esc(f.key)}" type="password" value="${esc((d.envMap && d.envMap[f.key]) || '')}" placeholder="${hasSaved ? 'Deixe vazio para manter o valor salvo' : esc(f.placeholder || f.key)}" />
+              </div>`;
+          }).join('');
+          authHtml = `
+            ${tplInputs}
+            <div class="mcp-field">
+              <label for="mcp-extra-env">Variáveis de ambiente extras (CHAVE=VALOR, uma por linha)</label>
+              <textarea id="mcp-extra-env" class="mcp-code" rows="3" placeholder="API_KEY=seu_token">${esc(d.extraEnvText || '')}</textarea>
+            </div>`;
+        } else if (d.authMode === 'oauth') {
+          authHtml = `
+            <div class="row" style="flex-wrap:wrap;">
+              <div>
+                <strong>Autenticação OAuth 2.1 (PKCE + DCR)</strong>
+                <div class="muted">${conn ? 'Conta conectada e pronta no Savia.' : 'Abre o navegador para login oficial em 1 clique — sem precisar gerar token manual.'}</div>
+              </div>
+              <button class="btn accent" ${busy ? 'disabled' : ''} onclick="mcpStartOauthFromDetail()">${busy ? 'Abrindo...' : (conn ? 'Reconectar OAuth' : 'Conectar com OAuth 2.1')}</button>
+            </div>
+            <div class="muted">Callback local: <code>http://127.0.0.1:7777/api/mcp/oauth/callback</code></div>`;
+        } else if (d.authMode === 'bearer') {
+          authHtml = `
+            <div class="mcp-field">
+              <label for="mcp-bearer">Bearer Token / Personal Access Token ${srv && srv.hasAuthSecret ? `<span class="pill on" style="margin-left:6px;">Salvo ${esc(srv.secretHint || '')}</span>` : ''}</label>
+              <input id="mcp-bearer" type="password" value="${esc(d.bearerToken || '')}" placeholder="${srv && srv.hasAuthSecret ? 'Deixe vazio para manter o token salvo' : 'Cole seu token de acesso aqui'}" />
+            </div>`;
+        } else if (d.authMode === 'basic') {
+          authHtml = `
+            <div class="mcp-grid-2">
+              <div class="mcp-field">
+                <label for="mcp-buser">Usuário</label>
+                <input id="mcp-buser" value="${esc(d.basicUsername || '')}" placeholder="email@empresa.com" />
+              </div>
+              <div class="mcp-field">
+                <label for="mcp-bpass">Senha / API Token</label>
+                <input id="mcp-bpass" type="password" value="${esc(d.basicPassword || '')}" placeholder="${srv && srv.hasAuthSecret ? 'Manter senha salva' : '••••••••'}" />
+              </div>
+            </div>`;
+        } else if (d.authMode === 'headers') {
+          authHtml = `
+            <div class="mcp-field">
+              <label for="mcp-headers">Headers HTTP (Chave: Valor, um por linha) ${srv && (srv.headerKeys || []).length ? `<span class="pill on" style="margin-left:6px;">Salvos: ${esc(srv.headerKeys.join(', '))}</span>` : ''}</label>
+              <textarea id="mcp-headers" class="mcp-code" rows="3" placeholder="X-API-Key: seu_token">${esc(d.headersText || '')}</textarea>
+            </div>`;
+        } else {
+          authHtml = `<div class="muted">Sem autenticação (servidor público ou protegido por rede interna).</div>`;
+        }
+
+        const endpointFields = `
+          <div class="mcp-grid-2">
+            <div class="mcp-field">
+              <label for="mcp-name">Nome do conector</label>
+              <input id="mcp-name" value="${esc(d.name || '')}" placeholder="Ex.: Meu Servidor MCP" />
+            </div>
+            <div class="mcp-field">
+              <label for="mcp-transport">Transporte</label>
+              <select id="mcp-transport" class="mcp-sel" onchange="mcpSetDraftField('transport', this.value)">
+                <option value="http" ${d.transport === 'http' ? 'selected' : ''}>Streamable HTTP (recomendado)</option>
+                <option value="sse" ${d.transport === 'sse' ? 'selected' : ''}>SSE Remoto (legado)</option>
+                <option value="stdio" ${d.transport === 'stdio' ? 'selected' : ''}>Stdio Local (subprocesso)</option>
+              </select>
+            </div>
+          </div>
+          ${d.transport === 'stdio' ? `
+            <div class="mcp-grid-2">
+              <div class="mcp-field">
+                <label for="mcp-command">Comando</label>
+                <input id="mcp-command" value="${esc(d.command || '')}" placeholder="npx, uvx, node, python3" />
+              </div>
+              <div class="mcp-field">
+                <label for="mcp-args">Argumentos (separados por espaço)</label>
+                <input id="mcp-args" value="${esc(d.argsStr || '')}" placeholder="-y @modelcontextprotocol/server-..." />
+              </div>
+            </div>
+          ` : `
+            <div class="mcp-grid-2">
+              <div class="mcp-field">
+                <label for="mcp-url">URL do servidor MCP</label>
+                <input id="mcp-url" value="${esc(d.url || '')}" placeholder="https://mcp.exemplo.com/mcp" />
+              </div>
+              <div class="mcp-field">
+                <label for="mcp-auth">Autenticação</label>
+                <select id="mcp-auth" class="mcp-sel" onchange="mcpSetDraftField('authMode', this.value)">
+                  <option value="oauth" ${d.authMode === 'oauth' ? 'selected' : ''}>OAuth 2.1 (1 clique)</option>
+                  <option value="bearer" ${d.authMode === 'bearer' ? 'selected' : ''}>Bearer Token</option>
+                  <option value="headers" ${d.authMode === 'headers' ? 'selected' : ''}>Headers customizados</option>
+                  <option value="basic" ${d.authMode === 'basic' ? 'selected' : ''}>Basic Auth</option>
+                  <option value="none" ${d.authMode === 'none' ? 'selected' : ''}>Sem autenticação</option>
+                </select>
+              </div>
+            </div>
+          `}
+          <div class="mcp-grid-2">
+            <div class="mcp-field">
+              <label for="mcp-scope">Escopo no Chat</label>
+              <select id="mcp-scope" class="mcp-sel">
+                <option value="global" ${d.scope === 'global' ? 'selected' : ''}>Global (ativo por padrão nos chats)</option>
+                <option value="project_only" ${d.scope === 'project_only' ? 'selected' : ''}>Sob demanda (ativar no seletor MCP)</option>
+              </select>
+            </div>
+            <div class="mcp-field" style="justify-content:flex-end;">
+              <label class="mcp-check" style="padding:8px 0;">
+                <input id="mcp-localhost" type="checkbox" ${d.allowLocalhost ? 'checked' : ''} />
+                Permitir rede corporativa (VPN) ou localhost
+              </label>
+            </div>
+          </div>`;
+
+        let toolOutHtml = '';
+        if (mcpToolOut) {
+          toolOutHtml = mcpToolOut.loading
+            ? `<pre>Executando ${esc(mcpToolOut.toolName)}...</pre>`
+            : `<pre style="border-color:${mcpToolOut.ok ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)'};">${esc(mcpToolOut.toolName)} (${mcpToolOut.ok ? (mcpToolOut.ms || 0) + ' ms' : 'erro'}):\n${esc(mcpToolOut.ok ? (mcpToolOut.text || '(sem saída)') : (mcpToolOut.error || 'Falha'))}</pre>`;
+        }
+
+        return `
+          <div class="row">
+            <button class="btn sm" onclick="mcpOpenCatalog()">← Voltar ao catálogo</button>
+            <div style="display:flex;align-items:center;gap:7px;">
+              ${srv && srv.oauthConnected ? `<button class="btn sm" onclick="mcpOauthLogout('${esc(srv.id)}')">Desconectar OAuth</button>` : ''}
+              ${srv ? `<button class="btn sm danger" onclick="mcpDeleteServer('${esc(srv.id)}')">Remover</button>` : ''}
+            </div>
+          </div>
+          <div class="row" style="justify-content:flex-start;gap:12px;">
+            ${mcpLogoHtml(d.brandId || 'custom', 44)}
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h1 style="margin:0;">${esc(d.name || 'Novo Conector MCP')}</h1>
+                ${srv ? (conn ? `<span class="pill on">Conectado · ${srv.toolsCount || 0} tools</span>` : `<span class="pill off">Não verificado</span>`) : '<span class="pill off">Novo</span>'}
+              </div>
+              <div class="muted" style="margin-top:2px;">${esc(d.setupHint || d.description || 'Configure o transporte, permissão e credenciais do servidor MCP.')}</div>
+            </div>
+          </div>
+          ${renderMcpBannerHtml()}
+          <div class="card">
+            <strong>Permissão de Execução</strong>
+            <div class="mcp-modes">${permCards}</div>
+          </div>
+          <div class="card">
+            <strong>Conexão &amp; Credenciais</strong>
+            ${isCustom ? endpointFields : ''}
+            ${authHtml}
+            ${!isCustom ? `<details class="mcp-adv"><summary>Opções avançadas (URL, transporte, escopo e rede local)</summary><div style="display:flex;flex-direction:column;gap:11px;">${endpointFields}</div></details>` : ''}
+            <div class="row div-row">
+              <span class="muted">Segredos salvos localmente com permissão <code>0600</code>.</span>
+              <div style="display:flex;align-items:center;gap:7px;">
+                <button class="btn" ${busy ? 'disabled' : ''} onclick="mcpSaveDraft(false)">Salvar</button>
+                <button class="btn primary" ${busy ? 'disabled' : ''} onclick="mcpSaveDraft(true)">${busy ? 'Testando...' : 'Salvar e Testar'}</button>
+              </div>
+            </div>
+          </div>
+          ${srv ? `
+            <div class="card">
+              <div class="row">
+                <div>
+                  <strong>Ferramentas MCP Descobertas (${(srv.tools || []).length})</strong>
+                  <div class="muted">${srv.lastLatencyMs ? `Último teste: ${srv.lastLatencyMs} ms` : 'Clique em Testar para consultar tools/list ao vivo'}</div>
+                </div>
+                <button class="btn sm" ${busy ? 'disabled' : ''} onclick="mcpTestServer('${esc(srv.id)}', false)">${busy ? '...' : 'Atualizar tools'}</button>
+              </div>
+              ${srv.lastError ? `<div class="mcp-banner err"><span>${esc(srv.lastError)}</span></div>` : ''}
+              <div class="mcp-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input value="${esc(mcpToolSearch)}" placeholder="Filtrar ferramentas por nome ou descrição..." oninput="mcpOnToolSearch(this.value)" />
+              </div>
+              <div id="mcp-tools-host">${renderMcpToolsList()}</div>
+              ${toolOutHtml}
+            </div>
+          ` : ''}
+        `;
+      }
+
+      const shelves = [
+        { id: 'all', label: `Todos (${presets.length + servers.filter(s => !s.presetId || !presets.some(p => p.id === s.presetId)).length})` },
+        { id: 'connected', label: `Conectados (${connectedCount})` },
+        { id: 'cloud', label: 'Cloud' },
+        { id: 'boards', label: 'Boards & Chat' },
+        { id: 'docs', label: 'Docs & Design' },
+        { id: 'code', label: 'Código' },
+      ];
+      return `
+        <div class="mcp-head">
+          <div>
+            <h1>Conectores MCP</h1>
+            <div class="muted">Conecte ferramentas externas (Jira, Cloudflare, Notion, Linear, GitHub, Stripe, Supabase ou MCP custom) direto ao Savia.</div>
+          </div>
+          <div class="mcp-head-actions">
+            <button class="btn sm" onclick="mcpOpenImport()">Importar JSON / CLI</button>
+            <button class="btn sm primary" onclick="mcpOpenNewCustom()">+ Customizado</button>
+          </div>
+        </div>
+        ${renderMcpBannerHtml()}
+        <div class="mcp-toolbar">
+          <div class="mcp-search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input value="${esc(mcpSearch)}" placeholder="Buscar conectores (Cloudflare, GitHub, Jira, Notion...)" oninput="mcpOnSearch(this.value)" />
+          </div>
+          <button class="btn sm" onclick="reloadMcp(false)">Atualizar</button>
+        </div>
+        <div class="mcp-shelves">
+          ${shelves.map(sh => `<button class="mcp-shelf ${mcpShelf === sh.id ? 'active' : ''}" onclick="mcpSetShelf('${sh.id}')">${esc(sh.label)}</button>`).join('')}
+        </div>
+        <div id="mcp-grid-host">${renderMcpCatalogGrid()}</div>
+      `;
+    }
+    async function setLocale(loc) {
+      await fetch('/api/settings/locale', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ locale: loc }),
+      });
+      await load();
     }
     async function setTheme(mode) {
       theme = mode;
@@ -252,17 +1243,65 @@
       await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ share_compute: next }) });
       await load();
     }
+    async function toggleMeshOpt(key) {
+      const next = !(info.mesh && info.mesh[key]);
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ [key]: next }) });
+      await load();
+    }
+    async function setRpcBindHost(val) {
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ rpc_bind_host: val || '' }) });
+      await load();
+    }
+    async function setHybridEscalation(mode) {
+      await fetch('/api/settings/hybrid', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ hybrid_escalation: mode }) });
+      await load();
+    }
     async function setMeshMode(mode) {
       await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ routing_mode: mode }) });
       await load();
     }
     async function addMeshPeer() {
       const el = document.getElementById('peer-ip');
-      const ip = (el ? el.value : '').trim();
-      if (!ip) return;
-      const peers = Array.from(new Set([...((info.mesh && info.mesh.manual_peers) || []), ip]));
-      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ manual_peers: peers }) });
+      const raw = (el ? el.value : '').trim();
+      if (!raw) return;
+      if (raw.startsWith('savia-peer://')) {
+        await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pair_invite: raw }) });
+      } else {
+        const peers = Array.from(new Set([...((info.mesh && info.mesh.manual_peers) || []), raw]));
+        await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ manual_peers: peers }) });
+      }
+      if (el) el.value = '';
       await load();
+    }
+    async function removeMeshPeer(addr) {
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ remove_peer: addr }) });
+      await load();
+    }
+    async function resetMeshPin(key) {
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ reset_pin: key }) });
+      await load();
+    }
+    async function generateMeshToken() {
+      await fetch('/api/settings/mesh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ generate_token: true }) });
+      await load();
+    }
+    async function copyMeshInvite() {
+      const r = await fetch('/api/settings/mesh/invite', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      const d = await r.json();
+      const box = document.getElementById('mesh-invite-box');
+      if (d && d.ok && d.invite) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(d.invite); } catch (_) {}
+        }
+        if (box) {
+          box.style.display = 'block';
+          box.textContent = `Convite seguro (${d.transport} · TLS SHA-256) copiado:\n${d.invite}`;
+        }
+        await load();
+      } else if (box) {
+        box.style.display = 'block';
+        box.textContent = (d && d.error) || 'Não foi possível gerar convite.';
+      }
     }
     async function saveMeshToken() {
       const el = document.getElementById('cluster-token');
@@ -273,8 +1312,7 @@
     }
     function tab(t) {
       cur = t;
-      document.querySelectorAll('.side button').forEach(b => b.classList.remove('active'));
-      document.getElementById('s-' + t).classList.add('active');
+      syncSidebarActive();
       render();
     }
     function render() {
@@ -284,8 +1322,8 @@
       if (cur === 'ai') {
         const engines = (engInfo && engInfo.engines) || info.engines || [];
         const gpu = (engInfo && engInfo.gpu) || { has_gpu: false, name: 'CPU', vram_mb: 0 };
-        const mesh = engines.find(e => e.id === 'saviaos-mesh') || {};
-        const ext = engines.filter(e => e.id !== 'saviaos-mesh');
+        const mesh = engines.find(e => e.id === 'aios-mesh') || {};
+        const ext = engines.filter(e => e.id !== 'aios-mesh');
         const shareOn = !!(info.mesh && info.mesh.share_compute);
         const routingMode = (info.mesh && info.mesh.routing_mode) || 'hybrid';
         const plan = (engInfo && engInfo.hybrid_plan) || null;
@@ -319,9 +1357,11 @@
           if (m.installed) {
             rightHtml = '<span class="pill on">Instalado</span>';
           } else if (j && (j.status === 'downloading' || j.status === 'importing')) {
-            rightHtml = `<span class="pill off">${j.pct}% ${esc(j.speed || '')}</span>`;
+            rightHtml = `<span class="pill off">${j.pct}% · ${esc(j.speed || 'baixando')}</span>`;
+          } else if (j && j.status === 'error') {
+            rightHtml = `<div style="display:flex;align-items:center;gap:8px;"><span class="pill off" style="color:#f87171;border-color:rgba(248,113,113,0.35);">${esc(j.error || 'Erro')}</span><button class="btn" onclick="installModel('${esc(m.id)}')">Tentar</button></div>`;
           } else {
-            rightHtml = `<button class="btn primary" onclick="installModel('${esc(m.id)}')">Baixar P2P</button>`;
+            rightHtml = `<button class="btn primary" onclick="installModel('${esc(m.id)}')">Baixar</button>`;
           }
           return `
             <div class="row div-row">
@@ -364,24 +1404,99 @@
               <span class="pill ${stratInfo.cls}">${esc(stratInfo.label)}</span>
             </div>
             <div class="row div-row">
-              <strong>Compartilhar nó (GPU/CPU/RPC)</strong>
+              <div>
+                <strong>Escalonamento Híbrido Inteligente (Opt-in)</strong>
+                <div class="muted">${esc((engInfo && engInfo.frontier && engInfo.frontier.active) ? ('Frontier ativa detectada: ' + engInfo.frontier.label + ' — usada em contratos/revisões críticas') : 'Sem Frontier ativa — SaviaOS continua 100% autônomo na Mesh aberta / modelo local')}</div>
+              </div>
+              <div class="seg">
+                <button class="${((info.ai && info.ai.hybrid_escalation) || 'auto') !== 'off' ? 'active' : ''}" onclick="setHybridEscalation('auto')">Auto</button>
+                <button class="${(info.ai && info.ai.hybrid_escalation) === 'off' ? 'active' : ''}" onclick="setHybridEscalation('off')">Só Aberto</button>
+              </div>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>Compartilhar este nó na Mesh (TLS 1.3 · porta ${(info.mesh && info.mesh.mesh_port) || 7778})</strong>
+                <div class="muted">${esc((engInfo && engInfo.mesh_tls && engInfo.mesh_tls.active) ? ('Listener TLS ativo · Pin ' + (engInfo.mesh_tls.cert_sha256 || '').slice(0, 16) + '… · UI isolada em 127.0.0.1') : 'Desligado por padrão (opt-in seguro fora de VPS · UI sempre isolada em 127.0.0.1)')}</div>
+              </div>
               <button class="btn ${shareOn ? 'primary' : ''}" onclick="toggleMeshShare()">${shareOn ? 'ON' : 'OFF'}</button>
             </div>
+            <div class="row div-row">
+              <div>
+                <strong>Pausar compartilhamento na bateria</strong>
+                <div class="muted">${esc((engInfo && engInfo.power && engInfo.power.on_battery) ? ('Na bateria (' + (engInfo.power.percent ?? '?') + '%) — inferências remotas pausadas') : 'Protege bateria, CPU e RAM em notebooks fora da tomada')}</div>
+              </div>
+              <button class="btn ${(info.mesh && info.mesh.pause_on_battery !== false) ? 'primary' : ''}" onclick="toggleMeshOpt('pause_on_battery')">${(info.mesh && info.mesh.pause_on_battery !== false) ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>Descoberta LAN confiável (UDP HMAC-SHA256)</strong>
+                <div class="muted">Desligada por padrão em Wi-Fi público · exige Token do cluster para aceitar beacons</div>
+              </div>
+              <button class="btn ${(info.mesh && info.mesh.allow_lan_discovery) ? 'primary' : ''}" onclick="toggleMeshOpt('allow_lan_discovery')">${(info.mesh && info.mesh.allow_lan_discovery) ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>Worker RPC · Fatiamento de Camadas (porta ${(info.mesh && info.mesh.rpc_port) || 50052})</strong>
+                <div class="muted">${esc((plan && plan.rpc_runtime && plan.rpc_runtime.rpc_installed) ? ('Interface: ' + (plan.rpc_runtime.rpc_bind_host || '127.0.0.1') + ' (' + (plan.rpc_runtime.rpc_bind_source || 'auto') + ') · ' + (plan.rpc_runtime.rpc_running ? 'Ativo' : 'Parado')) : 'Requer rpc-server (llama.cpp) · nunca expõe 0.0.0.0 em Wi-Fi público')}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <select onchange="setRpcBindHost(this.value)" style="padding:6px 9px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:12px;font-family:inherit;max-width:210px;">
+                  ${(() => {
+                    const ov = (engInfo && engInfo.overlay) || info.overlay || {};
+                    const curBind = (info.mesh && info.mesh.rpc_bind_host) || '';
+                    const opts = [{ val: '', label: 'Auto (Overlay VPN / Loopback)' }];
+                    if (ov.tailscale_ip) opts.push({ val: ov.tailscale_ip, label: 'Tailscale (' + ov.tailscale_ip + ')' });
+                    if (ov.wireguard_ip) opts.push({ val: ov.wireguard_ip, label: 'WireGuard (' + ov.wireguard_ip + ')' });
+                    if (ov.netbird_ip) opts.push({ val: ov.netbird_ip, label: 'NetBird (' + ov.netbird_ip + ')' });
+                    if (ov.lan_ip) opts.push({ val: ov.lan_ip, label: 'LAN confiável (' + ov.lan_ip + ')' });
+                    if (curBind && !opts.some(o => o.val === curBind)) opts.push({ val: curBind, label: 'IP manual (' + curBind + ')' });
+                    return opts.map(o => `<option value="${esc(o.val)}" ${o.val === curBind ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+                  })()}
+                </select>
+                <button class="btn ${(info.mesh && info.mesh.rpc_worker_enabled) ? 'primary' : ''}" onclick="toggleMeshOpt('rpc_worker_enabled')">${(info.mesh && info.mesh.rpc_worker_enabled) ? 'ON' : 'OFF'}</button>
+              </div>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>Transporte fora da LAN (Overlay / IPv6)</strong>
+                <div class="muted">${esc((engInfo && engInfo.overlay && engInfo.overlay.preferred_host) ? ('Detectado (' + engInfo.overlay.preferred_transport + '): ' + engInfo.overlay.preferred_host) : 'Recomendado Tailscale ou WireGuard para conectar atrás de CGNAT sem VPS')}</div>
+              </div>
+              <button class="btn" onclick="copyMeshInvite()">Copiar convite</button>
+            </div>
+            <pre id="mesh-invite-box" style="display:none;"></pre>
             <div class="row">
-              <input id="peer-ip" placeholder="IP:porta de outro nó Savia (ex: 192.168.1.50:7777)" />
-              <button class="btn" onclick="addMeshPeer()">Adicionar</button>
+              <input id="peer-ip" placeholder="IP:porta, [IPv6]:porta, host.ts.net:7778 ou savia-peer://..." />
+              <button class="btn primary" onclick="addMeshPeer()">Parear</button>
               <button class="btn" onclick="load()">Atualizar</button>
             </div>
             <div class="row">
-              <input id="cluster-token" type="password" placeholder="${info.mesh && info.mesh.cluster_token_set ? 'Token do cluster ativo (digite para trocar)' : 'Token do cluster (opcional em LAN, obrigatório em VPS)'}" />
-              <button class="btn" onclick="saveMeshToken()">Salvar token</button>
+              <input id="cluster-token" type="password" placeholder="${info.mesh && info.mesh.cluster_token_set ? 'Token do cluster ativo (digite para trocar)' : 'Obrigatório para Mesh segura (gere ou cole o token do cluster)'}" />
+              <button class="btn" onclick="saveMeshToken()">Salvar</button>
+              <button class="btn" onclick="generateMeshToken()">Gerar token</button>
             </div>
+            ${((engInfo && engInfo.pin_alerts) || info.pin_alerts || []).map(a => `
+              <div class="row div-row" style="border-color:rgba(248,113,113,0.4);">
+                <div style="color:#f87171;"><strong>Alerta TLS (Anti-MITM):</strong> ${esc(a.error || a.addr)}</div>
+                <button class="btn" onclick="resetMeshPin('${esc(a.node_id || a.addr)}')">Resetar Pin</button>
+              </div>`).join('')}
+            ${((info.mesh && info.mesh.manual_peers) || []).length ? `
+              <div class="div-row" style="padding-top:8px;">
+                <div class="muted" style="margin-bottom:6px;">Peers pareados (${((info.mesh && info.mesh.manual_peers) || []).length})</div>
+                ${((info.mesh && info.mesh.manual_peers) || []).map(addr => `
+                  <div class="row" style="padding:4px 0;">
+                    <code>${esc(addr)}</code>
+                    <div style="display:flex;gap:6px;">
+                      <button class="btn" onclick="resetMeshPin('${esc(addr)}')">Resetar Pin</button>
+                      <button class="btn" onclick="removeMeshPeer('${esc(addr)}')">Remover</button>
+                    </div>
+                  </div>`).join('')}
+              </div>` : ''}
             <pre>${esc(peerText)}</pre>
           </div>
           <div class="card">
             <div class="row">
-              <strong>Catálogo Git → Torrent (aria2c)</strong>
-              <span class="pill ${cat && cat.aria2_available ? 'on' : 'off'}">${cat && cat.aria2_available ? 'P2P Pronto' : 'Off'}</span>
+              <strong>Catálogo Verificado de Modelos (SHA-256)</strong>
+              <span class="pill ${(cat && cat.p2p_magnets_available && cat.aria2_available) ? 'on' : 'off'}">${(cat && cat.p2p_magnets_available && cat.aria2_available) ? 'P2P Torrent + SHA-256' : 'Registry SHA-256'}</span>
             </div>
             ${catRows}
           </div>
@@ -390,6 +1505,8 @@
             ${extCards}
           </div>
         `;
+      } else if (cur === 'mcp') {
+        c.innerHTML = renderMcpTab();
       } else if (cur === 'dock') {
         const sz = (info.appearance && info.appearance.dock_size) || info.dock_size || 44;
         c.innerHTML = `
@@ -442,25 +1559,43 @@
           </div>
         `;
       } else if (cur === 'vpn') {
+        const ov = info.overlay || {};
         c.innerHTML = `
-          <h1>VPN</h1>
+          <h1>VPN &amp; Overlay Mesh (Sem VPS)</h1>
           <div class="card">
             <div class="row">
-              <strong>WireGuard</strong>
+              <div>
+                <strong>WireGuard / Tailscale Overlay</strong>
+                <div class="muted">Permite parear seu PC/Notebook atrás de CGNAT e redes 4G/5G sem abrir portas no roteador</div>
+              </div>
               <span class="pill ${info.vpn_active ? 'on' : 'off'}">${info.vpn_active ? 'Conectada' : 'Desconectada'}</span>
+            </div>
+            <div class="row div-row">
+              <div class="muted">Transporte preferencial: <strong>${esc(ov.preferred_transport || 'lan')}</strong>${ov.preferred_host ? ' · ' + esc(ov.preferred_host) : ''}</div>
+              <span class="pill ${ov.tailscale_active ? 'on' : 'off'}">${ov.tailscale_active ? 'Tailscale ON' : 'Tailscale OFF'}</span>
             </div>
             <pre>${esc(info.vpn_info || 'Sem interface ativa.')}</pre>
           </div>
         `;
       } else if (cur === 'network') {
         c.innerHTML = `
-          <h1>Rede &amp; SSH</h1>
+          <h1>Rede, Firewall &amp; SSH</h1>
           <div class="card">
             <div class="row">
-              <strong>OpenSSH</strong>
+              <div>
+                <strong>Firewall do Sistema (UFW)</strong>
+                <div class="muted">Bloqueia conexões de entrada em Wi-Fi público por padrão</div>
+              </div>
+              <span class="pill ${info.firewall_active ? 'on' : 'off'}">${info.firewall_active ? 'Protegido' : 'Inativo'}</span>
+            </div>
+            <div class="row div-row">
+              <div>
+                <strong>OpenSSH (Porta 22)</strong>
+                <div class="muted">Desativado por padrão em uso pessoal fora de VPS</div>
+              </div>
               <span class="pill ${info.ssh_active ? 'on' : 'off'}">${info.ssh_active ? 'Ativo' : 'Parado'}</span>
             </div>
-            <pre>${esc(info.ips || '')}</pre>
+            <pre>${esc((info.firewall_info ? info.firewall_info + '\n\n' : '') + (info.ips || ''))}</pre>
           </div>
         `;
       } else {
@@ -469,11 +1604,11 @@
         const distroTitle = sys.os_title || `Savia 0.1 · Baseado em Debian 13 (${archLabel})`;
         const distroBase = sys.os_base || 'Distribuição Linux baseada em Debian 13 (trixie)';
         const u = updInfo || {};
-        const curVer = u.current_version || '0.1.0';
+        const curVer = u.current_version || '0.2.0-beta.4';
         const latestVer = u.latest_version || (u.last_check && u.last_check.latest_version) || curVer;
         const hasUpd = !!(u.update_available || (u.last_check && u.last_check.update_available));
         const autoOn = u.auto_update !== false;
-        const updMsg = u.message || u.error || (hasUpd ? `Nova versão v${latestVer} disponível no GitHub (SHA-256 verificado).` : `SaviaOS v${curVer} está atualizado (canal stable · SaviaOS/savia).`);
+        const updMsg = u.message || u.error || (hasUpd ? `Nova versão v${latestVer} disponível no GitHub (SHA-256 verificado).` : `SaviaOS v${curVer} está atualizado (SaviaOS/savia).`);
         c.innerHTML = `
           <h1>Sistema</h1>
           <div class="card">
@@ -486,7 +1621,21 @@
                   <div class="muted">${esc(sys.kernel || '')} · ${esc(sys.hostname || 'savia')} · ${sys.disk_free_gb || info.disk_free_gb || ''} GB livres</div>
                 </div>
               </div>
-              <span class="pill on">v${esc(curVer)}</span>
+              <span class="pill on">Sandbox</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row">
+              <div>
+                <strong>Idioma do Sistema (Linux LANG)</strong>
+                <div class="muted">Origem: ${esc((osLoc && osLoc.source) || 'LANG')} · A IA responde sempre no idioma do OS${(osLoc && osLoc.installed_locales_count) ? ` · ${osLoc.installed_locales_count} locales` : ''}</div>
+              </div>
+              <select onchange="setLocale(this.value)" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:12.5px;font-family:inherit;max-width:290px;">
+                <optgroup label="Savia UI + Linux">
+                  ${((osLoc && osLoc.supported) || [{locale:'pt_BR.UTF-8',name:'Português (Brasil)'},{locale:'en_US.UTF-8',name:'English (US)'},{locale:'es_ES.UTF-8',name:'Español'}]).map(x => `<option value="${esc(x.locale)}" ${x.locale === ((osLoc && osLoc.locale) || 'pt_BR.UTF-8') ? 'selected' : ''}>${esc(x.name)} (${esc(x.locale)})</option>`).join('')}
+                </optgroup>
+                ${(osLoc && osLoc.extra_locales && osLoc.extra_locales.length) ? `<optgroup label="Linux locales-all (${osLoc.extra_locales.length})">${osLoc.extra_locales.map(x => `<option value="${esc(x.locale)}" ${x.locale === (osLoc && osLoc.locale) ? 'selected' : ''}>${esc(x.name)} (${esc(x.locale)})</option>`).join('')}</optgroup>` : ''}
+              </select>
             </div>
           </div>
           <div class="card">
@@ -495,12 +1644,12 @@
                 <strong>Atualizações Automáticas (GitHub Releases)</strong>
                 <div class="muted">${esc(updMsg)}</div>
               </div>
-              <span class="pill ${hasUpd ? 'off' : 'on'}">${updBusy ? 'Verificando...' : (hasUpd ? 'v' + esc(latestVer) + ' disponível' : 'Atualizado')}</span>
+              <span class="pill ${hasUpd ? 'off' : 'on'}">${updBusy ? 'Verificando...' : (hasUpd ? 'v' + esc(latestVer) + ' disponível' : 'v' + esc(curVer))}</span>
             </div>
             <div class="row div-row">
               <div>
                 <strong>Atualizar automaticamente novas releases</strong>
-                <div class="muted">Timer systemd a cada 6h com validação SHA-256 e backup para rollback</div>
+                <div class="muted">Timer systemd a cada 6h com validação SHA-256 e rollback automático</div>
               </div>
               <button class="btn ${autoOn ? 'primary' : ''}" onclick="toggleAutoUpdate()">${autoOn ? 'ON' : 'OFF'}</button>
             </div>

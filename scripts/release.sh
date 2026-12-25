@@ -8,8 +8,8 @@ set -euo pipefail
 RAW_VER="${1:-}"
 VER="${RAW_VER#v}"
 
-if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Uso: bash scripts/release.sh <X.Y.Z>  (ex: bash scripts/release.sh 0.1.1)" >&2
+if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+  echo "Uso: bash scripts/release.sh <X.Y.Z[-beta.N]>  (ex: bash scripts/release.sh 0.2.0-beta.1)" >&2
   exit 1
 fi
 
@@ -40,11 +40,12 @@ if count != 1:
 p.write_text(new_txt, encoding="utf-8")
 PY
 
-echo "==> Rodando cargo test..."
+echo "==> Rodando cargo test e suíte P2P..."
 cargo test --quiet
+python3 scripts/test-p2p-desktop-security.py
 
 echo "==> Criando commit e tag ${TAG}..."
-git add VERSION Cargo.toml
+git add VERSION Cargo.toml Cargo.lock
 git commit -m "chore(release): ${TAG}"
 git tag -a "$TAG" -m "SaviaOS ${TAG}"
 

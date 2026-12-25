@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="tasks_bg" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F4F7FC"/>
+      <stop offset="100%" stop-color="#E5EDF8"/>
+    </linearGradient>
+    <linearGradient id="tasks_wave" x1="12%" y1="20%" x2="88%" y2="80%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="50%" stop-color="#0070F2"/>
+      <stop offset="100%" stop-color="#3B4CE8"/>
+    </linearGradient>
+    <linearGradient id="tasks_frame" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <filter id="tasks_sh" x="-20%" y="-18%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0E1320" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0E1320" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <path d="M 262.40 60.00 L 737.60 60.00 C 865.90 60.00, 932.00 126.10, 932.00 254.40 L 932.00 729.60 C 932.00 857.90, 865.90 924.00, 737.60 924.00 L 262.40 924.00 C 134.10 924.00, 68.00 857.90, 68.00 729.60 L 68.00 254.40 C 68.00 126.10, 134.10 60.00, 262.40 60.00 Z" fill="url(#tasks_bg)" stroke="#D5E0EE" stroke-width="6" filter="url(#tasks_sh)"/>
+  <rect x="228" y="256" width="544" height="472" rx="74" fill="url(#tasks_frame)"/>
+  <path d="M 294 504 L 380 504 L 444 366 L 538 618 L 606 456 L 648 504 L 706 504" fill="none" stroke="url(#tasks_wave)" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="706" cy="504" r="24" fill="#22D3EE"/>
+</svg>

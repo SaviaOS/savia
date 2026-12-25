@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""Savia Native D-Bus Notification Daemon (org.freedesktop.Notifications).
+- Intercepta notificacoes desktop de WhatsApp Web, Slack, Gmail, Instagram, Telegram, Discord, etc.
+- Exibe toast flutuante Terracota (Dark/Light ao vivo via SIGUSR2) no canto superior direito.
+- Encaminha reativamente cada notificacao para http://127.0.0.1:7777/api/inbox/ingest (async, sem travar D-Bus)."""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import urllib.request
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell
+
+if "/usr/local/share/saviaos" not in sys.path:
+    sys.path.insert(0, "/usr/local/share/saviaos")
+try:
+    import savia_i18n
+except Exception:
+    savia_i18n = None
+
+THEME_FILE = Path.home() / ".config/saviaos/theme.json"
+INGEST_URL = "http://127.0.0.1:7777/api/inbox/ingest"
+
+NOTIF_XML = """
+<node>
+  <interface name="org.freedesktop.Notifications">
+    <method name="GetCapabilities">
+      <arg name="capabilities" type="as" direction="out"/>
+    </method>
+    <method name="Notify">
+      <arg name="app_name" type="s" direction="in"/>
+      <arg name="replaces_id" type="u" direction="in"/>
+      <arg name="app_icon" type="s" direction="in"/>
+      <arg name="summary" type="s" direction="in"/>
+      <arg name="body" type="s" direction="in"/>
+      <arg name="actions" type="as" direction="in"/>
+      <arg name="hints" type="a{sv}" direction="in"/>
+      <arg name="expire_timeout" type="i" direction="in"/>
+      <arg name="id" type="u" direction="out"/>
+    </method>
+    <method name="CloseNotification">
+      <arg name="id" type="u" direction="in"/>
+    </method>
+    <method name="GetServerInformation">
+      <arg name="name" type="s" direction="out"/>
+      <arg name="vendor" type="s" direction="out"/>
+      <arg name="version" type="s" direction="out"/>
+      <arg name="spec_version" type="s" direction="out"/>
+    </method>
+    <signal name="NotificationClosed">
+      <arg name="id" type="u"/>
+      <arg name="reason" type="u"/>
+    </signal>
+    <signal name="ActionInvoked">
+      <arg name="id" type="u"/>
+      <arg name="action_key" type="s"/>
+    </signal>
+  </interface>
+</node>
+"""
+
+CSS_DARK = b"""
+window { background: transparent; }
+.toast-card {
+  background-color: rgba(24, 24, 27, 0.95);
+  border: 1px solid rgba(244, 161, 88, 0.32);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+.toast-app { color: #f4a158; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; }
+.toast-title { color: #f4f4f5; font-size: 13px; font-weight: 600; }
+.toast-body { color: #a1a1aa; font-size: 12px; }
+.toast-btn {
+  background-color: #e55935; color: #faf7f2; border: none; border-radius: 7px;
+  padding: 4px 10px; font-size: 11px; font-weight: 600; box-shadow: none;
+}
+.toast-btn:hover { background-color: #d64b28; }
+.toast-close {
+  background: transparent; color: #a1a1aa; border: none; border-radius: 6px;
+  padding: 2px 6px; font-size: 13px; box-shadow: none;
+}
+.toast-close:hover { background-color: #27272a; color: #ffffff; }
+"""
+
+CSS_LIGHT = b"""
+window { background: transparent; }
+.toast-card {
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(229, 89, 53, 0.28);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(24, 24, 27, 0.16);
+}
+.toast-app { color: #c2411f; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; }
+.toast-title { color: #18181b; font-size: 13px; font-weight: 600; }
+.toast-body { color: #52525b; font-size: 12px; }
+.toast-btn {
+  background-color: #e55935; color: #ffffff; border: none; border-radius: 7px;
+  padding: 4px 10px; font-size: 11px; font-weight: 600; box-shadow: none;
+}
+.toast-btn:hover { background-color: #c94624; }
+.toast-close {
+  background: transparent; color: #71717a; border: none; border-radius: 6px;
+  padding: 2px 6px; font-size: 13px; box-shadow: none;
+}
+.toast-close:hover { background-color: #ececef; color: #18181b; }
+"""
+
+
+def read_theme() -> str:
+    try:
+        return "light" if json.loads(THEME_FILE.read_text()).get("theme") == "light" else "dark"
+    except Exception:
+        return "dark"
+
+
+def _strip_tags(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s or "")).strip()
+
+
+def _detect_label(app_name: str, summary: str, body: str, hints: dict) -> str:
+    blob = f"{app_name} {hints.get('desktop-entry', '')} {summary} {body}".lower()
+    for kw, lbl in (
+        ("whatsapp", "WhatsApp"),
+        ("slack", "Slack"),
+        ("gmail", "Gmail"),
+        ("mail.google", "Gmail"),
+        ("instagram", "Instagram"),
+        ("telegram", "Telegram"),
+        ("discord", "Discord"),
+    ):
+        if kw in blob:
+            return lbl
+    return (app_name or "Savia").strip()[:28]
+
+
+def _reply_btn_label() -> str:
+    lg = savia_i18n.get_lang() if savia_i18n else "pt"
+    return {
+        "en": "Reply in Savia",
+        "es": "Responder en Savia",
+        "fr": "Répondre dans Savia",
+        "de": "In Savia antworten",
+        "it": "Rispondi in Savia",
+        "ja": "Savia で返信",
+        "zh": "在 Savia 回复",
+    }.get(lg, "Responder na Savia")
+
+
+def _forward_to_inbox(payload: dict) -> None:
+    try:
+        req = urllib.request.Request(
+            INGEST_URL,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=2.0).read()
+    except Exception:
+        pass
+
+
+class SaviaNotifyDaemon:
+    def __init__(self) -> None:
+        self._next_id = 1
+        self._toast_win: Gtk.Window | None = None
+        self._toast_timer: int | None = None
+        self._css_prov = Gtk.CssProvider()
+        self._apply_theme()
+
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        node = Gio.DBusNodeInfo.new_for_xml(NOTIF_XML)
+        self.bus.register_object(
+            "/org/freedesktop/Notifications",
+            node.interfaces[0],
+            self._on_method_call,
+            None,
+            None,
+        )
+        Gio.bus_own_name_on_connection(
+            self.bus,
+            "org.freedesktop.Notifications",
+            Gio.BusNameOwnerFlags.REPLACE | Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT,
+            None,
+            None,
+        )
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, self._apply_theme)
+
+    def _apply_theme(self) -> bool:
+        self._css_prov.load_from_data(CSS_LIGHT if read_theme() == "light" else CSS_DARK)
+        return True
+
+    def _close_toast(self) -> bool:
+        if self._toast_timer is not None:
+            try:
+                GLib.source_remove(self._toast_timer)
+            except Exception:
+                pass
+            self._toast_timer = None
+        if self._toast_win is not None:
+            try:
+                self._toast_win.destroy()
+            except Exception:
+                pass
+            self._toast_win = None
+        return False
+
+    def _open_inbox(self) -> None:
+        self._close_toast()
+        try:
+            subprocess.Popen(
+                ["/usr/local/bin/savia-hud", "--inbox"],
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception:
+            pass
+
+    def _show_toast(self, label: str, summary: str, body: str, timeout_ms: int) -> None:
+        self._close_toast()
+        win = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+        win.set_title("Savia Notification")
+        win.set_app_paintable(True)
+        screen = win.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            win.set_visual(vis)
+        Gtk.StyleContext.add_provider_for_screen(screen, self._css_prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+
+        GtkLayerShell.init_for_window(win)
+        GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, True)
+        GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 38)
+        GtkLayerShell.set_margin(win, GtkLayerShell.Edge.RIGHT, 14)
+        GtkLayerShell.set_namespace(win, "savia-toast")
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        card.get_style_context().add_class("toast-card")
+        card.set_size_request(330, -1)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        app_lbl = Gtk.Label(label=label.upper())
+        app_lbl.get_style_context().add_class("toast-app")
+        app_lbl.set_xalign(0.0)
+        top.pack_start(app_lbl, True, True, 0)
+
+        x_btn = Gtk.Button(label="×")
+        x_btn.get_style_context().add_class("toast-close")
+        x_btn.connect("clicked", lambda *_: self._close_toast())
+        top.pack_end(x_btn, False, False, 0)
+        card.pack_start(top, False, False, 0)
+
+        t_lbl = Gtk.Label(label=_strip_tags(summary)[:60])
+        t_lbl.get_style_context().add_class("toast-title")
+        t_lbl.set_xalign(0.0)
+        t_lbl.set_ellipsize(3)
+        card.pack_start(t_lbl, False, False, 0)
+
+        clean_body = _strip_tags(body)
+        if clean_body:
+            b_lbl = Gtk.Label(label=clean_body[:160])
+            b_lbl.get_style_context().add_class("toast-body")
+            b_lbl.set_xalign(0.0)
+            b_lbl.set_line_wrap(True)
+            b_lbl.set_max_width_chars(42)
+            card.pack_start(b_lbl, False, False, 0)
+
+        actions_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        reply_btn = Gtk.Button(label=_reply_btn_label())
+        reply_btn.get_style_context().add_class("toast-btn")
+        reply_btn.connect("clicked", lambda *_: self._open_inbox())
+        actions_row.pack_end(reply_btn, False, False, 0)
+        card.pack_start(actions_row, False, False, 2)
+
+        win.add(card)
+        win.show_all()
+        self._toast_win = win
+        dur = 6000 if timeout_ms <= 0 else max(2500, min(timeout_ms, 12000))
+        self._toast_timer = GLib.timeout_add(dur, self._close_toast)
+
+    def _on_method_call(self, _conn, _sender, _path, _iface, method, params, invocation) -> None:
+        if method == "GetCapabilities":
+            invocation.return_value(GLib.Variant("(as)", (["body", "body-markup", "actions", "icon-static", "persistence"],)))
+            return
+        if method == "GetServerInformation":
+            invocation.return_value(GLib.Variant("(ssss)", ("Savia Notifications", "SaviaOS", "0.2", "1.2")))
+            return
+        if method == "CloseNotification":
+            nid = params.unpack()[0]
+            self._close_toast()
+            try:
+                self.bus.emit_signal(None, "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "NotificationClosed", GLib.Variant("(uu)", (nid, 3)))
+            except Exception:
+                pass
+            invocation.return_value(None)
+            return
+        if method == "Notify":
+            app_name, replaces_id, app_icon, summary, body, actions, raw_hints, expire_timeout = params.unpack()
+            nid = replaces_id if replaces_id > 0 else self._next_id
+            if replaces_id == 0:
+                self._next_id += 1
+            safe_hints = {}
+            if isinstance(raw_hints, dict):
+                for k, v in raw_hints.items():
+                    if isinstance(v, (str, int, float, bool)):
+                        safe_hints[str(k)] = v
+            payload = {
+                "app_name": str(app_name or ""),
+                "summary": str(summary or ""),
+                "body": str(body or ""),
+                "app_icon": str(app_icon or ""),
+                "hints": safe_hints,
+            }
+            threading.Thread(target=_forward_to_inbox, args=(payload,), daemon=True).start()
+            label = _detect_label(payload["app_name"], payload["summary"], payload["body"], safe_hints)
+            GLib.idle_add(self._show_toast, label, payload["summary"] or label, payload["body"], int(expire_timeout))
+            invocation.return_value(GLib.Variant("(u)", (nid,)))
+            return
+        invocation.return_value(None)
+
+
+if __name__ == "__main__":
+    SaviaNotifyDaemon()
+    Gtk.main()

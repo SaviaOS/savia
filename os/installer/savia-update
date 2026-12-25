@@ -16,10 +16,12 @@ from pathlib import Path
 
 REPO = os.environ.get("SAVIAOS_UPDATE_REPO", "SaviaOS/savia")
 API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
+API_RELEASES = f"https://api.github.com/repos/{REPO}/releases?per_page=10"
 VERSION_FILE = Path("/etc/saviaos-version")
 FALLBACK_VERSION_FILE = Path("/usr/local/share/saviaos/VERSION")
 BACKUP_ROOT = Path("/var/lib/saviaos/backups")
 STATE_FILE = Path("/var/lib/saviaos/updater-state.json")
+RELEASE_PUBKEY_PATH = Path(os.environ.get("SAVIAOS_RELEASE_PUBKEY", "/etc/saviaos-release.pub"))
 USER_CFG_CANDIDATES = [
     Path("/etc/saviaos-updater.json"),
     Path.home() / ".config/saviaos/updater.json",
@@ -35,9 +37,11 @@ def arch_slug() -> str:
     return m
 
 
-def parse_semver(ver: str) -> tuple[int, int, int]:
-    clean = ver.strip().lstrip("vV").split("-", 1)[0]
-    parts = clean.split(".")
+def parse_semver(ver: str) -> tuple[int, int, int, int, int]:
+    """Compara SemVer incluindo pre-releases (ex: 0.2.0-beta.1 < 0.2.0, mas 0.2.0-beta.1 > 0.1.2)."""
+    raw = ver.strip().lstrip("vV")
+    base, _, pre = raw.partition("-")
+    parts = base.split(".")
     nums = []
     for p in parts[:3]:
         try:
@@ -46,7 +50,14 @@ def parse_semver(ver: str) -> tuple[int, int, int]:
             nums.append(0)
     while len(nums) < 3:
         nums.append(0)
-    return tuple(nums)  # type: ignore[return-value]
+    is_stable = 0 if pre else 1
+    pre_num = 0
+    if pre:
+        for tok in reversed(pre.split(".")):
+            if tok.isdigit():
+                pre_num = int(tok)
+                break
+    return (nums[0], nums[1], nums[2], is_stable, pre_num)
 
 
 def current_version() -> str:
@@ -64,10 +75,11 @@ def load_prefs() -> dict:
             try:
                 data = json.loads(p.read_text(encoding="utf-8"))
                 if isinstance(data, dict):
-                    return {"auto_update": bool(data.get("auto_update", True)), "channel": str(data.get("channel", "stable"))}
+                    return {"auto_update": bool(data.get("auto_update", False)), "channel": str(data.get("channel", "stable"))}
             except Exception:
                 pass
-    return {"auto_update": True, "channel": "stable"}
+    # Seguro por padrão: atualização automática root é opt-in (usuário aplica com 1 clique ou ativa nos Ajustes)
+    return {"auto_update": False, "channel": "stable"}
 
 
 def http_get_json(url: str, timeout: int = 15) -> dict:
@@ -101,7 +113,14 @@ def check_release() -> dict:
     arch = arch_slug()
     prefs = load_prefs()
     try:
-        rel = http_get_json(API_LATEST)
+        if prefs.get("channel") == "beta" or "-" in cur:
+            rels = http_get_json(API_RELEASES)
+            rels = [r for r in (rels if isinstance(rels, list) else []) if not r.get("draft")]
+            if not rels:
+                raise RuntimeError("Nenhuma release encontrada.")
+            rel = max(rels, key=lambda r: parse_semver(str(r.get("tag_name") or "")))
+        else:
+            rel = http_get_json(API_LATEST)
     except Exception as e:
         return {
             "ok": False,
@@ -117,12 +136,15 @@ def check_release() -> dict:
     assets = rel.get("assets") or []
     tar_asset = None
     sums_asset = None
+    sig_asset = None
     for a in assets:
         name = str(a.get("name") or "")
         if name.startswith("saviaos-update-") and name.endswith(f"-{arch}.tar.gz"):
             tar_asset = a
         elif name == "SHA256SUMS.txt":
             sums_asset = a
+        elif name == "SHA256SUMS.txt.sig":
+            sig_asset = a
 
     available = bool(latest) and parse_semver(latest) > parse_semver(cur) and tar_asset is not None
     info = {
@@ -134,6 +156,7 @@ def check_release() -> dict:
         "arch": arch,
         "update_available": available,
         "auto_update": prefs["auto_update"],
+        "ed25519_enforced": RELEASE_PUBKEY_PATH.is_file() or os.environ.get("SAVIAOS_REQUIRE_ED25519") == "1",
         "release_url": rel.get("html_url") or f"https://github.com/{REPO}/releases",
         "release_name": rel.get("name") or tag,
         "published_at": rel.get("published_at") or "",
@@ -142,6 +165,7 @@ def check_release() -> dict:
         "asset_url": tar_asset.get("browser_download_url") if tar_asset else "",
         "asset_size": tar_asset.get("size", 0) if tar_asset else 0,
         "sha256sums_url": sums_asset.get("browser_download_url") if sums_asset else "",
+        "sha256sums_sig_url": sig_asset.get("browser_download_url") if sig_asset else "",
     }
     try:
         STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -214,6 +238,28 @@ def apply_update(force: bool = False, reload_ui_server: bool = False) -> dict:
         sums_path = tmp / "SHA256SUMS.txt"
 
         download_file(info["sha256sums_url"], sums_path, timeout=30)
+        # Verificação criptográfica offline Ed25519 (obrigatória quando /etc/saviaos-release.pub existir)
+        require_sig = RELEASE_PUBKEY_PATH.is_file() or os.environ.get("SAVIAOS_REQUIRE_ED25519") == "1"
+        ed25519_verified = False
+        if require_sig:
+            if not RELEASE_PUBKEY_PATH.is_file():
+                return {"ok": False, "error": f"Chave pública Ed25519 ausente em {RELEASE_PUBKEY_PATH}."}
+            if not info.get("sha256sums_sig_url"):
+                return {"ok": False, "error": "Assinatura Ed25519 (SHA256SUMS.txt.sig) ausente na Release (fail-closed)."}
+            sig_path = tmp / "SHA256SUMS.txt.sig"
+            download_file(info["sha256sums_sig_url"], sig_path, timeout=30)
+            ver_p = subprocess.run(
+                [
+                    "openssl", "pkeyutl", "-verify", "-pubin",
+                    "-inkey", str(RELEASE_PUBKEY_PATH),
+                    "-rawin", "-in", str(sums_path), "-sigfile", str(sig_path),
+                ],
+                capture_output=True, text=True, timeout=15,
+            )
+            if ver_p.returncode != 0:
+                return {"ok": False, "error": "Assinatura criptográfica Ed25519 de SHA256SUMS.txt INVÁLIDA! Atualização abortada."}
+            ed25519_verified = True
+
         expected_hash = ""
         for line in sums_path.read_text(encoding="utf-8", errors="replace").splitlines():
             parts = line.strip().split()
@@ -231,11 +277,14 @@ def apply_update(force: bool = False, reload_ui_server: bool = False) -> dict:
         extract_dir = tmp / "pkg"
         extract_dir.mkdir()
         with tarfile.open(tar_path, "r:gz") as tf:
-            # Proteção contra path traversal
+            # Proteção contra path traversal + compatibilidade Python 3.14
             for member in tf.getmembers():
                 dest = (extract_dir / member.name).resolve()
                 dest.relative_to(extract_dir.resolve())
-            tf.extractall(extract_dir)
+            try:
+                tf.extractall(extract_dir, filter="data")
+            except TypeError:
+                tf.extractall(extract_dir)
 
         backup_current(info["current_version"])
 
@@ -267,12 +316,16 @@ def apply_update(force: bool = False, reload_ui_server: bool = False) -> dict:
             for df in desk_src.glob("*.desktop"):
                 run_install(df, Path("/usr/share/applications") / df.name, "0644")
 
-        # Atualiza units systemd do updater se presentes no pacote OTA
+        # Atualiza units systemd do updater e do daemon desktop se presentes no pacote OTA
         sysd_src = extract_dir / "systemd"
         if sysd_src.is_dir():
             changed_units = False
             for uf in sysd_src.glob("saviaos-updater.*"):
                 run_install(uf, Path("/etc/systemd/system") / uf.name, "0644")
+                changed_units = True
+            ui_unit = sysd_src / "savia-ui-server.service"
+            if ui_unit.is_file():
+                run_install(ui_unit, Path("/etc/systemd/user/savia-ui-server.service"), "0644")
                 changed_units = True
             if changed_units:
                 subprocess.run(["systemctl", "daemon-reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

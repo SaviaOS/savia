@@ -49,15 +49,25 @@ A **SaviaOS** usa **SemVer** (`VERSION` + `Cargo.toml` + tags `vX.Y.Z` no GitHub
   bash scripts/release.sh 0.1.2
   ```
   O GitHub Actions roda os testes, gera os pacotes leves **OTA (`~3 MB`, `amd64` e `arm64`)**, gera as **ISOs completas (`intel-x86_64` e `arm64`)**, calcula `SHA256SUMS.txt` e publica a Release automaticamente com changelog.
-- **No sistema operacional instalado (atualização automática):**
-  - O timer `saviaos-updater.timer` (`systemd`) verifica novas releases a cada 6 horas, valida obrigatoriamente o **SHA-256**, faz backup em `/var/lib/saviaos/backups/` e aplica a atualização em segundo plano (com reload suave sem derrubar sua sessão).
-  - Pode ser controlado em **Ajustes → Sistema** ou via terminal:
+- **No sistema operacional instalado (atualizações OTA):**
+  - Atualizações automáticas em background nascem **desligadas por padrão (opt-in)** por segurança (`auto_update: false`), aplicando sob demanda via **Ajustes → Sistema** ou terminal — com verificação obrigatória de **SHA-256**, suporte a assinatura offline **Ed25519** (`SHA256SUMS.txt.sig` + `/etc/saviaos-release.pub`), backup em `/var/lib/saviaos/backups/` e rollback instantâneo:
     ```bash
     savia-update status        # mostra versão atual e último check
     savia-update check         # consulta última Release no GitHub
-    sudo savia-update apply    # baixa, valida SHA-256 e atualiza agora
+    sudo savia-update apply    # baixa, valida SHA-256 (+ Ed25519 se configurado) e atualiza
     sudo savia-update rollback # volta instantaneamente para a versão anterior
     ```
+
+---
+
+## Status Beta (`v0.2.0`) · Arquitetura Real & Segurança P2P Fora de VPS
+
+Para transparência técnica com quem testa ou audita o código:
+
+- **Isolamento Desktop vs Mesh P2P:** a interface e APIs locais escutam exclusivamente em **`127.0.0.1:7777`** (`systemd --user`, `UMask=0077`). O plano Mesh P2P (`savia-mesh-v2`) nasce **desligado (opt-in)** e sobe em uma porta dedicada **TLS 1.3 (`:7778` dual-stack IPv6/IPv4)** com `cluster_token` obrigatório (*fail-closed*), pinning SHA-256 por `node_id` (resiste a DHCP), zero vazamento em `/mesh/ping` sem token, pausa automática na bateria e semáforo de concorrência para proteger a RAM do desktop.
+- **Firewall e rede de fábrica:** a ISO instala e ativa **UFW (`deny incoming`)**, desativa `ssh` no boot e libera `:7778` e `:50052` apenas sobre túneis overlay (`tailscale0` / `wg0`). Descoberta LAN UDP nasce `OFF` e só aceita beacons assinados com **HMAC-SHA256**.
+- **P2P fora da LAN / CGNAT (sem pagar VPS):** instale **Tailscale** ou **WireGuard** nos seus dispositivos e use o convite 1-clique `savia-peer://...` (em **Ajustes → Motores de IA** ou `bash scripts/start-gpu-mesh-worker.sh` no Mac/PC com GPU).
+- **Stack atual vs Roadmap:** o binário Rust ([`src/`](src/)) cuida hoje do CLI `saviaos`, roteador, sandbox `bwrap` e verificação criptográfica **Ed25519** de skills; o bridge desktop/orquestrador multi-agente roda em Python (`savia-ui-server.py`, `systemd --user`) até a migração do daemon para Rust + transporte QUIC P2P (`iroh`). Modelos `14B` em CPU-only levam dezenas de segundos — para latência interativa (`3–15s`), use GPU local ou um worker GPU na malha.
 
 ---
 

@@ -195,6 +195,80 @@
     .md-hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
     .md-link { color: var(--accent-fg); text-decoration: underline; text-underline-offset: 2px; }
     .md-link:hover { opacity: 0.85; }
+    .md-file-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1.5px 8px 1.5px 6px; margin: 0 2px;
+      border-radius: 6px; text-decoration: none;
+      background: rgba(56, 139, 253, 0.12);
+      border: 1px solid rgba(56, 139, 253, 0.28);
+      color: #58a6ff; font-size: 12.5px; font-weight: 500;
+      vertical-align: baseline; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, transform .1s ease;
+    }
+    html[data-theme="light"] .md-file-pill {
+      background: rgba(9, 105, 218, 0.08);
+      border-color: rgba(9, 105, 218, 0.22);
+      color: #0969da;
+    }
+    .md-file-pill:hover {
+      background: rgba(56, 139, 253, 0.22);
+      border-color: rgba(56, 139, 253, 0.5);
+    }
+    html[data-theme="light"] .md-file-pill:hover {
+      background: rgba(9, 105, 218, 0.14);
+    }
+    .md-file-pill .fp-ico {
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; opacity: 0.9; line-height: 1;
+    }
+    .orch-card {
+      margin: 0 0 10px 0;
+      border: 1px solid var(--border);
+      background: var(--surface-2, rgba(255,255,255,0.03));
+      border-radius: 10px;
+      font-size: 12px;
+      overflow: hidden;
+    }
+    html[data-theme="light"] .orch-card {
+      background: rgba(15, 23, 42, 0.025);
+    }
+    .orch-sum {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 11px; cursor: pointer; list-style: none;
+      color: var(--text-2); font-weight: 500; user-select: none;
+    }
+    .orch-sum::-webkit-details-marker { display: none; }
+    .orch-dot {
+      width: 7px; height: 7px; border-radius: 99px; flex-shrink: 0;
+      background: #22c55e;
+    }
+    .orch-dot.run {
+      background: var(--accent, #f25c05);
+      box-shadow: 0 0 0 3px rgba(242, 92, 5, 0.22);
+      animation: orchPulse 1.2s ease-in-out infinite;
+    }
+    .orch-dot.err { background: #ef4444; }
+    @keyframes orchPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .orch-list {
+      border-top: 1px solid var(--border);
+      padding: 6px 10px 8px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .orch-row {
+      display: flex; align-items: center; gap: 8px;
+      line-height: 1.35; color: var(--text-2);
+    }
+    .orch-role {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10.5px; font-weight: 600;
+      padding: 1px 6px; border-radius: 5px;
+      background: var(--accent-soft, rgba(242, 92, 5, 0.12));
+      color: var(--accent-fg, #f25c05);
+      flex-shrink: 0;
+    }
+    .orch-title { color: var(--text); font-weight: 500; }
+    .orch-det { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .orch-ms { margin-left: auto; font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); flex-shrink: 0; }
     .md-inline-code {
       background: var(--inline-code-bg); color: var(--inline-code-fg);
       border: 1px solid var(--border); border-radius: 5px;
@@ -378,6 +452,81 @@
       border-radius: 8px; height: 29px; padding: 0 9px; font-size: 11.5px; cursor: pointer; white-space: nowrap; font-family: inherit;
     }
     .add-eng:hover { border-color: var(--border-strong); background: var(--active); color: var(--text); }
+    .mcp-picker { position: relative; display: inline-flex; }
+    .mcp-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 29px; padding: 0 9px;
+      border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-2);
+      font-size: 11.5px; font-weight: 500; cursor: pointer; font-family: inherit; white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .mcp-btn:hover, .mcp-picker.open .mcp-btn { background: var(--active); border-color: var(--border-strong); color: var(--text); }
+    .mcp-btn.has-active { border-color: rgba(229, 89, 53, 0.42); color: var(--text); background: rgba(229, 89, 53, 0.10); }
+    .mcp-badge {
+      min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px;
+      background: #e55935; color: #ffffff; font-size: 10.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace;
+    }
+    .mcp-pop {
+      position: absolute; left: 0; bottom: calc(100% + 7px); width: 320px; max-height: 370px;
+      z-index: 95; display: none; flex-direction: column;
+      background: var(--side); border: 1px solid var(--border-strong); border-radius: 11px;
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .mcp-picker.open .mcp-pop { display: flex; }
+    .mcp-pop-head {
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mcp-pop-title { font-size: 12px; font-weight: 600; color: var(--text); }
+    .mcp-pop-body { padding: 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; max-height: 268px; }
+    .mcp-pop-body::-webkit-scrollbar { width: 5px; }
+    .mcp-pop-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    .mcp-item {
+      padding: 8px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--card);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .mcp-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mcp-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .mcp-ico {
+      width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0; border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mcp-ico img { object-fit: contain; display: block; pointer-events: none; }
+    .mcp-item-name { font-size: 12.2px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mcp-item-sub { font-size: 10.8px; color: var(--muted); }
+    .mcp-sw {
+      width: 30px; height: 17px; border-radius: 99px; border: 1px solid var(--border-strong);
+      background: var(--side); position: relative; cursor: pointer; padding: 0; flex-shrink: 0;
+    }
+    .mcp-sw::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
+      border-radius: 99px; background: var(--text-2); transition: transform 130ms ease, background 130ms ease;
+    }
+    .mcp-sw.on { background: #22c55e; border-color: #22c55e; }
+    .mcp-sw.on::after { transform: translateX(13px); background: #ffffff; }
+    .mcp-sw:disabled { opacity: 0.4; cursor: not-allowed; }
+    .mcp-mode-seg {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+      padding: 2px; border-radius: 7px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .mcp-mode-seg button {
+      border: none; border-radius: 5px; background: transparent; color: var(--text-2);
+      font-size: 10.8px; font-weight: 500; padding: 3px 4px; cursor: pointer; font-family: inherit;
+    }
+    .mcp-mode-seg button:hover { color: var(--text); }
+    .mcp-mode-seg button.active { background: var(--active); color: var(--text); font-weight: 600; }
+    .mcp-pop-empty { padding: 14px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .mcp-pop-logos { display: flex; align-items: center; gap: 6px; }
+    .mcp-pop-foot {
+      padding: 7px 8px; border-top: 1px solid var(--border); background: var(--card);
+    }
+    .mcp-pop-manage {
+      width: 100%; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border-strong);
+      background: var(--side); color: var(--text); font-size: 12px; font-weight: 500;
+      cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: space-between;
+    }
+    .mcp-pop-manage:hover { background: var(--active); border-color: var(--accent); }
     .actions-right { display: flex; align-items: center; gap: 6px; }
     .mic-btn {
       width: 30px; height: 29px; border-radius: 8px; border: 1px solid var(--border-strong);
@@ -458,6 +607,14 @@
                 <div id="engine-menu" class="combo-menu" role="listbox"></div>
               </div>
               <button type="button" class="add-eng" onclick="launch('settings')">+ Motores</button>
+              <div id="mcp-picker" class="mcp-picker">
+                <button id="mcp-btn" type="button" class="mcp-btn" aria-haspopup="dialog" aria-expanded="false" onclick="toggleMcpMenu(event)" title="Conectores MCP ativos nesta conversa">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+                  <span>MCP</span>
+                  <span id="mcp-badge" class="mcp-badge" style="display:none;">0</span>
+                </button>
+                <div id="mcp-menu" class="mcp-pop" role="dialog" aria-label="Conectores MCP"></div>
+              </div>
             </div>
             <div class="actions-right">
               <button id="mic-btn" type="button" class="mic-btn" onclick="toggleVoice()" title="Áudio">
@@ -480,6 +637,10 @@
     const engineBtn = document.getElementById('engine-btn');
     const engineLabel = document.getElementById('engine-label');
     const engineMenu = document.getElementById('engine-menu');
+    const mcpPicker = document.getElementById('mcp-picker');
+    const mcpBtn = document.getElementById('mcp-btn');
+    const mcpBadge = document.getElementById('mcp-badge');
+    const mcpMenu = document.getElementById('mcp-menu');
     const runList = document.getElementById('run-list');
     const micBtn = document.getElementById('mic-btn');
     const voiceNote = document.getElementById('voice-note');
@@ -487,7 +648,10 @@
     let chats = [];
     let selectedChatId = null;
     let enginesList = [];
-    let selectedEngine = 'saviaos-mesh';
+    let selectedEngine = 'aios-mesh';
+    let mcpServers = [];
+    let mcpBrands = {};
+    let mcpOverrides = {}; // serverId -> boolean for current session
     let lastSig = '';
     let recording = false;
 
@@ -711,13 +875,27 @@
     }
 
     /* === Editorial Inline & Block Markdown Parser (estilo useLambda) === */
+    function renderFilePill(label, fileUrl) {
+      const fpath = decodeURIComponent(fileUrl.replace(/^file:\/\//i, ''));
+      const low = fpath.toLowerCase();
+      let ico = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+      if (low.endsWith('.md')) ico = '<span style="font-family:ui-monospace,monospace;font-size:10px;letter-spacing:-0.05em">M↓</span>';
+      else if (low.endsWith('.pdf')) ico = '<span style="font-family:ui-monospace,monospace;font-size:9px;padding:0 2px;border-radius:3px;border:1px solid currentColor">PDF</span>';
+      else if (low.endsWith('.html') || low.endsWith('.htm')) ico = '<span style="font-family:ui-monospace,monospace;font-size:9px;letter-spacing:-0.04em">&lt;/&gt;</span>';
+      return `<a class="md-file-pill" href="#" data-open-file="${esc(fpath)}" title="Abrir ${esc(fpath)}"><span class="fp-ico">${ico}</span><span>${esc(label)}</span></a>`;
+    }
+
     function renderInline(text) {
-      const tokenRe = /(`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*(?:`[^`]+`|[^*]|\*(?!\*))+?\*\*|~~[^~]+~~|\*(?!\s)(?:`[^`]+`|[^*])+?\*)/g;
+      const tokenRe = /(`[^`]+`|\[[^\]]+\]\((?:https?|file):\/\/[^)\s]+\)|\*\*(?:`[^`]+`|[^*]|\*(?!\*))+?\*\*|~~[^~]+~~|\*(?!\s)(?:`[^`]+`|[^*])+?\*)/g;
       const parts = String(text || '').split(tokenRe);
       return parts.map(part => {
         if (!part) return '';
         if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
           return `<code class="md-inline-code">${esc(part.slice(1, -1))}</code>`;
+        }
+        const fileM = part.match(/^\[([^\]]+)\]\((file:\/\/\/[^)\s]+)\)$/);
+        if (fileM) {
+          return renderFilePill(fileM[1], fileM[2]);
         }
         const linkM = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
         if (linkM) {
@@ -908,8 +1086,40 @@
       return blocks;
     }
 
+    function cleanMathForDisplay(raw) {
+      if (!raw || (!raw.includes('\\') && !raw.includes('$$'))) return raw || '';
+      const parts = String(raw).split(/(```[\s\S]*?```)/g);
+      for (let i = 0; i < parts.length; i += 2) {
+        let seg = parts[i];
+        if (!seg.includes('\\') && !seg.includes('$$')) continue;
+        seg = seg
+          .replace(/\\\$/g, '$')
+          .replace(/\\%/g, '%')
+          .replace(/\\(?:left|right)\b/g, '')
+          .replace(/\\(?:text|mathrm)\{([^}]*)\}/g, (_, a) => a)
+          .replace(/\\mathbf\{([^}]*)\}/g, (_, a) => '**' + a + '**')
+          .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, (_, a, b) => '(' + a + ') / (' + b + ')')
+          .replace(/\\times\b/g, '×')
+          .replace(/\\cdot\b/g, '·')
+          .replace(/\\div\b/g, '÷')
+          .replace(/\\to\b/g, '→')
+          .replace(/\\approx\b/g, '≈')
+          .replace(/\\le\b/g, '≤')
+          .replace(/\\ge\b/g, '≥')
+          .replace(/\\neq\b/g, '≠')
+          .replace(/\\(?:;|,|quad|qquad|:|!)/g, ' ')
+          .replace(/\\ /g, ' ')
+          .replace(/\\\[\s*([\s\S]*?)\s*\\\]/g, (_, inner) => '`' + inner.trim().replace(/\s+/g, ' ') + '`')
+          .replace(/\$\$\s*([\s\S]*?)\s*\$\$/g, (_, inner) => '`' + inner.trim().replace(/\s+/g, ' ') + '`')
+          .replace(/\\\(\s*([\s\S]*?)\s*\\\)/g, (_, inner) => inner.trim())
+          .replace(/\\\[[^\]]*$/g, (m) => m.replace(/^\\\[\s*/, ''));
+        parts[i] = seg;
+      }
+      return parts.join('');
+    }
+
     function md(s, cursorHtml = '') {
-      const blocks = parseBlocks(s || '');
+      const blocks = parseBlocks(cleanMathForDisplay(s || ''));
       if (!blocks.length) return `<div class="md-body"><p>${cursorHtml}</p></div>`;
       const html = blocks.map((b, idx) => {
         const isLast = idx === blocks.length - 1;
@@ -954,7 +1164,10 @@
     async function syncTheme() {
       try {
         const d = await (await fetch('/api/theme')).json();
-        document.documentElement.dataset.theme = d.theme || 'dark';
+        const nxt = d.theme || 'dark';
+        const changed = document.documentElement.dataset.theme !== nxt;
+        document.documentElement.dataset.theme = nxt;
+        if (changed) renderMcpPicker();
       } catch (_) {}
     }
     async function clearRuns() {
@@ -970,11 +1183,140 @@
       enginePicker.classList.remove('open');
       engineBtn.setAttribute('aria-expanded', 'false');
     }
+    function closeMcpMenu() {
+      if (!mcpPicker) return;
+      mcpPicker.classList.remove('open');
+      mcpBtn.setAttribute('aria-expanded', 'false');
+    }
     function toggleEngineMenu(e) {
       if (e) e.stopPropagation();
+      closeMcpMenu();
       const willOpen = !enginePicker.classList.contains('open');
       enginePicker.classList.toggle('open', willOpen);
       engineBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+    function toggleMcpMenu(e) {
+      if (e) e.stopPropagation();
+      closeEngineMenu();
+      const willOpen = !mcpPicker.classList.contains('open');
+      mcpPicker.classList.toggle('open', willOpen);
+      mcpBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) loadMcp();
+    }
+    function mcpConnected(s) {
+      return s.authMode === 'oauth' ? !!s.oauthConnected : !!s.verified;
+    }
+    function mcpActiveInChat(s) {
+      if (!s.enabled || !mcpConnected(s)) return false;
+      if (Object.prototype.hasOwnProperty.call(mcpOverrides, s.id)) return !!mcpOverrides[s.id];
+      return (s.scope || 'global') === 'global';
+    }
+    function getActiveMcpIds() {
+      return mcpServers.filter(mcpActiveInChat).map(s => s.id);
+    }
+    function mcpBrandIconHtml(brandId, sz) {
+      const size = sz || 26;
+      const isLight = document.documentElement.dataset.theme === 'light';
+      const asset = mcpBrands[brandId];
+      const bg = (asset && asset.surface) || 'var(--side)';
+      if (asset) {
+        const fname = (!isLight && asset.dark) ? asset.dark : asset.light;
+        const w = asset.wide ? Math.round(size * 0.78) : Math.round(size * 0.6);
+        const h = Math.round(size * 0.6);
+        return `<div class="mcp-ico" style="width:${size}px;height:${size}px;background:${bg};"><img src="/icons/mcp/${esc(fname)}" alt="" style="width:${w}px;height:${h}px;" /></div>`;
+      }
+      return `<div class="mcp-ico" style="width:${size}px;height:${size}px;background:${bg};color:var(--text-2);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></div>`;
+    }
+    function toggleChatMcp(id) {
+      const s = mcpServers.find(x => x.id === id);
+      if (!s) return;
+      mcpOverrides[id] = !mcpActiveInChat(s);
+      renderMcpPicker();
+    }
+    async function setChatMcpMode(id, mode) {
+      try {
+        const res = await fetch('/api/mcp/mode', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ id, permissionMode: mode }),
+        });
+        const d = await res.json();
+        if (d.servers) { mcpServers = d.servers; renderMcpPicker(); }
+      } catch (_) {}
+    }
+    function renderMcpPicker() {
+      if (!mcpPicker || !mcpMenu) return;
+      const activeIds = getActiveMcpIds();
+      mcpBtn.classList.toggle('has-active', activeIds.length > 0);
+      if (activeIds.length > 0) {
+        mcpBadge.textContent = String(activeIds.length);
+        mcpBadge.style.display = 'inline-flex';
+      } else {
+        mcpBadge.style.display = 'none';
+      }
+      let bodyHtml = '';
+      if (!mcpServers.length) {
+        bodyHtml = `
+          <div class="mcp-pop-empty">
+            <div class="mcp-pop-logos">
+              ${mcpBrandIconHtml('atlassian', 28)}
+              ${mcpBrandIconHtml('cloudflare', 28)}
+              ${mcpBrandIconHtml('notion', 28)}
+              ${mcpBrandIconHtml('github', 28)}
+              ${mcpBrandIconHtml('stripe', 28)}
+            </div>
+            <div class="muted" style="line-height:1.45;">Conecte Jira, Cloudflare, Notion, Linear, GitHub ou servidores MCP customizados em 1 clique.</div>
+          </div>`;
+      } else {
+        bodyHtml = mcpServers.map(s => {
+          const conn = mcpConnected(s);
+          const on = mcpActiveInChat(s);
+          const sub = !s.enabled
+            ? 'Desativado em Ajustes'
+            : (conn ? `${s.toolsCount || 0} ferramenta(s) pronta(s)` : (s.authMode === 'oauth' ? 'OAuth pendente' : 'Não testado'));
+          const pm = s.permissionMode || 'request_review';
+          return `
+            <div class="mcp-item">
+              <div class="mcp-item-top">
+                <div class="mcp-item-left">
+                  ${mcpBrandIconHtml(s.brandId || 'custom', 26)}
+                  <div style="min-width:0;flex:1;">
+                    <div class="mcp-item-name">${esc(s.name)}</div>
+                    <div class="mcp-item-sub">${esc(sub)}</div>
+                  </div>
+                </div>
+                <button type="button" class="mcp-sw ${on ? 'on' : ''}" ${(!conn || !s.enabled) ? 'disabled' : ''} onclick="toggleChatMcp('${esc(s.id)}')" title="${on ? 'Desativar nesta conversa' : 'Ativar nesta conversa'}"></button>
+              </div>
+              <div class="mcp-mode-seg">
+                <button type="button" class="${pm === 'read_only' ? 'active' : ''}" onclick="setChatMcpMode('${esc(s.id)}','read_only')">Leitura</button>
+                <button type="button" class="${pm === 'request_review' ? 'active' : ''}" onclick="setChatMcpMode('${esc(s.id)}','request_review')">Revisão</button>
+                <button type="button" class="${pm === 'auto' ? 'active' : ''}" onclick="setChatMcpMode('${esc(s.id)}','auto')">Auto</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+      mcpMenu.innerHTML = `
+        <div class="mcp-pop-head">
+          <span class="mcp-pop-title">Conectores MCP</span>
+          <span class="muted">${activeIds.length} ativo(s)</span>
+        </div>
+        <div class="mcp-pop-body">${bodyHtml}</div>
+        <div class="mcp-pop-foot">
+          <button type="button" class="mcp-pop-manage" onclick="closeMcpMenu();launch('settings','mcp')">
+            <span>Gerenciar Conectores MCP</span>
+            <span>→</span>
+          </button>
+        </div>`;
+    }
+    async function loadMcp() {
+      try {
+        const res = await fetch('/api/mcp/servers');
+        const d = await res.json();
+        if (d && d.ok) {
+          mcpServers = d.servers || [];
+          mcpBrands = d.brands || {};
+          renderMcpPicker();
+        }
+      } catch (_) {}
     }
     function selectEngine(id) {
       selectedEngine = id;
@@ -992,11 +1334,11 @@
         selectedEngine = enginesList[0].id;
       }
       const active = enginesList.find(e => e.id === selectedEngine) || enginesList[0];
-      const fmtLabel = e => e.id === 'saviaos-mesh' ? `Savia · ${e.model || 'qwen2.5:1.5b'}` : e.name;
+      const fmtLabel = e => e.id === 'aios-mesh' ? `Savia · ${e.model || 'qwen2.5:1.5b'}` : e.name;
       engineLabel.textContent = fmtLabel(active);
       engineMenu.innerHTML = enginesList.map(e => {
         const isSel = e.id === selectedEngine;
-        const tag = e.id === 'saviaos-mesh' ? 'Local' : 'CLI';
+        const tag = e.id === 'aios-mesh' ? 'Local' : 'CLI';
         const chk = isSel
           ? '<svg class="combo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
           : '';
@@ -1016,12 +1358,17 @@
     }
     document.addEventListener('click', e => {
       if (!enginePicker.contains(e.target)) closeEngineMenu();
+      if (mcpPicker && !mcpPicker.contains(e.target)) closeMcpMenu();
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && enginePicker.classList.contains('open')) {
         e.stopPropagation();
         closeEngineMenu();
         engineBtn.focus();
+      } else if (e.key === 'Escape' && mcpPicker && mcpPicker.classList.contains('open')) {
+        e.stopPropagation();
+        closeMcpMenu();
+        mcpBtn.focus();
       }
     });
     function renderSidebar() {
@@ -1053,32 +1400,61 @@
         </button>
       </div>`;
     }
+    function renderAgentSteps(steps, isLive) {
+      if (!Array.isArray(steps) || !steps.length) return '';
+      const running = isLive || steps.some(s => s.status === 'running');
+      const totalMs = steps.reduce((a, s) => a + (Number(s.ms) || 0), 0);
+      const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms';
+      const rows = steps.map(s => {
+        const dcls = s.status === 'running' ? 'run' : (s.status === 'error' ? 'err' : '');
+        const det = s.detail ? `<span class="orch-det">· ${esc(s.detail)}</span>` : '';
+        return `<div class="orch-row">
+          <span class="orch-dot ${dcls}"></span>
+          <span class="orch-role">${esc(s.role || 'Agente')}</span>
+          <span class="orch-title">${esc(s.title || '')}</span>
+          ${det}
+          <span class="orch-ms">${fmtMs(Number(s.ms) || 0)}</span>
+        </div>`;
+      }).join('');
+      const hdrLabel = running
+        ? `Orquestrador SaviaOS · executando (${steps.length} ${steps.length === 1 ? 'passo' : 'passos'})`
+        : `Orquestrador SaviaOS · ${steps.length} ${steps.length === 1 ? 'passo' : 'passos'} concluídos`;
+      return `<details class="orch-card"${running ? ' open' : ''}>
+        <summary class="orch-sum">
+          <span class="orch-dot ${running ? 'run' : ''}"></span>
+          <span>${esc(hdrLabel)}</span>
+          <span class="orch-ms">${fmtMs(totalMs)}</span>
+        </summary>
+        <div class="orch-list">${rows}</div>
+      </details>`;
+    }
     function renderAssistantMsg(m) {
       const meta = m.meta || {};
       const kind = m.kind || meta.kind || 'chat';
       const content = m.content || '';
+      const stepsHtml = renderAgentSteps(meta.steps, false);
       if (kind === 'blocked' || kind === 'permission_denied') {
-        return `<div class="msg ai blocked">${md(content)}</div>`;
+        return `<div class="msg ai blocked">${stepsHtml}${md(content)}</div>`;
       }
       if (kind === 'scenarios' && meta.rows) {
         const cards = meta.rows.map(r => `<div class="sc-card"><strong>${esc(r.name)} (${r.margin}%)</strong><div class="muted">Rec: ${fmt(r.revenue)}</div><div class="muted">Cus: ${fmt(r.cost)}</div><div class="ok">${fmt(r.profit)}/mês</div></div>`).join('');
-        return `<div class="msg ai">${md(content)}<div class="sc-grid">${cards}</div><button class="act-btn" onclick="launch('files','documentos')">Abrir Documentos</button></div>`;
+        return `<div class="msg ai">${stepsHtml}${md(content)}<div class="sc-grid">${cards}</div><button class="act-btn" onclick="launch('files','documentos')">Abrir Documentos</button></div>`;
       }
       if (kind === 'doc') {
-        return `<div class="msg ai">${md(content)}${meta.preview ? renderCodeBox(meta.preview, 'markdown') : ''}<button class="act-btn" onclick="launch('files','documentos')">Abrir Documentos</button></div>`;
+        return `<div class="msg ai">${stepsHtml}${md(content)}${meta.preview ? renderCodeBox(meta.preview, 'markdown') : ''}<button class="act-btn" onclick="launch('files','documentos')">Abrir Documentos</button></div>`;
       }
       if (kind === 'files' && meta.items) {
         const list = meta.items.map(f => `${f.is_dir ? '[DIR]' : '[ARQ]'} ${f.name} (${f.size_kb} KB)`).join('\n') || '(vazio)';
-        return `<div class="msg ai">${renderCodeBox(list, 'text')}<button class="act-btn" onclick="launch('files','documentos')">Abrir Arquivos</button></div>`;
+        return `<div class="msg ai">${stepsHtml}${renderCodeBox(list, 'text')}<button class="act-btn" onclick="launch('files','documentos')">Abrir Arquivos</button></div>`;
       }
       if (kind === 'code') {
-        const splitM = content.match(/^([\s\S]*?)\n\s*#\s*C[oó]digo verificado:\s*\n([\s\S]+)$/i);
+        const splitM = content.match(/^([\s\S]*?)\n\s*#\s*C[oó]digo\s+(?:verificado|executado\s+na\s+sandbox):\s*\n([\s\S]+)$/i);
         if (splitM) {
           const resLines = splitM[1].trim().split('\n').filter(Boolean).map(l => {
             const kv = l.match(/^([^:]{2,42}):\s*(.+)$/);
             return kv ? `<div><span class="muted">${esc(kv[1])}:</span> <strong>${renderInline(kv[2])}</strong></div>` : `<div>${renderInline(l)}</div>`;
           }).join('');
-          return `<div class="msg ai"><div class="md-body">
+          return `<div class="msg ai">${stepsHtml}<div class="md-body">
             <div class="calc-box">
               <span class="calc-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Cálculo verificado em sandbox</span>
               <div class="calc-lines">${resLines}</div>
@@ -1086,9 +1462,9 @@
             ${renderCodeBox(splitM[2].trim(), 'python')}
           </div>${renderMsgFooter(content)}</div>`;
         }
-        return `<div class="msg ai">${renderCodeBox(content, 'python')}${renderMsgFooter(content)}</div>`;
+        return `<div class="msg ai">${stepsHtml}${renderCodeBox(content, 'python')}${renderMsgFooter(content)}</div>`;
       }
-      return `<div class="msg ai">${md(content)}${renderMsgFooter(content)}</div>`;
+      return `<div class="msg ai">${stepsHtml}${md(content)}${renderMsgFooter(content)}</div>`;
     }
     function renderMain(scrollBottom) {
       codeBlocksStore = [];
@@ -1103,10 +1479,11 @@
         return renderAssistantMsg(m);
       }).join('');
       if (conv.status === 'running') {
+        const liveStepsHtml = renderAgentSteps(conv.agent_steps, true);
         const liveTxt = conv.streaming_text || '';
         html += liveTxt
-          ? `<div class="msg ai">${md(liveTxt, '<span style="opacity:0.65;">▍</span>')}</div>`
-          : `<div class="msg ai"><span class="muted">...</span></div>`;
+          ? `<div class="msg ai">${liveStepsHtml}${md(liveTxt, '<span style="opacity:0.65;">▍</span>')}</div>`
+          : `<div class="msg ai">${liveStepsHtml || '<span class="muted">...</span>'}</div>`;
       }
       stream.innerHTML = html;
       if (scrollBottom) stream.scrollTop = stream.scrollHeight;
@@ -1136,13 +1513,16 @@
     async function send() {
       const prompt = inp.value.trim();
       if (!prompt) return;
-      const engine = selectedEngine || 'saviaos-mesh';
+      const engine = selectedEngine || 'aios-mesh';
       closeEngineMenu();
+      closeMcpMenu();
       inp.value = '';
       voiceNote.style.display = 'none';
+      const bodyObj = { prompt, chat_id: selectedChatId || '', engine };
+      if (mcpServers.length) bodyObj.mcp_server_ids = getActiveMcpIds();
       const res = await fetch('/api/runs', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ prompt, chat_id: selectedChatId || '', engine })
+        body: JSON.stringify(bodyObj)
       });
       const r = await res.json();
       const cid = r.chat_id || r.id;
@@ -1175,6 +1555,18 @@
         }
       }
     }
+    document.addEventListener('click', ev => {
+      const pill = ev.target.closest('.md-file-pill');
+      if (!pill) return;
+      ev.preventDefault();
+      const fpath = pill.dataset.openFile;
+      if (!fpath) return;
+      fetch('/api/files/open', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ path: fpath })
+      }).catch(() => {});
+    });
     inp.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
     });
@@ -1186,8 +1578,10 @@
     checkHash();
     syncTheme();
     loadEngines();
+    loadMcp();
     pollChats(true);
     setInterval(loadEngines, 8000);
+    setInterval(loadMcp, 8000);
     setInterval(syncTheme, 4000);
     inp.focus();
   </script>

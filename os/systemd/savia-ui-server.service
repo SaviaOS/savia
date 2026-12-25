@@ -1,0 +1,23 @@
+[Unit]
+Description=SaviaOS Local Desktop Bridge & Opt-In TLS Mesh Daemon
+After=network-online.target pipewire.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=SAVIAOS_LOCAL_HOST=127.0.0.1
+Environment=SAVIAOS_PORT=7777
+Environment=SAVIAOS_MESH_PORT=7778
+Environment=SAVIAOS_ZERO_LOG=1
+ExecStart=/usr/bin/python3 /usr/local/share/saviaos/savia-ui-server.py
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+Nice=5
+UMask=0077
+NoNewPrivileges=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

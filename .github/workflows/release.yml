@@ -29,14 +29,21 @@ jobs:
         run: |
           python3 -m py_compile \
             os/installer/savia-ui-server.py \
+            os/installer/savia_orchestrator.py \
+            os/installer/savia_mcp.py \
+            os/installer/savia_i18n.py \
+            os/installer/savia_inbox.py \
+            os/installer/savia-notifyd \
             os/installer/savia-hud \
             os/installer/savia-topbar \
             os/installer/savia-dock \
             os/installer/savia-launchpad \
             os/installer/savia-theme \
             os/installer/savia-update
-          bash -n os/bootstrap.sh os/installer/build-iso.sh os/installer/install-savia.sh os/docker/entrypoint-node.sh os/utm/build-utm.sh scripts/release.sh
+          bash -n os/bootstrap.sh os/installer/build-iso.sh os/installer/install-savia.sh os/docker/entrypoint-node.sh os/utm/build-utm.sh scripts/release.sh scripts/start-gpu-mesh-worker.sh
           sh -n os/installer/labwc/autostart
+      - name: Suíte de segurança P2P / Desktop fora de VPS
+        run: python3 scripts/test-p2p-desktop-security.py
 
   build-ota:
     name: Empacotar OTA (${{ matrix.arch }})
@@ -73,26 +80,31 @@ jobs:
         run: |
           PKG="dist/saviaos-update-${{ steps.ver.outputs.tag }}-${{ matrix.arch }}.tar.gz"
           STAGE="$(mktemp -d)"
-          mkdir -p "$STAGE/bin" "$STAGE/share/saviaos/icons/menu" "$STAGE/share/saviaos/catalog" "$STAGE/applications" "$STAGE/systemd" dist
+          mkdir -p "$STAGE/bin" "$STAGE/share/saviaos/icons/menu" "$STAGE/share/saviaos/icons/mcp" "$STAGE/share/saviaos/catalog" "$STAGE/applications" "$STAGE/systemd" dist
           cp target/release/saviaos "$STAGE/bin/saviaos"
-          for f in savia-hud savia-topbar savia-dock savia-theme savia-launchpad savia-update; do
+          for f in savia-hud savia-topbar savia-dock savia-theme savia-launchpad savia-update savia-notifyd; do
             cp "os/installer/${f}" "$STAGE/bin/${f}"
             chmod 0755 "$STAGE/bin/${f}"
           done
-          cp os/installer/savia-ui-server.py "$STAGE/share/saviaos/savia-ui-server.py"
+          for m in savia-ui-server.py savia_orchestrator.py savia_mcp.py savia_i18n.py savia_inbox.py; do
+            cp "os/installer/${m}" "$STAGE/share/saviaos/${m}"
+          done
           cp os/installer/savia-shell.html "$STAGE/share/saviaos/index.html"
           cp os/installer/savia-settings.html "$STAGE/share/saviaos/settings.html"
           cp os/installer/savia-files.html "$STAGE/share/saviaos/files.html"
           cp os/installer/savia-docs.html "$STAGE/share/saviaos/docs.html"
+          cp os/installer/savia-tasks.html "$STAGE/share/saviaos/tasks.html"
+          cp os/installer/savia-inbox.html "$STAGE/share/saviaos/inbox.html"
           cp os/installer/models-catalog.json "$STAGE/share/saviaos/models-catalog.json"
           cp catalog/models.json "$STAGE/share/saviaos/catalog/models.json"
           cp os/installer/icons/*.svg "$STAGE/share/saviaos/icons/"
           cp os/installer/icons/menu/*.svg "$STAGE/share/saviaos/icons/menu/"
+          [ -d os/installer/icons/mcp ] && cp os/installer/icons/mcp/*.svg "$STAGE/share/saviaos/icons/mcp/" || true
           cp os/installer/wallpapers/wallpaper-dark.png "$STAGE/share/saviaos/wallpaper-dark.png"
           cp os/installer/wallpapers/wallpaper-light.png "$STAGE/share/saviaos/wallpaper-light.png"
           cp os/installer/wallpapers/wallpaper-dark.png "$STAGE/share/saviaos/wallpaper.png"
           cp os/installer/desktop/*.desktop "$STAGE/applications/"
-          cp os/systemd/saviaos-updater.service os/systemd/saviaos-updater.timer "$STAGE/systemd/"
+          cp os/systemd/saviaos-updater.service os/systemd/saviaos-updater.timer os/systemd/savia-ui-server.service "$STAGE/systemd/"
           printf '%s\n' "${{ steps.ver.outputs.ver }}" > "$STAGE/share/saviaos/VERSION"
           tar -czf "$PKG" -C "$STAGE" .
           ls -lh "$PKG"
@@ -161,10 +173,19 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Gerar SHA256SUMS.txt
+      - name: Gerar SHA256SUMS.txt (e assinar com Ed25519 se chave configurada)
+        env:
+          ED25519_KEY_PEM: ${{ secrets.SAVIAOS_RELEASE_ED25519_KEY }}
         run: |
           cd release-assets
           sha256sum * > SHA256SUMS.txt
+          if [[ -n "${ED25519_KEY_PEM:-}" ]]; then
+            printf '%s\n' "$ED25519_KEY_PEM" > /tmp/savia-release-ed25519.pem
+            chmod 600 /tmp/savia-release-ed25519.pem
+            openssl pkeyutl -sign -inkey /tmp/savia-release-ed25519.pem -rawin -in SHA256SUMS.txt -out SHA256SUMS.txt.sig
+            rm -f /tmp/savia-release-ed25519.pem
+            echo "==> SHA256SUMS.txt.sig (Ed25519) gerado com sucesso."
+          fi
           cat SHA256SUMS.txt
 
       - name: Criar/atualizar Release com notas automáticas
@@ -172,8 +193,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
-          gh release create "$TAG" release-assets/* \
-            --title "SaviaOS ${TAG}" \
-            --generate-notes \
-            --latest || \
+          REL_FLAGS=(--title "SaviaOS ${TAG}" --generate-notes)
+          if [[ "$TAG" == *-* ]]; then
+            REL_FLAGS+=(--prerelease)
+          else
+            REL_FLAGS+=(--latest)
+          fi
+          gh release create "$TAG" release-assets/* "${REL_FLAGS[@]}" || \
           gh release upload "$TAG" release-assets/* --clobber

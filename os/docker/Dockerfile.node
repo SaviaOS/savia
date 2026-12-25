@@ -4,15 +4,28 @@ ENV DEBIAN_FRONTEND=noninteractive \
     OLLAMA_HOST=127.0.0.1:11434 \
     SAVIAOS_HOST=0.0.0.0 \
     SAVIAOS_NODE_ONLY=1 \
-    SAVIAOS_MODEL=qwen2.5:3b \
+    SAVIAOS_MODEL=qwen2.5:14b-instruct-q4_K_S \
     SAVIAOS_CLUSTER_TOKEN=""
 
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
-    ca-certificates curl python3 aria2 bubblewrap \
+    ca-certificates curl python3 aria2 bubblewrap openssl shellcheck tar \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Real Solidity 0.8.24 static compiler + OpenZeppelin Contracts v5.1.0 for deterministic contract compilation
+RUN curl -fsSL "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.24+commit.e11b9ed9" -o /usr/local/bin/solc \
+    && chmod +x /usr/local/bin/solc \
+    && mkdir -p /usr/local/share/saviaos/oz/@openzeppelin \
+    && curl -fsSL "https://github.com/OpenZeppelin/openzeppelin-contracts/archive/refs/tags/v5.1.0.tar.gz" \
+       | tar -xz -C /tmp \
+    && mv /tmp/openzeppelin-contracts-5.1.0/contracts /usr/local/share/saviaos/oz/@openzeppelin/contracts \
+    && rm -rf /tmp/openzeppelin-contracts-5.1.0
 
 RUN mkdir -p /usr/local/share/saviaos/catalog /root/.config/saviaos
 COPY os/installer/savia-ui-server.py /usr/local/share/saviaos/savia-ui-server.py
+COPY os/installer/savia_mcp.py /usr/local/share/saviaos/savia_mcp.py
+COPY os/installer/savia_i18n.py /usr/local/share/saviaos/savia_i18n.py
+COPY os/installer/savia_inbox.py /usr/local/share/saviaos/savia_inbox.py
+COPY os/installer/savia_orchestrator.py /usr/local/share/saviaos/savia_orchestrator.py
 COPY os/installer/savia-shell.html /usr/local/share/saviaos/index.html
 COPY os/installer/savia-settings.html /usr/local/share/saviaos/settings.html
 COPY catalog/models.json /usr/local/share/saviaos/catalog/models.json

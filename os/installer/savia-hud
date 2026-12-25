@@ -1,11 +1,22 @@
 #!/usr/bin/env python3
-"""SaviaOS Native GTK4 + WebKitGTK Window (Dark/Light ao vivo + Chat, Ajustes e Arquivos)."""
+"""AIOS Native GTK4 + WebKitGTK Window (Dark/Light ao vivo + Chat, Ajustes e Arquivos)."""
 import json
 import os
 import signal
 import sys
 import urllib.parse
 from pathlib import Path
+
+if "/usr/local/share/saviaos" not in sys.path:
+    sys.path.insert(0, "/usr/local/share/saviaos")
+try:
+    import savia_i18n
+except Exception:
+    savia_i18n = None
+
+
+def _t(key: str, default: str = "") -> str:
+    return savia_i18n.t(key) if savia_i18n else (default or key)
 
 os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
 os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
@@ -21,8 +32,8 @@ THEME_FILE = Path.home() / ".config/saviaos/theme.json"
 CSS_DARK = b"""
 *:focus { outline: none; }
 window { background: #131316; border-radius: 12px; border: 1px solid #2a2a2f; }
-.savia-titlebar { background: #1c1c1f; padding: 5px 8px 5px 14px; border-bottom: 1px solid #26262a; }
-.savia-title { color: #e4e4e7; font-weight: 600; font-size: 12.5px; }
+.aios-titlebar { background: #1c1c1f; padding: 5px 8px 5px 14px; border-bottom: 1px solid #26262a; }
+.aios-title { color: #e4e4e7; font-weight: 600; font-size: 12.5px; }
 button.win-btn {
   background: transparent; color: #a1a1aa; border: none; box-shadow: none; outline: none;
   border-radius: 6px; min-width: 28px; min-height: 26px; padding: 0; margin: 0 1px;
@@ -54,8 +65,8 @@ dropdown > button:hover, combobox button.combo:hover {
 CSS_LIGHT = b"""
 *:focus { outline: none; }
 window { background: #ffffff; border-radius: 12px; border: 1px solid #d4d4d8; }
-.savia-titlebar { background: #f3f4f6; padding: 5px 8px 5px 14px; border-bottom: 1px solid #e4e4e7; }
-.savia-title { color: #18181b; font-weight: 600; font-size: 12.5px; }
+.aios-titlebar { background: #f3f4f6; padding: 5px 8px 5px 14px; border-bottom: 1px solid #e4e4e7; }
+.aios-title { color: #18181b; font-weight: 600; font-size: 12.5px; }
 button.win-btn {
   background: transparent; color: #52525b; border: none; box-shadow: none; outline: none;
   border-radius: 6px; min-width: 28px; min-height: 26px; padding: 0; margin: 0 1px;
@@ -100,7 +111,11 @@ def parse_args_target(args: list[str]) -> tuple[str, str]:
             param = a.split("=", 1)[1].strip()
         elif a.startswith("--files="):
             param = a.split("=", 1)[1].strip()
+        elif a.startswith("--tasks="):
+            param = a.split("=", 1)[1].strip()
         elif a.startswith("--docs="):
+            param = a.split("=", 1)[1].strip()
+        elif a.startswith("--inbox="):
             param = a.split("=", 1)[1].strip()
         elif a.startswith("--tab="):
             param = a.split("=", 1)[1].strip()
@@ -111,9 +126,9 @@ def parse_args_target(args: list[str]) -> tuple[str, str]:
     return param, frag
 
 
-class SaviaWindowApp(Gtk.Application):
+class AiosWindowApp(Gtk.Application):
     def __init__(self, mode: str, start_full: bool) -> None:
-        app_id = {"settings": "org.saviaos.settings", "files": "org.saviaos.files", "docs": "org.saviaos.docs"}.get(mode, "org.saviaos.hud")
+        app_id = {"settings": "org.aios.settings", "files": "org.aios.files", "docs": "org.aios.docs", "tasks": "org.aios.tasks", "inbox": "org.aios.inbox"}.get(mode, "org.aios.hud")
         super().__init__(application_id=app_id, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.mode = mode
         self.start_full = start_full
@@ -132,10 +147,27 @@ class SaviaWindowApp(Gtk.Application):
         if self.mode == "docs":
             base = "http://127.0.0.1:7777/docs"
             return f"{base}?path={urllib.parse.quote(self.param)}" if self.param else base
+        if self.mode == "tasks":
+            base = "http://127.0.0.1:7777/tasks"
+            return f"{base}?tab={urllib.parse.quote(self.param)}" if self.param else base
+        if self.mode == "inbox":
+            base = "http://127.0.0.1:7777/inbox"
+            return f"{base}?view={urllib.parse.quote(self.param)}" if self.param else base
         base = "http://127.0.0.1:7777/"
         if self.param:
             base += f"?view={urllib.parse.quote(self.param)}"
         return base + self.fragment if self.fragment else base
+
+    def _mode_title(self) -> str:
+        key_map = {
+            "settings": ("win_settings", "Ajustes"),
+            "files": ("win_files", "Arquivos"),
+            "docs": ("win_docs", "Savia Docs"),
+            "tasks": ("win_tasks", "Gerenciador de Tarefas"),
+            "inbox": ("win_inbox", "Inbox & Contatos"),
+        }
+        k, d = key_map.get(self.mode, ("win_chat", "Savia"))
+        return _t(k, d)
 
     def _apply_theme(self) -> bool:
         mode = read_theme()
@@ -147,13 +179,32 @@ class SaviaWindowApp(Gtk.Application):
                 pass
         if self.css_prov is not None:
             self.css_prov.load_from_data(CSS_LIGHT if mode == "light" else CSS_DARK)
+        win = self.props.active_window
+        title = self._mode_title()
+        if win is not None:
+            try:
+                win.set_title(title)
+            except Exception:
+                pass
+        if getattr(self, "title_lbl", None) is not None:
+            try:
+                self.title_lbl.set_label(title)
+            except Exception:
+                pass
+        for key, btn in getattr(self, "win_ctrl_btns", []):
+            try:
+                btn.set_tooltip_text(_t(key))
+            except Exception:
+                pass
         if self.webview is not None:
             bg = Gdk.RGBA()
             bg.parse("#ffffff" if mode == "light" else "#131316")
             self.webview.set_background_color(bg)
             try:
                 self.webview.evaluate_javascript(
-                    f"document.documentElement.dataset.theme='{mode}';if(window.__saviaSetTheme)window.__saviaSetTheme('{mode}');",
+                    f"document.documentElement.dataset.theme='{mode}';"
+                    f"if(window.__saviaSetTheme)window.__saviaSetTheme('{mode}');"
+                    f"if(window.__saviaReloadLocale)window.__saviaReloadLocale();",
                     -1, None, None, None, None, None,
                 )
             except Exception:
@@ -183,32 +234,35 @@ class SaviaWindowApp(Gtk.Application):
                 Gdk.Display.get_default(), self.css_prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
             )
 
-            title = {"settings": "Ajustes", "files": "Arquivos", "docs": "Savia Docs"}.get(self.mode, "Savia")
+            title = self._mode_title()
             win = Gtk.ApplicationWindow(application=self, title=title)
             win.set_decorated(False)
-            sizes = {"settings": (960, 660), "files": (980, 620), "docs": (1080, 700), "chat": (940, 620)}
+            sizes = {"settings": (960, 660), "files": (980, 620), "docs": (1080, 700), "tasks": (980, 650), "inbox": (1020, 680), "chat": (940, 620)}
             win.set_default_size(*sizes.get(self.mode, (940, 620)))
 
             handle = Gtk.WindowHandle()
             bar = Gtk.CenterBox()
-            bar.add_css_class("savia-titlebar")
+            bar.add_css_class("aios-titlebar")
 
             lbl = Gtk.Label(label=title)
-            lbl.add_css_class("savia-title")
+            lbl.add_css_class("aios-title")
+            self.title_lbl = lbl
             bar.set_center_widget(lbl)
 
             controls = Gtk.Box(spacing=2)
-            for icon_name, extra_cls, tip, cb in [
-                ("window-minimize-symbolic", None, "Minimizar", lambda *_: win.minimize()),
-                ("window-maximize-symbolic", None, "Maximizar", lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
-                ("window-close-symbolic", "win-close", "Fechar", lambda *_: win.close()),
+            self.win_ctrl_btns = []
+            for icon_name, extra_cls, tip_key, cb in [
+                ("window-minimize-symbolic", None, "minimize", lambda *_: win.minimize()),
+                ("window-maximize-symbolic", None, "maximize", lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                ("window-close-symbolic", "win-close", "close", lambda *_: win.close()),
             ]:
                 b = Gtk.Button.new_from_icon_name(icon_name)
                 b.add_css_class("win-btn")
                 if extra_cls:
                     b.add_css_class(extra_cls)
-                b.set_tooltip_text(tip)
+                b.set_tooltip_text(_t(tip_key))
                 b.connect("clicked", cb)
+                self.win_ctrl_btns.append((tip_key, b))
                 controls.append(b)
             bar.set_end_widget(controls)
             handle.set_child(bar)
@@ -251,6 +305,10 @@ if __name__ == "__main__":
         mode = "files"
     elif any(a == "--docs" or a.startswith("--docs=") for a in sys.argv[1:]):
         mode = "docs"
+    elif any(a == "--tasks" or a.startswith("--tasks=") for a in sys.argv[1:]):
+        mode = "tasks"
+    elif any(a == "--inbox" or a.startswith("--inbox=") for a in sys.argv[1:]):
+        mode = "inbox"
     start_full = "--fullscreen" in sys.argv[1:]
-    app = SaviaWindowApp(mode=mode, start_full=start_full)
+    app = AiosWindowApp(mode=mode, start_full=start_full)
     raise SystemExit(app.run(sys.argv))

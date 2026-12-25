@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SaviaOS Native macOS Sonoma-style Glass Dock (GTK3 + GtkLayerShell)
+"""AIOS Native macOS Sonoma-style Glass Dock (GTK3 + GtkLayerShell)
 - Apps fixados em ícones squircle limpos com ponto azul (•) nos apps abertos
 - Separador | + Stack estilo macOS (lista vertical flutuante de janelas abertas e arquivos recentes)
 - Lixeira funcional (XDG Trash) no canto direito com botão direito para Abrir / Esvaziar."""
@@ -8,7 +8,21 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
+import urllib.parse
+from datetime import datetime
 from pathlib import Path
+
+if "/usr/local/share/saviaos" not in sys.path:
+    sys.path.insert(0, "/usr/local/share/saviaos")
+try:
+    import savia_i18n
+except Exception:
+    savia_i18n = None
+
+
+def _t(key: str, default: str = "", **kwargs) -> str:
+    return savia_i18n.t(key, **kwargs) if savia_i18n else (default or key)
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -70,9 +84,14 @@ tooltip label { color: #f4f4f5; padding: 2px 4px; font-size: 12px; }
 .stack-box { background-color: transparent; padding: 4px 8px; }
 .stack-row-btn { background: transparent; border: none; padding: 2px 4px; margin: 3px 0; box-shadow: none; }
 .stack-pill { background-color: #18181b; border: 1px solid #2e2e33; border-radius: 999px; padding: 6px 14px; color: #e4e4e7; font-family: "Inter", sans-serif; font-size: 12.5px; font-weight: 500; }
-.stack-row-btn:hover .stack-pill { background-color: #27272a; border-color: #52525b; color: #ffffff; }
+.stack-row-btn:hover .stack-pill, .stack-drag-row:hover .stack-pill { background-color: #27272a; border-color: #52525b; color: #ffffff; }
+.stack-drag-row { background-color: transparent; padding: 2px 4px; margin: 3px 0; }
+.stack-pill-dismiss { background-color: rgba(220, 38, 38, 0.28); border: 1px solid #ef4444; color: #fecaca; }
 .stack-icon-card { background-color: #18181b; border: 1px solid #2e2e33; border-radius: 9px; padding: 5px; }
+.stack-icon-dismiss { background-color: rgba(220, 38, 38, 0.28); border-color: #ef4444; }
 .stack-section { background-color: #141416; border: 1px solid #26262a; border-radius: 999px; padding: 3px 11px; color: #a1a1aa; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; }
+.stack-action-pill { background-color: #18181b; border: 1px solid #35353a; border-radius: 999px; padding: 2px 10px; color: #fca5a5; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; box-shadow: none; min-height: 20px; }
+.stack-action-pill:hover { background-color: rgba(220, 38, 38, 0.24); border-color: #ef4444; color: #ffffff; }
 menu, .menu, .context-menu { background-color: #18181b; background-image: none; color: #e4e4e7; border: 1px solid #2e2e33; border-radius: 10px; padding: 5px; box-shadow: none; }
 menu menuitem, .menu menuitem { background-color: transparent; background-image: none; color: #e4e4e7; padding: 6px 12px 6px 10px; border-radius: 7px; font-family: "Inter", sans-serif; font-size: 12.8px; }
 menu menuitem label, .menu menuitem label { color: #e4e4e7; }
@@ -105,9 +124,14 @@ tooltip label { color: #18181b; padding: 2px 4px; font-size: 12px; }
 .stack-box { background-color: transparent; padding: 4px 8px; }
 .stack-row-btn { background: transparent; border: none; padding: 2px 4px; margin: 3px 0; box-shadow: none; }
 .stack-pill { background-color: #ffffff; border: 1px solid #d4d4d8; border-radius: 999px; padding: 6px 14px; color: #18181b; font-family: "Inter", sans-serif; font-size: 12.5px; font-weight: 500; }
-.stack-row-btn:hover .stack-pill { background-color: #f1efec; border-color: #a1a1aa; color: #111113; }
+.stack-row-btn:hover .stack-pill, .stack-drag-row:hover .stack-pill { background-color: #f1efec; border-color: #a1a1aa; color: #111113; }
+.stack-drag-row { background-color: transparent; padding: 2px 4px; margin: 3px 0; }
+.stack-pill-dismiss { background-color: rgba(220, 38, 38, 0.14); border: 1px solid #dc2626; color: #b91c1c; }
 .stack-icon-card { background-color: #ffffff; border: 1px solid #d4d4d8; border-radius: 9px; padding: 5px; }
+.stack-icon-dismiss { background-color: rgba(220, 38, 38, 0.14); border-color: #dc2626; }
 .stack-section { background-color: #f4f2ee; border: 1px solid #e4dfd7; border-radius: 999px; padding: 3px 11px; color: #52525b; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; }
+.stack-action-pill { background-color: #ffffff; border: 1px solid #fca5a5; border-radius: 999px; padding: 2px 10px; color: #dc2626; font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; box-shadow: none; min-height: 20px; }
+.stack-action-pill:hover { background-color: #dc2626; border-color: #dc2626; color: #ffffff; }
 menu, .menu, .context-menu { background-color: #ffffff; background-image: none; color: #18181b; border: 1px solid #d4d4d8; border-radius: 10px; padding: 5px; box-shadow: none; }
 menu menuitem, .menu menuitem { background-color: transparent; background-image: none; color: #18181b; padding: 6px 12px 6px 10px; border-radius: 7px; font-family: "Inter", sans-serif; font-size: 12.8px; }
 menu menuitem label, .menu menuitem label { color: #18181b; }
@@ -159,7 +183,7 @@ def load_menu_icon(name: str, size: int = 15, tone: str = "default") -> Gtk.Imag
     is_light = read_theme() == "light"
     palette = {
         "default": "#3F3F46" if is_light else "#D4D4D8",
-        "accent": "#C2411F" if is_light else "#F4A158",
+        "accent": "#0070F2" if is_light else "#38BDF8",
         "danger": "#DC2626" if is_light else "#F87171",
         "muted": "#71717A",
     }
@@ -194,9 +218,11 @@ def load_icon(svg_name: str, theme_fallback: str, size: int = 44) -> Gtk.Image:
 
 def icon_for_app_id(app_id: str) -> str:
     return {
-        "org.saviaos.hud": "savia.svg",
-        "org.saviaos.settings": "settings.svg",
-        "org.saviaos.files": "files.svg",
+        "org.aios.hud": "savia.svg",
+        "org.aios.settings": "settings.svg",
+        "org.aios.files": "files.svg",
+        "org.aios.docs": "savia-docs.svg",
+        "org.aios.tasks": "tasks.svg",
         "pcmanfm": "files.svg",
         "chromium": "browser.svg",
         "chromium-browser": "browser.svg",
@@ -204,6 +230,36 @@ def icon_for_app_id(app_id: str) -> str:
         "ai.storyteller.artcraft-launcher": "artcraft.svg",
         "foot": "terminal.svg",
     }.get(app_id, "")
+
+
+def close_all_windows() -> None:
+    for app_id, title in wlr_list():
+        wlr_action("close", app_id, title)
+
+
+def move_to_trash(path: Path) -> bool:
+    try:
+        src = Path(path)
+        if not src.exists():
+            return False
+        TRASH_FILES.mkdir(parents=True, exist_ok=True)
+        TRASH_INFO.mkdir(parents=True, exist_ok=True)
+        base = src.name
+        dest = TRASH_FILES / base
+        idx = 1
+        while dest.exists():
+            dest = TRASH_FILES / f"{src.stem}-{idx}{src.suffix}"
+            idx += 1
+        info_path = TRASH_INFO / f"{dest.name}.trashinfo"
+        info_path.write_text(
+            f"[Trash Info]\nPath={urllib.parse.quote(str(src.resolve()))}\n"
+            f"DeletionDate={datetime.now().strftime('%Y-%m-%dT%H:%M:%S')}\n",
+            encoding="utf-8",
+        )
+        shutil.move(str(src), str(dest))
+        return True
+    except Exception:
+        return False
 
 
 def trash_count() -> int:
@@ -226,11 +282,14 @@ def empty_trash() -> None:
 
 
 class StackPopup(Gtk.Window):
-    """Popup flutuante estilo macOS Stack (pilulas flutuantes + icones empilhados logo acima da Dock)."""
-    def __init__(self, on_close, dock_width: int = 576, stack_center_in_dock: int = 490) -> None:
+    """Popup flutuante estilo macOS Stack com arraste lateral (swipe) para fechar janelas ou mover arquivos à Lixeira."""
+    SWIPE_ARM_PX = 68
+
+    def __init__(self, on_close, on_mutated=None, dock_width: int = 576, stack_center_in_dock: int = 490) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self._on_close = on_close
-        self.set_title("SaviaOS Stack")
+        self._on_mutated = on_mutated
+        self.set_title("Savia Stack")
         self.set_app_paintable(True)
         screen = self.get_screen()
         vis = screen.get_rgba_visual()
@@ -242,14 +301,12 @@ class StackPopup(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, edge, True)
-        GtkLayerShell.set_namespace(self, "saviaos-stack")
+        GtkLayerShell.set_namespace(self, "aios-stack")
 
         outer = Gtk.EventBox()
         outer.set_visible_window(False)
         outer.connect("button-press-event", self._on_bg_click)
 
-        # Exclusive zone=0 ja posiciona o fundo do overlay exatamente no topo da Dock (0px de folga dupla!)
-        # Alinha horizontalmente o centro da coluna de icones exatamente sobre o icone Stack
         mon = Gdk.Display.get_default().get_monitor(0)
         mon_w = mon.get_geometry().width if mon else screen.get_width()
         dock_left = (mon_w - dock_width) // 2
@@ -263,41 +320,64 @@ class StackPopup(Gtk.Window):
         vbox.set_margin_bottom(4)
         vbox.set_margin_end(margin_end)
 
-        # Topo: "Mais no Arquivos ↗" (igual "Mais no Finder" do macOS)
-        self._add_row(vbox, "Abrir tudo em Arquivos ↗", "files.svg", "system-file-manager",
+        # Atalhos no topo do Stack
+        self._add_row(vbox, _t("win_tasks", "Gerenciador de Tarefas"), "tasks.svg", "utilities-system-monitor",
+                      lambda: run_bg(["/usr/local/bin/savia-hud", "--tasks"]))
+        self._add_row(vbox, _t("open_all_files", "Abrir tudo em Arquivos ↗"), "files.svg", "system-file-manager",
                       lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]))
 
-        # Seção 1: Programas Abertos
+        # Seção 1: Programas Abertos (arraste para o lado para fechar!)
         windows = wlr_list()
+        self._open_count = len(windows)
+        self._open_header_box = None
+        self._open_sec_label = None
         if windows:
-            sec = Gtk.Label(label=f"Abertos ({len(windows)})")
-            sec.set_halign(Gtk.Align.END)
+            hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            hdr.set_halign(Gtk.Align.END)
+            close_all_btn = Gtk.Button(label=_t("close_all", "Fechar todos"))
+            close_all_btn.get_style_context().add_class("stack-action-pill")
+            close_all_btn.set_tooltip_text(_t("close_all_tip", "Fechar todas as janelas abertas"))
+            close_all_btn.connect("clicked", self._on_close_all)
+            sec = Gtk.Label(label=f"{_t('open_windows', 'Abertos')} ({len(windows)})")
             sec.get_style_context().add_class("stack-section")
-            vbox.pack_start(sec, False, False, 3)
-            for app_id, title in windows[:6]:
-                label = title if len(title) <= 36 else title[:35] + "…"
-                self._add_row(
+            hdr.pack_start(close_all_btn, False, False, 0)
+            hdr.pack_start(sec, False, False, 0)
+            vbox.pack_start(hdr, False, False, 3)
+            self._open_header_box = hdr
+            self._open_sec_label = sec
+
+            for app_id, title in windows[:8]:
+                label = title if len(title) <= 34 else title[:33] + "…"
+                self._add_swipe_row(
                     vbox, label, icon_for_app_id(app_id), app_id,
-                    lambda a=app_id, t=title: wlr_action("focus", a, t),
-                    right_cb=lambda a=app_id, t=title: wlr_action("close", a, t),
+                    left_cb=lambda a=app_id, t=title: wlr_action("focus", a, t),
+                    swipe_cb=lambda a=app_id, t=title: self._dismiss_window(a, t),
+                    dismiss_text=_t("drop_to_close", "✕  Solte para fechar"),
+                    tooltip=_t("click_focus_swipe_close", "Clique para focar · Arraste para o lado para fechar"),
                 )
 
-        # Seção 2: Arquivos Recentes (~/Documentos)
+        # Seção 2: Arquivos Recentes (~/Documentos) — arraste para o lado para mover à Lixeira
         DOCS_DIR.mkdir(parents=True, exist_ok=True)
         recent = sorted(
             [p for p in DOCS_DIR.iterdir() if not p.name.startswith(".")],
             key=lambda p: p.stat().st_mtime, reverse=True,
         )[:6]
+        self._recent_count = len(recent)
+        self._recent_sec_label = None
         if recent:
-            sec2 = Gtk.Label(label="Documentos recentes")
+            sec2 = Gtk.Label(label=_t("recent_docs_swipe", "Documentos recentes · arraste p/ Lixeira"))
             sec2.set_halign(Gtk.Align.END)
             sec2.get_style_context().add_class("stack-section")
             vbox.pack_start(sec2, False, False, 3)
+            self._recent_sec_label = sec2
             for p in recent:
-                name = p.name if len(p.name) <= 38 else p.name[:37] + "…"
-                self._add_row(
+                name = p.name if len(p.name) <= 36 else p.name[:35] + "…"
+                self._add_swipe_row(
                     vbox, name, "stack.svg", "text-x-generic",
-                    lambda path=str(p): run_bg(["xdg-open", path]),
+                    left_cb=lambda path=str(p): run_bg(["xdg-open", path]),
+                    swipe_cb=lambda path=p: self._trash_recent(path),
+                    dismiss_text=_t("drop_to_trash", "✕  Solte para Lixeira"),
+                    tooltip=_t("click_open_swipe_trash", "Clique para abrir · Arraste para o lado para enviar à Lixeira"),
                 )
 
         outer.add(vbox)
@@ -306,7 +386,35 @@ class StackPopup(Gtk.Window):
         self.connect("key-press-event", self._on_key)
         self.show_all()
 
-    def _add_row(self, parent, label: str, svg: str, fallback: str, left_cb, right_cb=None) -> None:
+    def _on_close_all(self, _btn) -> None:
+        close_all_windows()
+        if self._on_mutated:
+            GLib.timeout_add(250, lambda: (self._on_mutated(), False)[1])
+        self._close()
+
+    def _dismiss_window(self, app_id: str, title: str) -> None:
+        wlr_action("close", app_id, title)
+        self._open_count = max(0, self._open_count - 1)
+        if self._open_sec_label is not None:
+            if self._open_count > 0:
+                self._open_sec_label.set_text(f"Abertos ({self._open_count}) · arraste p/ fechar")
+            elif self._open_header_box is not None:
+                self._open_header_box.destroy()
+                self._open_header_box = None
+                self._open_sec_label = None
+        if self._on_mutated:
+            GLib.timeout_add(250, lambda: (self._on_mutated(), False)[1])
+
+    def _trash_recent(self, path: Path) -> None:
+        if move_to_trash(path):
+            self._recent_count = max(0, self._recent_count - 1)
+            if self._recent_count <= 0 and self._recent_sec_label is not None:
+                self._recent_sec_label.destroy()
+                self._recent_sec_label = None
+            if self._on_mutated:
+                GLib.idle_add(lambda: (self._on_mutated(), False)[1])
+
+    def _add_row(self, parent, label: str, svg: str, fallback: str, left_cb) -> None:
         btn = Gtk.Button()
         btn.get_style_context().add_class("stack-row-btn")
         btn.set_halign(Gtk.Align.END)
@@ -325,10 +433,6 @@ class StackPopup(Gtk.Window):
         btn.add(hb)
 
         def on_press(_w, ev):
-            if ev.button == 3 and right_cb:
-                right_cb()
-                self._close()
-                return True
             if ev.button == 1:
                 left_cb()
                 self._close()
@@ -337,6 +441,116 @@ class StackPopup(Gtk.Window):
 
         btn.connect("button-press-event", on_press)
         parent.pack_start(btn, False, False, 0)
+
+    def _add_swipe_row(self, parent, label: str, svg: str, fallback: str, left_cb, swipe_cb, dismiss_text: str, tooltip: str = "") -> None:
+        eb = Gtk.EventBox()
+        eb.set_visible_window(True)
+        eb.set_above_child(True)
+        eb.get_style_context().add_class("stack-drag-row")
+        eb.set_halign(Gtk.Align.END)
+        if tooltip:
+            eb.set_tooltip_text(tooltip)
+        eb.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.BUTTON_RELEASE_MASK
+            | Gdk.EventMask.POINTER_MOTION_MASK
+            | Gdk.EventMask.ENTER_NOTIFY_MASK
+            | Gdk.EventMask.LEAVE_NOTIFY_MASK
+        )
+
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hb.set_halign(Gtk.Align.END)
+
+        pill = Gtk.Label(label=label)
+        pill.get_style_context().add_class("stack-pill")
+
+        ic_box = Gtk.Box()
+        ic_box.get_style_context().add_class("stack-icon-card")
+        ic_box.pack_start(load_icon(svg, fallback, 26), False, False, 0)
+
+        hb.pack_start(pill, False, False, 0)
+        hb.pack_start(ic_box, False, False, 0)
+        eb.add(hb)
+
+        st = {"pressed": False, "dragging": False, "start_x": 0.0, "dx": 0.0, "armed": False}
+
+        def set_armed(armed: bool) -> None:
+            if st["armed"] == armed:
+                return
+            st["armed"] = armed
+            pctx = pill.get_style_context()
+            ictx = ic_box.get_style_context()
+            if armed:
+                pctx.add_class("stack-pill-dismiss")
+                ictx.add_class("stack-icon-dismiss")
+                pill.set_text(dismiss_text)
+            else:
+                pctx.remove_class("stack-pill-dismiss")
+                ictx.remove_class("stack-icon-dismiss")
+                pill.set_text(label)
+
+        def on_press(w, ev):
+            if ev.button == 3:
+                swipe_cb()
+                eb.destroy()
+                return True
+            if ev.button == 1:
+                st["pressed"] = True
+                st["dragging"] = False
+                st["start_x"] = ev.x_root
+                st["dx"] = 0.0
+                return True
+            return False
+
+        def on_motion(w, ev):
+            if not st["pressed"]:
+                return False
+            dx = ev.x_root - st["start_x"]
+            st["dx"] = dx
+            if not st["dragging"] and abs(dx) >= 8.0:
+                st["dragging"] = True
+                win = w.get_window()
+                if win:
+                    win.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "grabbing"))
+            if st["dragging"]:
+                clamped = max(-150, min(150, int(dx)))
+                if clamped < 0:
+                    hb.set_margin_end(abs(clamped))
+                    hb.set_margin_start(0)
+                else:
+                    hb.set_margin_start(clamped)
+                    hb.set_margin_end(0)
+                hb.set_opacity(max(0.35, 1.0 - abs(clamped) / 175.0))
+                set_armed(abs(dx) >= self.SWIPE_ARM_PX)
+            return True
+
+        def on_release(w, ev):
+            if ev.button != 1 or not st["pressed"]:
+                return False
+            st["pressed"] = False
+            win = w.get_window()
+            if win:
+                win.set_cursor(None)
+            if st["dragging"]:
+                armed = st["armed"]
+                st["dragging"] = False
+                if armed:
+                    swipe_cb()
+                    eb.destroy()
+                else:
+                    set_armed(False)
+                    hb.set_margin_start(0)
+                    hb.set_margin_end(0)
+                    hb.set_opacity(1.0)
+                return True
+            left_cb()
+            self._close()
+            return True
+
+        eb.connect("button-press-event", on_press)
+        eb.connect("motion-notify-event", on_motion)
+        eb.connect("button-release-event", on_release)
+        parent.pack_start(eb, False, False, 0)
 
     def _close(self) -> None:
         self.destroy()
@@ -356,10 +570,10 @@ class StackPopup(Gtk.Window):
         return False
 
 
-class SaviaDock(Gtk.Window):
+class AiosDock(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
-        self.set_title("SaviaOS Dock")
+        self.set_title("AIOS Dock")
         self.set_app_paintable(True)
         screen = self.get_screen()
         vis = screen.get_rgba_visual()
@@ -370,7 +584,7 @@ class SaviaDock(Gtk.Window):
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 10)
-        GtkLayerShell.set_namespace(self, "savia-dock")
+        GtkLayerShell.set_namespace(self, "aios-dock")
         GtkLayerShell.auto_exclusive_zone_enable(self)
 
         self.css_prov = Gtk.CssProvider()
@@ -391,72 +605,72 @@ class SaviaDock(Gtk.Window):
 
         self.apps = [
             {
-                "app_id": None, "label": "Aplicativos", "svg": "apps.svg", "icon": "view-app-grid-symbolic",
+                "app_id": None, "label_key": "win_apps", "label": "Aplicativos", "svg": "apps.svg", "icon": "view-app-grid-symbolic",
                 "launch": ["/usr/local/bin/savia-launchpad"],
-                "menu": [
-                    ("Abrir Aplicativos", lambda: run_bg(["/usr/local/bin/savia-launchpad"]), "apps", "accent"),
-                    ("Mostrar Área de Trabalho", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
+                "menu": lambda: [
+                    (_t("open_apps", "Abrir Aplicativos"), lambda: run_bg(["/usr/local/bin/savia-launchpad"]), "apps", "accent"),
+                    (_t("show_desktop", "Mostrar Área de Trabalho"), lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
                 ],
             },
             {
-                "app_id": "org.saviaos.hud", "label": "Savia", "svg": "savia.svg", "icon": "savia",
+                "app_id": "org.aios.hud", "label_key": "win_chat", "label": "Savia", "svg": "savia.svg", "icon": "savia",
                 "launch": ["/usr/local/bin/savia-hud"],
-                "menu": [
-                    ("Abrir Savia", lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
-                    ("Minimizar", lambda: wlr_action("minimize", "org.saviaos.hud"), "minimize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "org.saviaos.hud"), "close", "danger"),
+                "menu": lambda: [
+                    (_t("open_savia", "Abrir Savia"), lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
+                    (_t("minimize", "Minimizar"), lambda: wlr_action("minimize", "org.aios.hud"), "minimize", "default"),
+                    (_t("close", "Fechar"), lambda: wlr_action("close", "org.aios.hud"), "close", "danger"),
                 ],
             },
             {
-                "app_id": "org.saviaos.files", "label": "Arquivos", "svg": "files.svg", "icon": "system-file-manager",
+                "app_id": "org.aios.files", "label_key": "win_files", "label": "Arquivos", "svg": "files.svg", "icon": "system-file-manager",
                 "launch": ["/usr/local/bin/savia-hud", "--files=documentos"],
-                "menu": [
-                    ("Documentos", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "accent"),
-                    ("Downloads", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=downloads"]), "download", "default"),
-                    ("Recentes", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=recent"]), "clock", "default"),
-                    ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=home"]), "home", "default"),
+                "menu": lambda: [
+                    (_t("documents", "Documentos"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "accent"),
+                    (_t("downloads", "Downloads"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=downloads"]), "download", "default"),
+                    (_t("recent", "Recentes"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=recent"]), "clock", "default"),
+                    (_t("home_folder", "Pasta Pessoal"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=home"]), "home", "default"),
                     None,
-                    ("Lixeira", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "danger"),
+                    (_t("trash", "Lixeira"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "danger"),
                     None,
-                    ("Minimizar", lambda: wlr_action("minimize", "org.saviaos.files"), "minimize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "org.saviaos.files"), "close", "danger"),
+                    (_t("minimize", "Minimizar"), lambda: wlr_action("minimize", "org.aios.files"), "minimize", "default"),
+                    (_t("close", "Fechar"), lambda: wlr_action("close", "org.aios.files"), "close", "danger"),
                 ],
             },
             {
-                "app_id": "chromium", "label": "Chrome", "svg": "browser.svg", "icon": "chromium",
+                "app_id": "chromium", "label_key": None, "label": "Chrome", "svg": "browser.svg", "icon": "chromium",
                 "launch": ["chromium"],
-                "menu": [
-                    ("Nova Janela", lambda: run_bg(["chromium", "--new-window"]), "window", "accent"),
-                    ("Janela Anônima", lambda: run_bg(["chromium", "--incognito"]), "incognito", "default"),
-                    ("Minimizar", lambda: wlr_action("minimize", "chromium"), "minimize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "chromium"), "close", "danger"),
+                "menu": lambda: [
+                    (_t("new_window", "Nova Janela"), lambda: run_bg(["chromium", "--new-window"]), "window", "accent"),
+                    ("Incognito" if (savia_i18n and savia_i18n.get_lang() != "pt") else "Janela Anônima", lambda: run_bg(["chromium", "--incognito"]), "incognito", "default"),
+                    (_t("minimize", "Minimizar"), lambda: wlr_action("minimize", "chromium"), "minimize", "default"),
+                    (_t("close", "Fechar"), lambda: wlr_action("close", "chromium"), "close", "danger"),
                 ],
             },
             {
-                "app_id": "ai.storyteller.artcraft-launcher", "label": "ArtCraft", "svg": "artcraft.svg", "icon": "ai.storyteller.artcraft-launcher",
+                "app_id": "ai.storyteller.artcraft-launcher", "label_key": None, "label": "ArtCraft", "svg": "artcraft.svg", "icon": "ai.storyteller.artcraft-launcher",
                 "launch": ["/usr/bin/artcraft-launcher"],
-                "menu": [
-                    ("Abrir ArtCraft", lambda: run_bg(["/usr/bin/artcraft-launcher"]), "palette", "accent"),
-                    ("Minimizar", lambda: wlr_action("minimize", "ai.storyteller.artcraft-launcher"), "minimize", "default"),
-                    ("Maximizar", lambda: wlr_action("maximize", "ai.storyteller.artcraft-launcher"), "maximize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "ai.storyteller.artcraft-launcher"), "close", "danger"),
+                "menu": lambda: [
+                    (_t("open_artcraft", "Abrir ArtCraft"), lambda: run_bg(["/usr/bin/artcraft-launcher"]), "palette", "accent"),
+                    (_t("minimize", "Minimizar"), lambda: wlr_action("minimize", "ai.storyteller.artcraft-launcher"), "minimize", "default"),
+                    (_t("maximize", "Maximizar"), lambda: wlr_action("maximize", "ai.storyteller.artcraft-launcher"), "maximize", "default"),
+                    (_t("close", "Fechar"), lambda: wlr_action("close", "ai.storyteller.artcraft-launcher"), "close", "danger"),
                 ],
             },
             {
-                "app_id": "foot", "label": "Terminal", "svg": "terminal.svg", "icon": "utilities-terminal",
+                "app_id": "foot", "label_key": "menu_terminal", "label": "Terminal", "svg": "terminal.svg", "icon": "utilities-terminal",
                 "launch": ["foot"],
-                "menu": [
-                    ("Novo Terminal", lambda: run_bg(["foot"]), "terminal", "accent"),
-                    ("Minimizar", lambda: wlr_action("minimize", "foot"), "minimize", "default"),
-                    ("Fechar", lambda: wlr_action("close", "foot"), "close", "danger"),
+                "menu": lambda: [
+                    (_t("new_terminal", "Novo Terminal"), lambda: run_bg(["foot"]), "terminal", "accent"),
+                    (_t("minimize", "Minimizar"), lambda: wlr_action("minimize", "foot"), "minimize", "default"),
+                    (_t("close", "Fechar"), lambda: wlr_action("close", "foot"), "close", "danger"),
                 ],
             },
             {
-                "app_id": "org.saviaos.settings", "label": "Ajustes", "svg": "settings.svg", "icon": "preferences-system",
+                "app_id": "org.aios.settings", "label_key": "win_settings", "label": "Ajustes", "svg": "settings.svg", "icon": "preferences-system",
                 "launch": ["/usr/local/bin/savia-hud", "--settings"],
-                "menu": [
-                    ("Abrir Ajustes", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "accent"),
-                    ("Fechar", lambda: wlr_action("close", "org.saviaos.settings"), "close", "danger"),
+                "menu": lambda: [
+                    (_t("open_settings", "Abrir Ajustes"), lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "accent"),
+                    (_t("close", "Fechar"), lambda: wlr_action("close", "org.aios.settings"), "close", "danger"),
                 ],
             },
         ]
@@ -495,9 +709,20 @@ class SaviaDock(Gtk.Window):
         css = CSS_LIGHT if mode == "light" else CSS_DARK
         self.css_prov.load_from_data(css.encode("utf-8"))
 
+    def _refresh_tooltips(self) -> None:
+        for btn, app in self.pinned_slots:
+            lk = app.get("label_key")
+            btn.set_tooltip_text(_t(lk, app["label"]) if lk else app["label"])
+        if hasattr(self, "stack_btn"):
+            self.stack_btn.set_tooltip_text(_t("stack_tip", "Abertos & Documentos Recentes"))
+        if hasattr(self, "trash_btn"):
+            cnt = trash_count()
+            self.trash_btn.set_tooltip_text(_t("trash_tip_full", n=cnt) if cnt > 0 else _t("trash_tip_empty", "Lixeira (vazia)"))
+
     def _on_reload_signal(self) -> bool:
         self._apply_theme()
         self.set_icon_size(load_icon_size(), save=False)
+        self._refresh_tooltips()
         return True
 
     def _sep(self) -> Gtk.Box:
@@ -606,7 +831,8 @@ class SaviaDock(Gtk.Window):
         item.set_halign(Gtk.Align.CENTER)
         btn = Gtk.Button()
         btn.get_style_context().add_class("dock-btn")
-        btn.set_tooltip_text(app["label"])
+        lk = app.get("label_key")
+        btn.set_tooltip_text(_t(lk, app["label"]) if lk else app["label"])
         btn.add(load_icon(app["svg"], app["icon"], self.icon_size))
         btn.connect("button-press-event", self._on_pinned_click, app)
         self.pinned_slots.append((btn, app))
@@ -691,7 +917,8 @@ class SaviaDock(Gtk.Window):
 
     def _on_pinned_click(self, _w, event, app: dict) -> bool:
         if event.button == 3:
-            self._popup_menu(event, app["menu"])
+            entries = app["menu"]() if callable(app["menu"]) else app["menu"]
+            self._popup_menu(event, entries)
             return True
         if event.button == 1:
             app_id = app["app_id"]
@@ -712,6 +939,7 @@ class SaviaDock(Gtk.Window):
             stack_center = alloc.x + (alloc.width // 2) if alloc.width > 0 else dock_w - 96
             self.stack_popup = StackPopup(
                 on_close=lambda: setattr(self, "stack_popup", None),
+                on_mutated=self._refresh,
                 dock_width=dock_w,
                 stack_center_in_dock=stack_center,
             )
@@ -721,10 +949,15 @@ class SaviaDock(Gtk.Window):
             self._toggle_stack()
             return True
         if event.button == 3:
+            open_cnt = len(wlr_list())
+            close_lbl = _t("close_all_open_n", n=open_cnt) if open_cnt > 0 else _t("close_all_open", "Fechar todos os abertos")
             self._popup_menu(event, [
-                ("Abrir lista (Abertos & Recentes)", self._toggle_stack, "layers", "accent"),
-                ("Abrir pasta Documentos", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "default"),
-                ("Minimizar todas as janelas", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "minimize", "default"),
+                (_t("open_stack_list", "Abrir lista (Abertos & Recentes)"), self._toggle_stack, "layers", "accent"),
+                (_t("win_tasks", "Gerenciador de Tarefas"), lambda: run_bg(["/usr/local/bin/savia-hud", "--tasks"]), "activity", "accent"),
+                (_t("open_docs_folder", "Abrir pasta Documentos"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "default"),
+                None,
+                (_t("minimize_all", "Minimizar todas as janelas"), lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "minimize", "default"),
+                (close_lbl, (lambda: (close_all_windows(), GLib.timeout_add(250, lambda: (self._refresh(), False)[1]))) if open_cnt > 0 else None, "close", "danger" if open_cnt > 0 else "muted"),
             ])
             return True
         return False
@@ -736,11 +969,11 @@ class SaviaDock(Gtk.Window):
             run_bg(["/usr/local/bin/savia-hud", "--files=trash"])
             return True
         if event.button == 3:
-            entries = [("Abrir Lixeira", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "default")]
+            entries = [(_t("open_trash", "Abrir Lixeira"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "default")]
             if count > 0:
-                entries.append((f"Esvaziar Lixeira ({count} itens)", lambda: (empty_trash(), self._refresh()), "trash-x", "danger"))
+                entries.append((_t("empty_trash_n", n=count), lambda: (empty_trash(), self._refresh()), "trash-x", "danger"))
             else:
-                entries.append(("Lixeira vazia", None, "trash", "muted"))
+                entries.append((_t("trash_empty", "Lixeira vazia"), None, "trash", "muted"))
             self._popup_menu(event, entries)
             return True
         return False
@@ -748,12 +981,12 @@ class SaviaDock(Gtk.Window):
     def _on_dock_bg_click(self, _w, event) -> bool:
         if event.button == 3:
             self._popup_menu(event, [
-                ("Tamanho da Dock: Pequeno (32px)", lambda: self.set_icon_size(32), "dock-size", "default"),
-                ("Tamanho da Dock: Médio (44px)", lambda: self.set_icon_size(44), "dock-size", "default"),
-                ("Tamanho da Dock: Grande (56px)", lambda: self.set_icon_size(56), "dock-size", "default"),
+                (_t("dock_size_sm", "Tamanho da Dock: Pequeno (32px)"), lambda: self.set_icon_size(32), "dock-size", "default"),
+                (_t("dock_size_md", "Tamanho da Dock: Médio (44px)"), lambda: self.set_icon_size(44), "dock-size", "default"),
+                (_t("dock_size_lg", "Tamanho da Dock: Grande (56px)"), lambda: self.set_icon_size(56), "dock-size", "default"),
                 None,
-                ("Ajustar Dock nos Ajustes...", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "accent"),
-                ("Mostrar Área de Trabalho", lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
+                (_t("dock_settings_dots", "Ajustar Dock nos Ajustes..."), lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "accent"),
+                (_t("show_desktop", "Mostrar Área de Trabalho"), lambda: [wlr_action("minimize", a) for a, _ in wlr_list()], "desktop", "default"),
             ])
             return True
         return False
@@ -778,10 +1011,10 @@ class SaviaDock(Gtk.Window):
                 False, False, 0,
             )
             self.trash_img_box.show_all()
-            self.trash_btn.set_tooltip_text(f"Lixeira ({trash_count()} itens)" if is_full else "Lixeira (vazia)")
+            self.trash_btn.set_tooltip_text(_t("trash_tip_full", n=trash_count()) if is_full else _t("trash_tip_empty", "Lixeira (vazia)"))
         return True
 
 
 if __name__ == "__main__":
-    SaviaDock()
+    AiosDock()
     Gtk.main()

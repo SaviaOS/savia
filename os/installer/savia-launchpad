@@ -1,11 +1,23 @@
 #!/usr/bin/env python3
-"""SaviaOS Launchpad — Grid de aplicativos (Dark/Light, sem outlines nem labels extras)."""
+"""AIOS Launchpad — Grid de aplicativos (Dark/Light, sem outlines nem labels extras)."""
 import configparser
 import json
 import os
 import shlex
 import subprocess
+import sys
 from pathlib import Path
+
+if "/usr/local/share/saviaos" not in sys.path:
+    sys.path.insert(0, "/usr/local/share/saviaos")
+try:
+    import savia_i18n
+except Exception:
+    savia_i18n = None
+
+
+def _t(key: str, default: str = "") -> str:
+    return savia_i18n.t(key) if savia_i18n else (default or key)
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -56,14 +68,16 @@ def read_theme() -> str:
 def collect_apps() -> list:
     apps = [
         {"name": "Savia", "exec": ["/usr/local/bin/savia-hud"], "svg": "savia.svg", "icon": "savia"},
+        {"name": _t("win_inbox", "Inbox & Contatos"), "exec": ["/usr/local/bin/savia-hud", "--inbox"], "svg": "chat.svg", "icon": "mail-unread"},
         {"name": "Savia Docs", "exec": ["/usr/local/bin/savia-hud", "--docs"], "svg": "savia-docs.svg", "icon": "accessories-text-editor"},
         {"name": "Google Docs", "exec": ["chromium", "--app=https://docs.google.com/document/u/0/", "--class=GoogleDocs"], "svg": "google-docs.svg", "icon": "x-office-document"},
-        {"name": "Google Planilhas", "exec": ["chromium", "--app=https://docs.google.com/spreadsheets/u/0/", "--class=GoogleSheets"], "svg": "google-sheets.svg", "icon": "x-office-spreadsheet"},
-        {"name": "Arquivos", "exec": ["/usr/local/bin/savia-hud", "--files=documentos"], "svg": "files.svg", "icon": "system-file-manager"},
-        {"name": "Ajustes", "exec": ["/usr/local/bin/savia-hud", "--settings"], "svg": "settings.svg", "icon": "preferences-system"},
+        {"name": "Google Sheets", "exec": ["chromium", "--app=https://docs.google.com/spreadsheets/u/0/", "--class=GoogleSheets"], "svg": "google-sheets.svg", "icon": "x-office-spreadsheet"},
+        {"name": _t("win_files", "Arquivos"), "exec": ["/usr/local/bin/savia-hud", "--files=documentos"], "svg": "files.svg", "icon": "system-file-manager"},
+        {"name": _t("win_settings", "Ajustes"), "exec": ["/usr/local/bin/savia-hud", "--settings"], "svg": "settings.svg", "icon": "preferences-system"},
         {"name": "ArtCraft", "exec": ["/usr/bin/artcraft-launcher"], "svg": "artcraft.svg", "icon": "ai.storyteller.artcraft-launcher"},
         {"name": "Chrome", "exec": ["chromium"], "svg": "browser.svg", "icon": "chromium"},
-        {"name": "Terminal", "exec": ["foot"], "svg": "terminal.svg", "icon": "utilities-terminal"},
+        {"name": _t("menu_terminal", "Terminal"), "exec": ["foot"], "svg": "terminal.svg", "icon": "utilities-terminal"},
+        {"name": _t("win_tasks", "Gerenciador de Tarefas"), "exec": ["/usr/local/bin/savia-hud", "--tasks"], "svg": "tasks.svg", "icon": "utilities-system-monitor"},
     ]
     seen = {a["name"].lower() for a in apps}
     skip = {"foot", "foot client", "foot server", "pcman file manager", "pcmanfm file manager", "desktop preferences", "preferências da área de trabalho", "chromium", "chromium web browser", "navegador web chromium", "firefox esr", "artcraft launcher", "google documentos"}
@@ -118,7 +132,7 @@ def make_icon(app: dict, size: int = 52) -> Gtk.Image:
 class Launchpad(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
-        self.set_title("Aplicativos")
+        self.set_title(_t("win_apps", "Aplicativos"))
         self.set_app_paintable(True)
         screen = self.get_screen()
         vis = screen.get_rgba_visual()
@@ -130,7 +144,7 @@ class Launchpad(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, edge, True)
-        GtkLayerShell.set_namespace(self, "savia-launchpad")
+        GtkLayerShell.set_namespace(self, "aios-launchpad")
 
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS_LIGHT if read_theme() == "light" else CSS_DARK)
@@ -152,7 +166,7 @@ class Launchpad(Gtk.Window):
         shell.set_size_request(720, 460)
 
         self.entry = Gtk.Entry()
-        self.entry.set_placeholder_text("Buscar...")
+        self.entry.set_placeholder_text(_t("search_dots", "Buscar..."))
         self.entry.get_style_context().add_class("lp-search")
         self.entry.connect("changed", self._on_filter)
         self.entry.connect("activate", self._on_enter)

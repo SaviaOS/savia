@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inbox &amp; Contatos — Savia</title>
+  <link rel="icon" href="/icons/savia.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111113;
+      --side: #18181b;
+      --card: #161618;
+      --active: #27272a;
+      --border: #26262a;
+      --border-strong: #35353a;
+      --text: #f4f4f5;
+      --text-2: #a1a1aa;
+      --muted: #71717a;
+      --accent: #e55935;
+      --accent-2: #f4a158;
+      --accent-soft: rgba(229, 89, 53, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.13);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.13);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #ffffff;
+      --side: #f7f7f8;
+      --card: #fafafa;
+      --active: #ececef;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-2: #52525b;
+      --muted: #71717a;
+      --accent: #e55935;
+      --accent-2: #c2411f;
+      --accent-soft: rgba(229, 89, 53, 0.10);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.10);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13.5px; -webkit-font-smoothing: antialiased;
+    }
+    .app { display: grid; grid-template-columns: 224px 1fr; height: 100%; overflow: hidden; }
+    .side {
+      background: var(--side); border-right: 1px solid var(--border);
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+    }
+    .side-sec {
+      font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); padding: 10px 10px 4px 10px;
+    }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--text-2); font: inherit; font-weight: 500;
+      cursor: pointer; text-align: left;
+    }
+    .nav-btn:hover { background: var(--active); color: var(--text); }
+    .nav-btn.active { background: var(--active); color: var(--text); border-color: var(--border-strong); }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .ch-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .badge {
+      padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent-2);
+    }
+    .badge.muted { background: var(--active); color: var(--text-2); }
+    .side-foot {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .daemon-pill {
+      display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 9px;
+      font-size: 11.5px; font-weight: 550; border: 1px solid var(--border); background: var(--card);
+    }
+    .daemon-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .daemon-dot.off { background: var(--danger); }
+
+    .main { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .topbar {
+      padding: 14px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .topbar h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+    .topbar-sub { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content { flex: 1; overflow-y: auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .seg {
+      display: inline-flex; padding: 2px; border-radius: 9px;
+      background: var(--side); border: 1px solid var(--border);
+    }
+    .seg button {
+      padding: 5px 11px; border-radius: 7px; border: none; background: transparent;
+      color: var(--text-2); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .seg button.active { background: var(--active); color: var(--text); }
+
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--side); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--active); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); background: var(--danger-soft); }
+    .btn.sm { padding: 5px 9px; font-size: 12px; }
+
+    input, select, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 12.5px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .banner {
+      padding: 10px 14px; border-radius: 10px; font-size: 12.5px;
+      border: 1px solid rgba(34, 197, 94, 0.35); background: var(--ok-soft); color: var(--ok);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .banner.warn { border-color: rgba(244, 161, 88, 0.38); background: var(--accent-soft); color: var(--accent-2); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+      padding: 15px 16px; display: flex; flex-direction: column; gap: 11px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .who strong { font-size: 14px; font-weight: 600; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border-strong); background: var(--side); color: var(--text-2);
+    }
+    .pill.new { background: var(--accent-soft); border-color: rgba(244, 161, 88, 0.35); color: var(--accent-2); }
+    .pill.ok { background: var(--ok-soft); border-color: rgba(34, 197, 94, 0.35); color: var(--ok); }
+    .muted { color: var(--text-2); font-size: 12px; }
+
+    .incoming {
+      padding: 10px 12px; border-radius: 10px; background: var(--side);
+      border: 1px solid var(--border); font-size: 13px; line-height: 1.48; white-space: pre-wrap;
+    }
+    .draft-box { display: flex; flex-direction: column; gap: 7px; }
+    .draft-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-2); }
+    .draft-ta { width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
+    .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .act-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11.5px; font-weight: 550; color: var(--text-2); }
+    .empty {
+      padding: 40px 20px; text-align: center; color: var(--text-2);
+      border: 1px dashed var(--border-strong); border-radius: 13px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .hist-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .hist-item {
+      padding: 7px 10px; border-radius: 8px; background: var(--side); border: 1px solid var(--border);
+      font-size: 12px; line-height: 1.4;
+    }
+    .hist-item.out { border-color: rgba(229, 89, 53, 0.30); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="side-sec">Inbox Reativa</div>
+      <button id="nav-inbox" class="nav-btn active" onclick="setView('inbox')">
+        <span class="nav-left">Inbox &amp; Respostas</span>
+        <span id="badge-pending" class="badge">0</span>
+      </button>
+      <button id="nav-contacts" class="nav-btn" onclick="setView('contacts')">
+        <span class="nav-left">Contatos</span>
+        <span id="badge-contacts" class="badge muted">0</span>
+      </button>
+
+      <div class="side-sec">Canais</div>
+      <div id="channel-list"></div>
+
+      <div class="side-foot">
+        <div class="daemon-pill">
+          <span id="daemon-dot" class="daemon-dot"></span>
+          <span id="daemon-label">Notificações D-Bus</span>
+        </div>
+        <select id="test-ch" style="width:100%;font-size:12px;">
+          <option value="whatsapp">Simular WhatsApp</option>
+          <option value="slack">Simular Slack</option>
+          <option value="gmail">Simular Gmail</option>
+          <option value="instagram">Simular Instagram</option>
+        </select>
+        <button class="btn sm" style="width:100%;justify-content:center;" onclick="sendTestNotif()">Testar Notificação</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="page-title">Inbox &amp; Respostas</h1>
+          <div id="page-sub" class="topbar-sub">Captura notificações dos apps logados, cadastra quem mandou mensagem e prepara rascunhos semi-automáticos.</div>
+        </div>
+        <div class="toolbar" id="toolbar"></div>
+      </div>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+
+  <script>
+    let state = { messages: [], contacts: [], channels: {}, pending_count: 0, contacts_count: 0, notifyd_active: false };
+    let view = 'inbox';
+    let channelFilter = 'all';
+    let statusFilter = 'pending';
+    let contactSearch = '';
+    let editingContact = null;
+    let flash = null;
+    let pollTimer = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    window.__saviaSetTheme = function (mode) {
+      document.documentElement.dataset.theme = mode || 'dark';
+    };
+
+    function showFlash(text, kind) {
+      flash = { text, kind: kind || 'ok' };
+      render();
+      setTimeout(() => { if (flash && flash.text === text) { flash = null; render(); } }, 5000);
+    }
+
+    function setView(v) {
+      view = v;
+      if (v === 'inbox') editingContact = null;
+      document.getElementById('nav-inbox').classList.toggle('active', v === 'inbox');
+      document.getElementById('nav-contacts').classList.toggle('active', v === 'contacts');
+      render();
+    }
+
+    function setChannel(ch) {
+      channelFilter = ch;
+      render();
+    }
+
+    function setStatusFilter(st) {
+      statusFilter = st;
+      render();
+    }
+
+    function policyLabel(p) {
+      if (p === 'auto') return 'Automático';
+      if (p === 'ignore') return 'Ignorar';
+      return 'Semi-automático';
+    }
+
+    async function load() {
+      try {
+        const [iRes, tRes] = await Promise.all([
+          fetch('/api/inbox', { cache: 'no-store' }),
+          fetch('/api/theme', { cache: 'no-store' }),
+        ]);
+        const d = await iRes.json();
+        const td = await tRes.json();
+        document.documentElement.dataset.theme = td.theme || 'dark';
+        if (d && d.ok) state = d;
+      } catch (_) {}
+      render();
+      clearTimeout(pollTimer);
+      const generating = (state.messages || []).some(m => m.draft_status === 'generating');
+      pollTimer = setTimeout(load, generating ? 1800 : 6000);
+    }
+
+    async function sendTestNotif() {
+      const ch = document.getElementById('test-ch').value || 'whatsapp';
+      const r = await fetch('/api/inbox/test', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ channel: ch }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        showFlash('Notificação de teste disparada! Contato cadastrado e rascunho em geração.', 'ok');
+        setTimeout(load, 700);
+      }
+    }
+
+    async function approveMsg(id, action) {
+      const ta = document.getElementById('draft-' + id);
+      const reply = ta ? ta.value : '';
+      const r = await fetch('/api/inbox/messages/approve', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ id, reply, action: action || 'copy_focus' }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        const extra = d.focused_app ? ` · Janela focada: ${d.focused_app}` : '';
+        showFlash(`Resposta aprovada e copiada para o clipboard! Aperte Ctrl+V e Enter no app.${extra}`, 'ok');
+        await load();
+      } else {
+        showFlash(d.error || 'Erro ao aprovar.', 'warn');
+      }
+    }
+
+    async function regenMsg(id) {
+      const inp = document.getElementById('inst-' + id);
+      const instruction = inp ? inp.value.trim() : '';
+      await fetch('/api/inbox/messages/regenerate', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ id, instruction }),
+      });
+      showFlash('Regerando rascunho de resposta...', 'ok');
+      await load();
+    }
+
+    async function dismissMsg(id) {
+      await fetch('/api/inbox/messages/dismiss', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ id }),
+      });
+      await load();
+    }
+
+    async function quickSetPolicy(contactId, policy) {
+      const ct = (state.contacts || []).find(c => c.id === contactId);
+      if (!ct) return;
+      await fetch('/api/inbox/contacts/save', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ ...ct, policy }),
+      });
+      showFlash(`Política de ${ct.name} atualizada para ${policyLabel(policy)}.`, 'ok');
+      await load();
+    }
+
+    function openContactEditor(contactId) {
+      const ct = (state.contacts || []).find(c => c.id === contactId);
+      editingContact = ct ? { ...ct } : {
+        id: '', name: '', channel: channelFilter === 'all' ? 'whatsapp' : channelFilter,
+        handle: '', policy: 'semi', role_tag: 'cliente', tone: 'natural', notes: '', history: [],
+      };
+      setView('contacts');
+    }
+
+    async function saveContactForm() {
+      const payload = {
+        id: editingContact ? editingContact.id : '',
+        name: document.getElementById('ct-name').value.trim(),
+        channel: document.getElementById('ct-channel').value,
+        handle: document.getElementById('ct-handle').value.trim(),
+        policy: document.getElementById('ct-policy').value,
+        role_tag: document.getElementById('ct-tag').value,
+        tone: document.getElementById('ct-tone').value,
+        notes: document.getElementById('ct-notes').value.trim(),
+      };
+      const r = await fetch('/api/inbox/contacts/save', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        editingContact = null;
+        showFlash('Contato salvo no cofre local!', 'ok');
+        await load();
+      } else {
+        showFlash(d.error || 'Erro ao salvar contato.', 'warn');
+      }
+    }
+
+    async function deleteContactById(id) {
+      await fetch('/api/inbox/contacts/delete', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ id }),
+      });
+      editingContact = null;
+      showFlash('Contato removido.', 'ok');
+      await load();
+    }
+
+    function renderSidebar() {
+      document.getElementById('badge-pending').textContent = state.pending_count || 0;
+      document.getElementById('badge-contacts').textContent = state.contacts_count || 0;
+      const dot = document.getElementById('daemon-dot');
+      const lbl = document.getElementById('daemon-label');
+      dot.classList.toggle('off', !state.notifyd_active);
+      lbl.textContent = state.notifyd_active ? 'D-Bus Reativo · Ativo' : 'D-Bus Reativo · Off';
+
+      const chMap = state.channels || {};
+      const counts = {};
+      (state.messages || []).forEach(m => {
+        if (m.status === 'pending') counts[m.channel] = (counts[m.channel] || 0) + 1;
+      });
+      const order = ['all', 'whatsapp', 'slack', 'gmail', 'instagram', 'telegram', 'discord', 'other'];
+      document.getElementById('channel-list').innerHTML = order.map(k => {
+        const label = k === 'all' ? 'Todos os canais' : ((chMap[k] && chMap[k].label) || k);
+        const color = k === 'all' ? '#e55935' : ((chMap[k] && chMap[k].color) || '#f4a158');
+        const cnt = k === 'all' ? (state.pending_count || 0) : (counts[k] || 0);
+        return `
+          <button class="nav-btn ${channelFilter === k ? 'active' : ''}" onclick="setChannel('${k}')">
+            <span class="nav-left"><span class="ch-dot" style="background:${color}"></span>${esc(label)}</span>
+            ${cnt > 0 ? `<span class="badge">${cnt}</span>` : ''}
+          </button>`;
+      }).join('');
+    }
+
+    function renderInboxView() {
+      document.getElementById('page-title').textContent = 'Inbox & Respostas';
+      document.getElementById('page-sub').textContent = 'Captura notificações dos apps logados, cadastra quem mandou mensagem e prepara rascunhos semi-automáticos.';
+      document.getElementById('toolbar').innerHTML = `
+        <div class="seg">
+          <button class="${statusFilter === 'pending' ? 'active' : ''}" onclick="setStatusFilter('pending')">Pendentes (${state.pending_count || 0})</button>
+          <button class="${statusFilter === 'approved' ? 'active' : ''}" onclick="setStatusFilter('approved')">Respondidas</button>
+          <button class="${statusFilter === 'all' ? 'active' : ''}" onclick="setStatusFilter('all')">Todas</button>
+        </div>
+        <button class="btn sm" onclick="load()">Atualizar</button>
+      `;
+
+      let msgs = (state.messages || []).filter(m => channelFilter === 'all' || m.channel === channelFilter);
+      if (statusFilter === 'pending') msgs = msgs.filter(m => m.status === 'pending');
+      else if (statusFilter === 'approved') msgs = msgs.filter(m => m.status === 'approved');
+
+      const chMap = state.channels || {};
+      const flashHtml = flash ? `<div class="banner ${flash.kind === 'warn' ? 'warn' : ''}"><span>${esc(flash.text)}</span></div>` : '';
+
+      if (!msgs.length) {
+        document.getElementById('content').innerHTML = flashHtml + `
+          <div class="empty">
+            <strong>Nenhuma mensagem nesta fila</strong>
+            <div class="muted">Deixe WhatsApp Web, Slack, Gmail ou Instagram abertos com notificações ativadas — assim que alguém mandar mensagem, a Savia cadastra o contato e prepara o rascunho automaticamente.</div>
+            <button class="btn primary" onclick="sendTestNotif()">Testar Notificação Agora</button>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('content').innerHTML = flashHtml + msgs.map(m => {
+        const ch = chMap[m.channel] || { label: m.channel, color: '#f4a158' };
+        const ct = m.contact || {};
+        const curPolicy = ct.policy || m.policy || 'semi';
+        const timeStr = (m.created_at || '').replace('T', ' ').slice(5, 16);
+        const genLabel = m.draft_status === 'generating'
+          ? 'Gerando rascunho com Savia IA...'
+          : (m.draft_engine ? `Rascunho (${m.draft_engine})` : 'Rascunho pronto');
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div class="who">
+                <span class="pill" style="border-color:${ch.color}55;color:${ch.color};"><span class="ch-dot" style="background:${ch.color}"></span>${esc(ch.label)}</span>
+                <strong data-no-i18n>${esc(m.sender)}</strong>
+                ${m.thread ? `<span class="muted" data-no-i18n>· ${esc(m.thread)}</span>` : ''}
+                ${m.contact_is_new ? '<span class="pill new">Novo contato</span>' : ''}
+                ${ct.role_tag ? `<span class="pill">${esc(ct.role_tag)}</span>` : ''}
+                ${m.status === 'approved' ? '<span class="pill ok">Aprovada</span>' : ''}
+              </div>
+              <div class="act-group">
+                <select onchange="quickSetPolicy('${esc(m.contact_id)}', this.value)" style="padding:4px 8px;font-size:11.5px;">
+                  <option value="semi" ${curPolicy === 'semi' ? 'selected' : ''}>Semi-automático</option>
+                  <option value="auto" ${curPolicy === 'auto' ? 'selected' : ''}>Automático</option>
+                  <option value="ignore" ${curPolicy === 'ignore' ? 'selected' : ''}>Ignorar</option>
+                </select>
+                <span class="muted">${esc(timeStr)}</span>
+              </div>
+            </div>
+
+            <div class="incoming" data-no-i18n>${esc(m.text)}</div>
+
+            <div class="draft-box">
+              <div class="draft-head">
+                <span>${esc(genLabel)}</span>
+                ${ct.notes ? `<span class="muted" data-no-i18n>Nota: ${esc(ct.notes.slice(0, 60))}</span>` : ''}
+              </div>
+              <textarea id="draft-${esc(m.id)}" class="draft-ta" placeholder="Aguardando rascunho ou digite sua resposta...">${esc(m.draft || '')}</textarea>
+            </div>
+
+            <div class="card-actions">
+              <div class="act-group">
+                <input id="inst-${esc(m.id)}" placeholder="Ajuste (ex: mais curto, pedir pra amanhã)..." style="width:240px;" />
+                <button class="btn sm" onclick="regenMsg('${esc(m.id)}')">Regerar</button>
+                <button class="btn sm" onclick="openContactEditor('${esc(m.contact_id)}')">Editar Contato</button>
+              </div>
+              <div class="act-group">
+                ${m.status === 'pending' ? `<button class="btn sm" onclick="dismissMsg('${esc(m.id)}')">Ignorar</button>` : ''}
+                <button class="btn sm primary" onclick="approveMsg('${esc(m.id)}', 'copy_focus')">Aprovar &amp; Copiar + Focar App</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderContactsView() {
+      document.getElementById('page-title').textContent = 'Contatos Cadastrados';
+      document.getElementById('page-sub').textContent = 'Quem manda mensagem é cadastrado automaticamente no cofre local (0% P2P). Defina notas e política por pessoa.';
+      document.getElementById('toolbar').innerHTML = `
+        <input value="${esc(contactSearch)}" placeholder="Buscar contato..." oninput="contactSearch=this.value;renderContactsView()" style="width:210px;" />
+        <button class="btn sm primary" onclick="openContactEditor('')">+ Novo Contato</button>
+      `;
+
+      const chMap = state.channels || {};
+      const flashHtml = flash ? `<div class="banner ${flash.kind === 'warn' ? 'warn' : ''}"><span>${esc(flash.text)}</span></div>` : '';
+
+      let editorHtml = '';
+      if (editingContact) {
+        const ct = editingContact;
+        const hist = (ct.history || []).slice(-8).reverse();
+        editorHtml = `
+          <div class="card" style="border-color:rgba(229,89,53,0.45);">
+            <div class="card-head">
+              <strong>${ct.id ? 'Editar Contato' : 'Novo Contato'}</strong>
+              <button class="btn sm" onclick="editingContact=null;renderContactsView()">Fechar</button>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Nome</label><input id="ct-name" value="${esc(ct.name)}" placeholder="Ex: Maria Silva" /></div>
+              <div class="field"><label>Canal</label>
+                <select id="ct-channel">
+                  ${['whatsapp','slack','gmail','instagram','telegram','discord','other'].map(k => `<option value="${k}" ${ct.channel === k ? 'selected' : ''}>${esc((chMap[k] && chMap[k].label) || k)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>Identificador / Grupo / E-mail</label><input id="ct-handle" value="${esc(ct.handle || '')}" placeholder="@usuario, #canal ou email" /></div>
+              <div class="field"><label>Modo de Resposta</label>
+                <select id="ct-policy">
+                  <option value="semi" ${ct.policy === 'semi' ? 'selected' : ''}>Semi-automático (Aprovar)</option>
+                  <option value="auto" ${ct.policy === 'auto' ? 'selected' : ''}>Automático</option>
+                  <option value="ignore" ${ct.policy === 'ignore' ? 'selected' : ''}>Ignorar</option>
+                </select>
+              </div>
+              <div class="field"><label>Tag / Relação</label>
+                <select id="ct-tag">
+                  ${['novo','cliente','time','vip','fornecedor','pessoal'].map(t => `<option value="${t}" ${(ct.role_tag || 'novo') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>Tom de voz</label>
+                <select id="ct-tone">
+                  ${['natural','direto','formal','amigavel'].map(t => `<option value="${t}" ${(ct.tone || 'natural') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Notas de contexto para a IA</label>
+              <textarea id="ct-notes" rows="2" placeholder="Ex: Cliente importante, responder objetivo com prazo e próximos passos.">${esc(ct.notes || '')}</textarea>
+            </div>
+            ${hist.length ? `
+              <div class="field">
+                <label>Histórico recente</label>
+                <div class="hist-list" data-no-i18n>
+                  ${hist.map(h => `<div class="hist-item ${h.dir === 'out' ? 'out' : ''}"><strong>${h.dir === 'out' ? 'Você' : esc(ct.name)}:</strong> ${esc(h.text)}</div>`).join('')}
+                </div>
+              </div>` : ''}
+            <div class="card-actions">
+              <div>${ct.id ? `<button class="btn sm danger" onclick="deleteContactById('${esc(ct.id)}')">Remover</button>` : ''}</div>
+              <div class="act-group">
+                <button class="btn sm" onclick="editingContact=null;renderContactsView()">Cancelar</button>
+                <button class="btn sm primary" onclick="saveContactForm()">Salvar Contato</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      const q = contactSearch.trim().toLowerCase();
+      const list = (state.contacts || []).filter(c => {
+        if (channelFilter !== 'all' && c.channel !== channelFilter) return false;
+        if (!q) return true;
+        return `${c.name} ${c.handle || ''} ${c.role_tag || ''} ${c.notes || ''}`.toLowerCase().includes(q);
+      });
+
+      const listHtml = !list.length
+        ? `<div class="empty"><strong>Nenhum contato cadastrado ainda</strong><div class="muted">Assim que chegar uma notificação de WhatsApp, Slack, Gmail ou Instagram, o remetente aparece aqui automaticamente.</div></div>`
+        : list.map(c => {
+            const ch = chMap[c.channel] || { label: c.channel, color: '#f4a158' };
+            return `
+              <div class="card">
+                <div class="card-head">
+                  <div class="who">
+                    <span class="pill" style="border-color:${ch.color}55;color:${ch.color};"><span class="ch-dot" style="background:${ch.color}"></span>${esc(ch.label)}</span>
+                    <strong data-no-i18n>${esc(c.name)}</strong>
+                    ${c.handle ? `<span class="muted" data-no-i18n>${esc(c.handle)}</span>` : ''}
+                    <span class="pill">${esc(c.role_tag || 'novo')}</span>
+                    <span class="pill ${c.policy === 'auto' ? 'ok' : ''}">${esc(policyLabel(c.policy))}</span>
+                  </div>
+                  <div class="act-group">
+                    <span class="muted">${c.message_count || 0} msgs</span>
+                    <button class="btn sm" onclick="openContactEditor('${esc(c.id)}')">Editar</button>
+                  </div>
+                </div>
+                ${c.notes ? `<div class="muted" data-no-i18n>${esc(c.notes)}</div>` : ''}
+              </div>`;
+          }).join('');
+
+      document.getElementById('content').innerHTML = flashHtml + editorHtml + listHtml;
+    }
+
+    function render() {
+      renderSidebar();
+      if (view === 'contacts') renderContactsView();
+      else renderInboxView();
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -40,9 +40,9 @@ echo "==> Usuário alvo: ${TARGET_USER} (${TARGET_HOME})"
 apt-get update -qq || true
 apt-get install -y -qq --no-install-recommends \
   sudo curl git ca-certificates openssh-server \
-  network-manager wpasupplicant zstd \
+  network-manager wpasupplicant zstd ufw wireguard-tools avahi-daemon \
   pipewire pipewire-audio wireplumber \
-  bubblewrap podman python3 pandoc \
+  bubblewrap podman python3 pandoc shellcheck poppler-utils \
   swaybg labwc waybar foot wl-clipboard xdg-desktop-portal-wlr \
   seatd dbus-user-session libpam-systemd \
   libegl-mesa0 libgl1-mesa-dri libgles2 xwayland \
@@ -82,6 +82,7 @@ update-alternatives --set x-www-browser /usr/bin/chromium 2>/dev/null || true
 mkdir -p \
   /usr/local/bin \
   /usr/local/share/saviaos/icons/menu \
+  /usr/local/share/saviaos/icons/mcp \
   /usr/local/share/saviaos/catalog \
   /usr/share/applications \
   /etc/greetd \
@@ -95,6 +96,7 @@ install -m 0755 "${PAYLOAD}/savia-dock" /usr/local/bin/savia-dock
 install -m 0755 "${PAYLOAD}/savia-theme" /usr/local/bin/savia-theme
 install -m 0755 "${PAYLOAD}/savia-launchpad" /usr/local/bin/savia-launchpad
 install -m 0755 "${PAYLOAD}/savia-update" /usr/local/bin/savia-update
+[ -f "${PAYLOAD}/savia-notifyd" ] && install -m 0755 "${PAYLOAD}/savia-notifyd" /usr/local/bin/savia-notifyd || true
 if [[ -f "${PAYLOAD}/VERSION" ]]; then
   install -m 0644 "${PAYLOAD}/VERSION" /etc/saviaos-version
   install -m 0644 "${PAYLOAD}/VERSION" /usr/local/share/saviaos/VERSION
@@ -102,8 +104,12 @@ fi
 if [[ -d "${PAYLOAD}/systemd" ]]; then
   install -m 0644 "${PAYLOAD}/systemd/saviaos-updater.service" /etc/systemd/system/saviaos-updater.service
   install -m 0644 "${PAYLOAD}/systemd/saviaos-updater.timer" /etc/systemd/system/saviaos-updater.timer
+  if [[ -f "${PAYLOAD}/systemd/savia-ui-server.service" ]]; then
+    mkdir -p /etc/systemd/user
+    install -m 0644 "${PAYLOAD}/systemd/savia-ui-server.service" /etc/systemd/user/savia-ui-server.service
+  fi
 fi
-printf '{"auto_update": true, "channel": "stable"}\n' > /etc/saviaos-updater.json
+printf '{"auto_update": false, "channel": "stable"}\n' > /etc/saviaos-updater.json
 chmod 0644 /etc/saviaos-updater.json
 mkdir -p /etc/sudoers.d
 cat > /etc/sudoers.d/saviaos-updater <<'EOF'
@@ -113,16 +119,24 @@ EOF
 chmod 0440 /etc/sudoers.d/saviaos-updater
 
 install -m 0755 "${PAYLOAD}/savia-ui-server.py" /usr/local/share/saviaos/savia-ui-server.py
+for mod in savia_orchestrator.py savia_mcp.py savia_i18n.py savia_inbox.py; do
+  [ -f "${PAYLOAD}/${mod}" ] && install -m 0644 "${PAYLOAD}/${mod}" "/usr/local/share/saviaos/${mod}" || true
+done
 install -m 0644 "${PAYLOAD}/savia-shell.html" /usr/local/share/saviaos/index.html
 install -m 0644 "${PAYLOAD}/savia-settings.html" /usr/local/share/saviaos/settings.html
 install -m 0644 "${PAYLOAD}/savia-files.html" /usr/local/share/saviaos/files.html
 install -m 0644 "${PAYLOAD}/savia-docs.html" /usr/local/share/saviaos/docs.html
+[ -f "${PAYLOAD}/savia-tasks.html" ] && install -m 0644 "${PAYLOAD}/savia-tasks.html" /usr/local/share/saviaos/tasks.html || true
+[ -f "${PAYLOAD}/savia-inbox.html" ] && install -m 0644 "${PAYLOAD}/savia-inbox.html" /usr/local/share/saviaos/inbox.html || true
 install -m 0644 "${PAYLOAD}/models-catalog.json" /usr/local/share/saviaos/models-catalog.json
 install -m 0644 "${PAYLOAD}/catalog/models.json" /usr/local/share/saviaos/catalog/models.json
 
 cp "${PAYLOAD}"/icons/*.svg /usr/local/share/saviaos/icons/
 if [[ -d "${PAYLOAD}/icons/menu" ]]; then
   cp "${PAYLOAD}"/icons/menu/*.svg /usr/local/share/saviaos/icons/menu/
+fi
+if [[ -d "${PAYLOAD}/icons/mcp" ]]; then
+  cp "${PAYLOAD}"/icons/mcp/*.svg /usr/local/share/saviaos/icons/mcp/
 fi
 
 install -m 0644 "${PAYLOAD}/wallpapers/wallpaper-dark.png" /usr/local/share/saviaos/wallpaper-dark.png
@@ -259,13 +273,38 @@ EOF
 
 chown -R "${TARGET_USER}:${TARGET_USER}" "${TARGET_HOME}/.config" "${TARGET_HOME}/.local" "${TARGET_HOME}/Documentos" "${TARGET_HOME}/Downloads"
 
-# 9. Motor LLM local (Ollama) — best-effort (requer rede durante instalação)
+# 9. Motor LLM local (Ollama) + pull best-effort de modelo leve (qwen2.5:1.5b) para uso 100% offline no 1º boot
 curl -fsSL https://ollama.com/install.sh | sh || true
+systemctl enable ollama 2>/dev/null || true
+if command -v ollama >/dev/null 2>&1; then
+  FREE_MB="$(df -Pm / | awk 'NR==2 {print $4}' 2>/dev/null || echo 0)"
+  if [[ "${FREE_MB:-0}" -ge 4096 ]]; then
+    (OLLAMA_HOST=127.0.0.1:11434 ollama serve >/dev/null 2>&1 &
+     OPID=$!
+     for _ in $(seq 1 20); do
+       curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break
+       sleep 0.5
+     done
+     timeout 240 ollama pull qwen2.5:1.5b >/dev/null 2>&1 || true
+     kill "$OPID" 2>/dev/null || true) || true
+  fi
+fi
 
-# 10. Flathub e serviços systemd
+# 10. Firewall padrão (deny-incoming para segurança em Wi-Fi público; libera Mesh TLS e RPC apenas sobre overlays VPN)
+if command -v ufw >/dev/null 2>&1; then
+  ufw --force default deny incoming || true
+  ufw --force default allow outgoing || true
+  ufw allow in on tailscale0 to any port 7778 proto tcp || true
+  ufw allow in on wg0 to any port 7778 proto tcp || true
+  ufw allow in on tailscale0 to any port 50052 proto tcp || true
+  ufw allow in on wg0 to any port 50052 proto tcp || true
+  ufw --force enable || true
+fi
+
+# 11. Flathub e serviços systemd (SSH desativado por padrão em uso pessoal — ativável em Ajustes)
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
-systemctl disable getty@tty1 2>/dev/null || true
-systemctl enable NetworkManager seatd greetd ssh saviaos-updater.timer 2>/dev/null || true
+systemctl disable getty@tty1 ssh 2>/dev/null || true
+systemctl enable NetworkManager avahi-daemon ufw seatd greetd saviaos-updater.timer 2>/dev/null || true
 
 apt-get clean
 rm -rf /var/lib/apt/lists/* "${PAYLOAD}"

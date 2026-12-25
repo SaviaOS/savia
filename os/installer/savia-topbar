@@ -1,16 +1,30 @@
 #!/usr/bin/env python3
-"""SaviaOS Native macOS-style Menu Bar (GTK3 + GtkLayerShell + StatusNotifierWatcher/DBusMenu)
-- Menus dropdown no clique esquerdo na barra superior (SaviaOS, Arquivos, Terminal)
+"""AIOS Native macOS-style Menu Bar (GTK3 + GtkLayerShell + StatusNotifierWatcher/DBusMenu)
+- Menus dropdown no clique esquerdo na barra superior (AIOS, Arquivos, Terminal)
 - System Tray real (org.kde.StatusNotifierWatcher): apps como ArtCraft, Docker Desktop,
   FortiClient, Discord, etc. aparecem automaticamente e abrem o menu dropdown no CLIQUE ESQUERDO."""
 import json
 import os
+import re
 import signal
 import subprocess
+import sys
+import threading
 import time
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+
+if "/usr/local/share/saviaos" not in sys.path:
+    sys.path.insert(0, "/usr/local/share/saviaos")
+try:
+    import savia_i18n
+except Exception:
+    savia_i18n = None
+
+
+def _t(key: str, default: str = "", **kwargs) -> str:
+    return savia_i18n.t(key, **kwargs) if savia_i18n else (default or key)
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -177,6 +191,87 @@ scale.vol-slider slider {
 }
 scale.vol-slider-sm trough, scale.vol-slider-sm highlight { min-height: 8px; }
 scale.vol-slider-sm slider { min-width: 14px; min-height: 14px; }
+.tray-btn.ev-has-pending {
+  background-color: rgba(229, 89, 53, 0.14);
+  border: 1px solid rgba(244, 161, 88, 0.28);
+  border-radius: 999px;
+  padding: 2px 8px 2px 7px;
+  margin: 0 2px;
+  min-height: 0;
+  min-width: 0;
+}
+.tray-btn.ev-has-pending:hover {
+  background-color: rgba(229, 89, 53, 0.22);
+  border-color: rgba(244, 161, 88, 0.44);
+}
+.ev-badge {
+  background: transparent;
+  background-image: none;
+  color: #f7b277;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+}
+.ev-card-root {
+  background-color: rgba(20, 20, 24, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  padding: 12px 13px;
+  color: #f4f4f5;
+}
+.ev-link-btn {
+  background-image: none; background-color: transparent; border: none; box-shadow: none;
+  padding: 2px 6px; border-radius: 6px; color: #f4a158; font-size: 11.5px; font-weight: 600;
+}
+.ev-link-btn:hover { background-color: rgba(244, 161, 88, 0.14); color: #ffffff; }
+.ev-item {
+  background-color: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.ev-ch { color: #f4a158; font-size: 10.5px; font-weight: 600; }
+.ev-sender { color: #f4f4f5; font-size: 12.2px; font-weight: 600; }
+.ev-time { color: #71717a; font-size: 10.5px; }
+.ev-msg { color: #a1a1aa; font-size: 11.6px; }
+.ev-reply-box {
+  background-color: rgba(229, 89, 53, 0.10);
+  border: none;
+  border-left: 3px solid #e55935;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+.ev-reply-txt { color: #f4f4f5; font-size: 11.8px; }
+.ev-reply-gen { color: #a1a1aa; font-size: 11.4px; font-style: italic; }
+.ev-btn-primary {
+  background-image: none; background-color: #e55935; border: 1px solid #e55935;
+  border-radius: 7px; padding: 4px 11px; color: #ffffff;
+  font-size: 11.2px; font-weight: 600; box-shadow: none;
+}
+.ev-btn-primary:hover { background-color: #d64b28; border-color: #d64b28; color: #ffffff; }
+.ev-btn-ghost {
+  background-image: none; background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 7px;
+  padding: 4px 9px; color: #d4d4d8; font-size: 11.2px; font-weight: 500; box-shadow: none;
+}
+.ev-btn-ghost:hover { background-color: rgba(255, 255, 255, 0.14); color: #ffffff; }
+.ev-btn-x {
+  background-image: none; background-color: transparent; border: none; box-shadow: none;
+  border-radius: 6px; padding: 3px 7px; color: #71717a; font-size: 13px; font-weight: 600;
+}
+.ev-sel-box {
+  background-color: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(244, 161, 88, 0.28);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.ev-sel-lbl { color: #f4a158; font-size: 10px; font-weight: 700; }
+.ev-sel-txt { color: #d4d4d8; font-size: 11.4px; }
+.ev-btn-x:hover { background-color: rgba(239, 68, 68, 0.18); color: #fca5a5; }
 """
 
 CSS_LIGHT = """
@@ -302,6 +397,87 @@ scale.vol-slider slider {
 }
 scale.vol-slider-sm trough, scale.vol-slider-sm highlight { min-height: 8px; }
 scale.vol-slider-sm slider { min-width: 14px; min-height: 14px; }
+.tray-btn.ev-has-pending {
+  background-color: rgba(229, 89, 53, 0.11);
+  border: 1px solid rgba(229, 89, 53, 0.24);
+  border-radius: 999px;
+  padding: 2px 8px 2px 7px;
+  margin: 0 2px;
+  min-height: 0;
+  min-width: 0;
+}
+.tray-btn.ev-has-pending:hover {
+  background-color: rgba(229, 89, 53, 0.18);
+  border-color: rgba(229, 89, 53, 0.36);
+}
+.ev-badge {
+  background: transparent;
+  background-image: none;
+  color: #c2411f;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+}
+.ev-card-root {
+  background-color: rgba(255, 255, 255, 0.98);
+  border: 1px solid #ddd9d2;
+  border-radius: 14px;
+  padding: 12px 13px;
+  color: #18181b;
+}
+.ev-link-btn {
+  background-image: none; background-color: transparent; border: none; box-shadow: none;
+  padding: 2px 6px; border-radius: 6px; color: #c2411f; font-size: 11.5px; font-weight: 600;
+}
+.ev-link-btn:hover { background-color: rgba(229, 89, 53, 0.10); color: #9a2f14; }
+.ev-item {
+  background-color: #f8f6f3;
+  border: 1px solid #e9e4dc;
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.ev-ch { color: #c2411f; font-size: 10.5px; font-weight: 600; }
+.ev-sender { color: #18181b; font-size: 12.2px; font-weight: 600; }
+.ev-time { color: #71717a; font-size: 10.5px; }
+.ev-msg { color: #52525b; font-size: 11.6px; }
+.ev-reply-box {
+  background-color: rgba(229, 89, 53, 0.07);
+  border: none;
+  border-left: 3px solid #e55935;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+.ev-reply-txt { color: #18181b; font-size: 11.8px; }
+.ev-reply-gen { color: #71717a; font-size: 11.4px; font-style: italic; }
+.ev-btn-primary {
+  background-image: none; background-color: #e55935; border: 1px solid #e55935;
+  border-radius: 7px; padding: 4px 11px; color: #ffffff;
+  font-size: 11.2px; font-weight: 600; box-shadow: none;
+}
+.ev-btn-primary:hover { background-color: #c94624; border-color: #c94624; color: #ffffff; }
+.ev-btn-ghost {
+  background-image: none; background-color: #efece7; border: 1px solid #dedad2;
+  border-radius: 7px; padding: 4px 9px; color: #27272a;
+  font-size: 11.2px; font-weight: 500; box-shadow: none;
+}
+.ev-btn-ghost:hover { background-color: #e4e0d9; color: #111113; }
+.ev-btn-x {
+  background-image: none; background-color: transparent; border: none; box-shadow: none;
+  border-radius: 6px; padding: 3px 7px; color: #71717a; font-size: 13px; font-weight: 600;
+}
+.ev-sel-box {
+  background-color: #fbf7f3;
+  border: 1px solid rgba(229, 89, 53, 0.28);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.ev-sel-lbl { color: #c2411f; font-size: 10px; font-weight: 700; }
+.ev-sel-txt { color: #3f3f46; font-size: 11.4px; }
+.ev-btn-x:hover { background-color: rgba(220, 38, 38, 0.12); color: #dc2626; }
 """
 
 
@@ -432,7 +608,7 @@ def pixbuf_from_sni(props: dict, size: int = 17) -> GdkPixbuf.Pixbuf | None:
 
 class TrayItemWidget:
     """Representa um icone real de app Linux na barra superior com dropdown DBusMenu no clique esquerdo."""
-    def __init__(self, bar: "SaviaTopBar", key: str, bus_name: str, obj_path: str) -> None:
+    def __init__(self, bar: "AiosTopBar", key: str, bus_name: str, obj_path: str) -> None:
         self.bar = bar
         self.key = key
         self.bus_name = bus_name
@@ -579,7 +755,7 @@ class TrayItemWidget:
 
 class AudioPopover(Gtk.Window):
     """Popover nativo estilo macOS Control Center com barra de volume arrastável + sliders por programa."""
-    def __init__(self, bar: "SaviaTopBar", on_close) -> None:
+    def __init__(self, bar: "AiosTopBar", on_close) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.bar = bar
         self._on_close = on_close
@@ -597,7 +773,7 @@ class AudioPopover(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, edge, True)
-        GtkLayerShell.set_namespace(self, "saviaos-audio-popover")
+        GtkLayerShell.set_namespace(self, "aios-audio-popover")
 
         outer = Gtk.EventBox()
         outer.set_visible_window(False)
@@ -618,12 +794,12 @@ class AudioPopover(Gtk.Window):
 
         # Cabeçalho Som + % + botão Mutar
         hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        title = Gtk.Label(label="Som")
+        title = Gtk.Label(label=_t("sound", "Som"))
         title.get_style_context().add_class("audio-title")
         title.set_halign(Gtk.Align.START)
         hdr.pack_start(title, True, True, 0)
 
-        self.master_pct = Gtk.Label(label="Mudo" if m_muted else f"{m_vol}%")
+        self.master_pct = Gtk.Label(label=_t("muted", "Mudo") if m_muted else f"{m_vol}%")
         self.master_pct.get_style_context().add_class("audio-pct")
         hdr.pack_start(self.master_pct, False, False, 0)
 
@@ -635,7 +811,7 @@ class AudioPopover(Gtk.Window):
             "audio-volume-muted-symbolic" if m_muted else "audio-volume-high-symbolic", Gtk.IconSize.MENU
         )
         self.master_mute_btn.add(self.master_mute_img)
-        self.master_mute_btn.set_tooltip_text("Silenciar / Ativar Som")
+        self.master_mute_btn.set_tooltip_text(_t("mute_toggle", "Silenciar / Ativar Som"))
         self._master_muted = m_muted
         self.master_mute_btn.connect("clicked", self._toggle_master_mute)
         hdr.pack_start(self.master_mute_btn, False, False, 0)
@@ -677,7 +853,7 @@ class AudioPopover(Gtk.Window):
             for item in entries:
                 self._add_app_row(card, item)
         else:
-            empty = Gtk.Label(label="Nenhum programa tocando áudio agora")
+            empty = Gtk.Label(label=_t("no_audio_playing", "Nenhum programa tocando áudio agora"))
             empty.get_style_context().add_class("audio-muted")
             empty.set_halign(Gtk.Align.START)
             card.pack_start(empty, False, False, 2)
@@ -685,7 +861,7 @@ class AudioPopover(Gtk.Window):
         sep2 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         card.pack_start(sep2, False, False, 2)
 
-        foot = Gtk.Button(label="Abrir Mixer por Programa...")
+        foot = Gtk.Button(label=_t("open_mixer", "Abrir Mixer por Programa..."))
         foot.get_style_context().add_class("audio-foot-btn")
         foot.connect("clicked", lambda *_: (run_bg(["/usr/local/bin/savia-hud", "--settings=sound"]), self._close()))
         card.pack_start(foot, False, False, 0)
@@ -720,7 +896,7 @@ class AudioPopover(Gtk.Window):
         ctx = self.master_mute_btn.get_style_context()
         if self._master_muted:
             ctx.add_class("is-muted")
-            self.master_pct.set_text("Mudo")
+            self.master_pct.set_text(_t("muted", "Mudo"))
             self.master_mute_img.set_from_icon_name("audio-volume-muted-symbolic", Gtk.IconSize.MENU)
         else:
             ctx.remove_class("is-muted")
@@ -738,7 +914,7 @@ class AudioPopover(Gtk.Window):
         lbl.set_ellipsize(3)
         top.pack_start(lbl, True, True, 0)
 
-        pct = Gtk.Label(label="Mudo" if item["muted"] else f"{item['volume']}%")
+        pct = Gtk.Label(label=_t("muted", "Mudo") if item["muted"] else f"{item['volume']}%")
         pct.get_style_context().add_class("audio-pct")
         top.pack_start(pct, False, False, 0)
 
@@ -775,7 +951,7 @@ class AudioPopover(Gtk.Window):
             v = int(round(sc.get_value()))
             if state["muted"]:
                 mbtn.get_style_context().add_class("is-muted")
-                pct.set_text("Mudo")
+                pct.set_text(_t("muted", "Mudo"))
                 mimg.set_from_icon_name("audio-volume-muted-symbolic", Gtk.IconSize.MENU)
             else:
                 mbtn.get_style_context().remove_class("is-muted")
@@ -816,7 +992,348 @@ class AudioPopover(Gtk.Window):
         return False
 
 
-class SaviaTopBar(Gtk.Window):
+def _read_wayland_selection(allow_clipboard: bool = False) -> str:
+    """Le texto grifado com o mouse (primary selection). Clipboard normal so se explicitamente pedido."""
+    cmds = [["wl-paste", "--primary", "--no-newline"]]
+    if allow_clipboard:
+        cmds.append(["wl-paste", "--no-newline"])
+    for cmd in cmds:
+        try:
+            out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=0.6)
+            lines = []
+            for ln in out.splitlines():
+                s = ln.strip()
+                if not s or re.fullmatch(r"\d{1,2}:\d{2}(?:\s*[AP]M)?|\d{1,2}", s, re.I):
+                    continue
+                s = re.sub(r"\s+\d{1,2}:\d{2}(?:\s*[AP]M)?$", "", s, flags=re.I).strip()
+                if s:
+                    lines.append(s)
+            cleaned = "\n".join(lines).strip()
+            if cleaned and len(cleaned) >= 2:
+                return cleaned[:900]
+        except Exception:
+            continue
+    return ""
+
+
+class EventsPopover(Gtk.Window):
+    """Zona minimalista e ao vivo de Eventos & Respostas geradas pela Savia."""
+    def __init__(self, bar: "AiosTopBar", on_close) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.bar = bar
+        self._on_close = on_close
+        self._last_sig = None
+        self._poll_id = None
+        self._closed = False
+        self._sel_text = ""
+        self._sel_reply = ""
+        self._sel_busy = False
+        self._sel_err = ""
+        self._msgs: list = []
+        self.set_title("Savia Events")
+        self.get_style_context().add_class("audio-overlay")
+        self.set_app_paintable(True)
+        screen = self.get_screen()
+        vis = screen.get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, edge, True)
+        GtkLayerShell.set_namespace(self, "aios-events-popover")
+
+        outer = Gtk.EventBox()
+        outer.set_visible_window(False)
+        outer.connect("button-press-event", self._on_bg_click)
+
+        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.card.get_style_context().add_class("ev-card-root")
+        self.card.set_size_request(348, -1)
+        self.card.set_halign(Gtk.Align.END)
+        self.card.set_valign(Gtk.Align.START)
+        self.card.set_margin_top(6)
+        self.card.set_margin_end(14)
+
+        outer.add(self.card)
+        self.add(outer)
+        self.connect("key-press-event", self._on_key)
+        self._poll_live()
+        self._poll_id = GLib.timeout_add(1200, self._poll_live)
+        self.show_all()
+
+    def _poll_live(self) -> bool:
+        if self._closed:
+            return False
+        inbox = self.bar._fetch_inbox()
+        msgs = [m for m in inbox.get("messages", []) if m.get("status") != "dismissed"][:5]
+        sig = (
+            [(m.get("id"), m.get("status"), m.get("draft_status"), m.get("draft", "")[:60]) for m in msgs],
+            self._sel_text[:80], self._sel_reply[:80], self._sel_busy,
+        )
+        if sig != self._last_sig:
+            self._last_sig = sig
+            self._msgs = msgs
+            self._rebuild(msgs)
+        return True
+
+    def _trigger_sel_reply(self) -> None:
+        if self._sel_busy:
+            return
+        fresh = _read_wayland_selection(allow_clipboard=False)
+        if not fresh:
+            is_en = bool(savia_i18n and savia_i18n.get_lang() == "en")
+            self._sel_err = "Highlight a message first" if is_en else "Grife uma mensagem primeiro"
+            self._sel_text = ""
+            self._sel_reply = ""
+            self._last_sig = None
+            self._rebuild(self._msgs)
+            return
+        self._sel_err = ""
+        self._sel_text = fresh
+        self._sel_busy = True
+        self._sel_reply = ""
+        self._last_sig = None
+        self._rebuild(self._msgs)
+
+        raw = self._sel_text
+        def worker():
+            reply = ""
+            try:
+                req = urllib.request.Request(
+                    "http://127.0.0.1:7777/api/inbox/quick-reply",
+                    data=json.dumps({"text": raw}, ensure_ascii=False).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    d = json.loads(r.read().decode("utf-8", "replace"))
+                    reply = str(d.get("reply") or "").strip()
+            except Exception:
+                pass
+            def finish():
+                if self._closed:
+                    return False
+                self._sel_busy = False
+                self._sel_reply = reply
+                self._last_sig = None
+                self._rebuild(self._msgs)
+                return False
+            GLib.idle_add(finish)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _copy_sel_reply(self) -> None:
+        if not self._sel_reply:
+            return
+        self.bar._post_api("/api/inbox/copy", {"text": self._sel_reply, "channel": "whatsapp", "focus": True})
+        self._close()
+
+    def _rebuild(self, msgs: list) -> None:
+        for ch in list(self.card.get_children()):
+            self.card.remove(ch)
+
+        is_en = bool(savia_i18n and savia_i18n.get_lang() == "en")
+        copy_lbl = "Copy" if is_en else "Copiar"
+
+        # Header limpo e enxuto
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        ttl = Gtk.Label(label=_t("events_title", "Eventos & Respostas"))
+        ttl.get_style_context().add_class("audio-title")
+        ttl.set_halign(Gtk.Align.START)
+        hdr.pack_start(ttl, True, True, 0)
+
+        sel_btn = Gtk.Button(label=("✦ Selection" if is_en else "✦ Seleção"))
+        sel_btn.get_style_context().add_class("ev-btn-ghost")
+        sel_btn.set_tooltip_text("Reply to highlighted text" if is_en else "Criar resposta a partir do texto grifado")
+        sel_btn.set_sensitive(not self._sel_busy)
+        sel_btn.connect("clicked", lambda *_: self._trigger_sel_reply())
+        hdr.pack_end(sel_btn, False, False, 0)
+
+        open_btn = Gtk.Button(label="Inbox ↗")
+        open_btn.get_style_context().add_class("ev-link-btn")
+        open_btn.connect("clicked", lambda *_: (run_bg(["/usr/local/bin/savia-hud", "--inbox"]), self._close()))
+        hdr.pack_end(open_btn, False, False, 0)
+        self.card.pack_start(hdr, False, False, 0)
+
+        if self._sel_err:
+            err_l = Gtk.Label(label=self._sel_err)
+            err_l.get_style_context().add_class("ev-msg")
+            err_l.set_halign(Gtk.Align.START)
+            self.card.pack_start(err_l, False, False, 0)
+
+        # So aparece quando o usuario clicou explicitamente em "✦ Seleção"
+        if self._sel_text and (self._sel_busy or self._sel_reply):
+            sbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+            sbox.get_style_context().add_class("ev-sel-box")
+
+            preview_one = " · ".join([l.strip() for l in self._sel_text.splitlines() if l.strip()])[:110]
+            stxt = Gtk.Label(label=f'"{preview_one}"')
+            stxt.get_style_context().add_class("ev-sel-txt")
+            stxt.set_halign(Gtk.Align.START)
+            stxt.set_xalign(0.0)
+            stxt.set_line_wrap(True)
+            stxt.set_max_width_chars(40)
+            sbox.pack_start(stxt, False, False, 0)
+
+            rbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            rbox.get_style_context().add_class("ev-reply-box")
+            rt = Gtk.Label(label=("Drafting..." if is_en else "Gerando...") if self._sel_busy else self._sel_reply)
+            rt.get_style_context().add_class("ev-reply-gen" if self._sel_busy else "ev-reply-txt")
+            rt.set_halign(Gtk.Align.START)
+            rt.set_xalign(0.0)
+            rt.set_line_wrap(True)
+            rt.set_max_width_chars(39)
+            rbox.pack_start(rt, False, False, 0)
+            sbox.pack_start(rbox, False, False, 1)
+
+            if self._sel_reply and not self._sel_busy:
+                sacts = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+                cbtn = Gtk.Button(label=copy_lbl)
+                cbtn.get_style_context().add_class("ev-btn-primary")
+                cbtn.connect("clicked", lambda *_: self._copy_sel_reply())
+                sacts.pack_start(cbtn, False, False, 0)
+
+                rbtn = Gtk.Button(label="Another" if is_en else "Outra")
+                rbtn.get_style_context().add_class("ev-btn-ghost")
+                rbtn.connect("clicked", lambda *_: self._trigger_sel_reply())
+                sacts.pack_start(rbtn, False, False, 0)
+
+                xbtn = Gtk.Button(label="×")
+                xbtn.get_style_context().add_class("ev-btn-x")
+                xbtn.connect("clicked", lambda *_: (setattr(self, "_sel_text", ""), setattr(self, "_sel_reply", ""), setattr(self, "_last_sig", None), self._rebuild(self._msgs)))
+                sacts.pack_end(xbtn, False, False, 0)
+                sbox.pack_start(sacts, False, False, 1)
+            self.card.pack_start(sbox, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_propagate_natural_height(True)
+        scroll.set_max_content_height(380)
+
+        feed = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        if not msgs:
+            if not self._sel_text:
+                e1 = Gtk.Label(label=_t("events_empty", "Nenhum evento ainda"))
+                e1.get_style_context().add_class("ev-msg")
+                e1.set_margin_top(14)
+                e1.set_margin_bottom(14)
+                feed.pack_start(e1, False, False, 0)
+        else:
+            ch_names = {"whatsapp": "WhatsApp", "slack": "Slack", "gmail": "Gmail", "instagram": "Instagram", "telegram": "Telegram", "discord": "Discord"}
+            for m in msgs:
+                item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+                item.get_style_context().add_class("ev-item")
+
+                top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+                ch_raw = str(m.get("channel") or "app").lower()
+                ch_lbl = Gtk.Label(label=ch_names.get(ch_raw, ch_raw.capitalize()))
+                ch_lbl.get_style_context().add_class("ev-ch")
+                top.pack_start(ch_lbl, False, False, 0)
+
+                dot = Gtk.Label(label="·")
+                dot.get_style_context().add_class("ev-time")
+                top.pack_start(dot, False, False, 0)
+
+                who = Gtk.Label(label=str(m.get("sender") or "")[:24])
+                who.get_style_context().add_class("ev-sender")
+                who.set_halign(Gtk.Align.START)
+                who.set_ellipsize(3)
+                top.pack_start(who, True, True, 0)
+
+                tm = Gtk.Label(label=str(m.get("created_at") or "")[11:16])
+                tm.get_style_context().add_class("ev-time")
+                top.pack_end(tm, False, False, 0)
+                item.pack_start(top, False, False, 0)
+
+                inc = Gtk.Label(label=str(m.get("text") or "")[:130])
+                inc.get_style_context().add_class("ev-msg")
+                inc.set_halign(Gtk.Align.START)
+                inc.set_xalign(0.0)
+                inc.set_line_wrap(True)
+                inc.set_max_width_chars(40)
+                item.pack_start(inc, False, False, 0)
+
+                rbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+                rbox.get_style_context().add_class("ev-reply-box")
+                draft_txt = str(m.get("draft") or "").strip()
+                is_gen = (not draft_txt and m.get("draft_status") == "generating")
+                rt = Gtk.Label(label=_t("events_generating", "Gerando resposta...") if is_gen else (draft_txt[:190] or "—"))
+                rt.get_style_context().add_class("ev-reply-gen" if is_gen else "ev-reply-txt")
+                rt.set_halign(Gtk.Align.START)
+                rt.set_xalign(0.0)
+                rt.set_line_wrap(True)
+                rt.set_max_width_chars(39)
+                rbox.pack_start(rt, False, False, 0)
+                item.pack_start(rbox, False, False, 1)
+
+                acts = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+                mid = str(m.get("id") or "")
+                status = m.get("status", "pending")
+                if status == "pending":
+                    ok_btn = Gtk.Button(label=copy_lbl)
+                    ok_btn.get_style_context().add_class("ev-btn-primary")
+                    ok_btn.connect("clicked", lambda _b, msg_id=mid, txt=draft_txt: self._approve(msg_id, txt))
+                    acts.pack_start(ok_btn, False, False, 0)
+
+                ed_btn = Gtk.Button(label=_t("events_edit", "Editar"))
+                ed_btn.get_style_context().add_class("ev-btn-ghost")
+                ed_btn.connect("clicked", lambda *_: (run_bg(["/usr/local/bin/savia-hud", "--inbox"]), self._close()))
+                acts.pack_start(ed_btn, False, False, 0)
+
+                if status == "pending":
+                    x_btn = Gtk.Button(label="×")
+                    x_btn.get_style_context().add_class("ev-btn-x")
+                    x_btn.set_tooltip_text(_t("events_ignore", "Ignorar"))
+                    x_btn.connect("clicked", lambda _b, msg_id=mid: self._dismiss(msg_id))
+                    acts.pack_end(x_btn, False, False, 0)
+
+                item.pack_start(acts, False, False, 1)
+                feed.pack_start(item, False, False, 0)
+
+        scroll.add(feed)
+        self.card.pack_start(scroll, True, True, 0)
+        self.card.show_all()
+
+    def _approve(self, msg_id: str, reply_txt: str) -> None:
+        self.bar._post_api("/api/inbox/messages/approve", {"id": msg_id, "reply": reply_txt, "action": "copy_focus"})
+        self.bar._poll_agent_status()
+        self._close()
+
+    def _dismiss(self, msg_id: str) -> None:
+        self.bar._post_api("/api/inbox/messages/dismiss", {"id": msg_id})
+        self.bar._poll_agent_status()
+        self._last_sig = None
+        self._poll_live()
+
+    def _close(self) -> None:
+        self._closed = True
+        if self._poll_id is not None:
+            try:
+                GLib.source_remove(self._poll_id)
+            except Exception:
+                pass
+            self._poll_id = None
+        self.destroy()
+        self._on_close()
+
+    def _on_key(self, _w, ev) -> bool:
+        if ev.keyval == Gdk.KEY_Escape:
+            self._close()
+            return True
+        return False
+
+    def _on_bg_click(self, _w, ev) -> bool:
+        alloc = self.card.get_allocation()
+        if not (alloc.x <= ev.x <= alloc.x + alloc.width and alloc.y <= ev.y <= alloc.y + alloc.height):
+            self._close()
+            return True
+        return False
+
+
+class AiosTopBar(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.set_title("Savia Menu Bar")
@@ -832,7 +1349,7 @@ class SaviaTopBar(Gtk.Window):
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
-        GtkLayerShell.set_namespace(self, "savia-topbar")
+        GtkLayerShell.set_namespace(self, "aios-topbar")
         GtkLayerShell.auto_exclusive_zone_enable(self)
         self.set_size_request(-1, 30)
 
@@ -847,19 +1364,19 @@ class SaviaTopBar(Gtk.Window):
         # Esquerda: menus macOS (todos abrem dropdown no clique esquerdo)
         left = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         self.brand_icon = Gtk.Image()
-        self.brand_btn = self._add_menu_button(left, "Savia", self._menu_savia, extra_class="bar-brand", icon_widget=self.brand_icon)
-        self.files_btn = self._add_menu_button(left, "Arquivos", self._menu_files)
-        self.term_btn = self._add_menu_button(left, "Terminal", self._menu_terminal)
+        self.brand_btn = self._add_menu_button(left, "Savia", self._menu_aios, extra_class="bar-brand", icon_widget=self.brand_icon)
+        self.files_btn = self._add_menu_button(left, _t("menu_files", "Arquivos"), self._menu_files)
+        self.term_btn = self._add_menu_button(left, _t("menu_terminal", "Terminal"), self._menu_terminal)
         root.pack_start(left, False, False, 0)
 
-        # Direita: System Tray real (Docker, FortiClient, ArtCraft...) + Agente SaviaOS + Relogio
+        # Direita: System Tray real (Docker, FortiClient, ArtCraft...) + Agente AIOS + Relogio
         right = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         self.tray_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         right.pack_start(self.tray_box, False, False, 0)
 
         self.audio_btn = Gtk.Button()
         self.audio_btn.get_style_context().add_class("tray-btn")
-        self.audio_btn.set_tooltip_text("Som & Mixer por Programa (role o scroll ou clique)")
+        self.audio_btn.set_tooltip_text(_t("audio_tip", "Som & Mixer por Programa (role o scroll ou clique)"))
         self._audio_icon_name = "volume-high"
         self.audio_img = Gtk.Image()
         self.audio_btn.add(self.audio_img)
@@ -868,15 +1385,35 @@ class SaviaTopBar(Gtk.Window):
         self.audio_btn.connect("scroll-event", self._on_audio_scroll)
         right.pack_start(self.audio_btn, False, False, 0)
         self.audio_popover = None
+        self.events_popover = None
+
+        self.events_btn = Gtk.Button()
+        self.events_btn.set_valign(Gtk.Align.CENTER)
+        self.events_btn.get_style_context().add_class("tray-btn")
+        self.events_btn.set_tooltip_text(_t("events_tip", "Zona de Eventos & Respostas da Savia"))
+        ev_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        ev_box.set_valign(Gtk.Align.CENTER)
+        self.events_img = Gtk.Image()
+        self.events_img.set_valign(Gtk.Align.CENTER)
+        self.events_badge = Gtk.Label(label="")
+        self.events_badge.set_valign(Gtk.Align.CENTER)
+        self.events_badge.set_halign(Gtk.Align.CENTER)
+        self.events_badge.get_style_context().add_class("ev-badge")
+        self.events_badge.set_no_show_all(True)
+        ev_box.pack_start(self.events_img, False, False, 0)
+        ev_box.pack_start(self.events_badge, False, False, 0)
+        self.events_btn.add(ev_box)
+        self.events_btn.connect("button-press-event", self._on_events_click)
+        right.pack_start(self.events_btn, False, False, 0)
 
         self._refresh_bar_icons()
 
-        self.saviaos_tray_btn = Gtk.Button()
-        self.saviaos_tray_btn.get_style_context().add_class("tray-btn")
-        self.saviaos_tray_btn.set_tooltip_text("Savia · Agente & Motores de IA")
-        self.saviaos_tray_btn.add(load_svg_icon("savia.svg", 17))
-        self.saviaos_tray_btn.connect("button-press-event", self._on_saviaos_tray_click)
-        right.pack_start(self.saviaos_tray_btn, False, False, 0)
+        self.aios_tray_btn = Gtk.Button()
+        self.aios_tray_btn.get_style_context().add_class("tray-btn")
+        self.aios_tray_btn.set_tooltip_text("Savia · Agente & Motores de IA")
+        self.aios_tray_btn.add(load_svg_icon("savia.svg", 17))
+        self.aios_tray_btn.connect("button-press-event", self._on_aios_tray_click)
+        right.pack_start(self.aios_tray_btn, False, False, 0)
 
         self.clock_btn = Gtk.Button()
         self.clock_btn.get_style_context().add_class("bar-btn")
@@ -893,8 +1430,9 @@ class SaviaTopBar(Gtk.Window):
         self._active_btn = None
 
         self._update_clock()
+        GLib.idle_add(lambda: (self._poll_agent_status(), False)[1])
         GLib.timeout_add_seconds(5, self._update_clock)
-        GLib.timeout_add_seconds(3, self._poll_agent_status)
+        GLib.timeout_add(1500, self._poll_agent_status)
 
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self._setup_sni_watcher()
@@ -923,6 +1461,28 @@ class SaviaTopBar(Gtk.Window):
                 self.audio_img.set_from_pixbuf(pix)
             else:
                 self.audio_img.set_from_icon_name("audio-volume-high-symbolic", Gtk.IconSize.MENU)
+        if hasattr(self, "events_img"):
+            tone = "accent" if getattr(self, "_pending_events", 0) > 0 else "default"
+            pix = load_menu_pixbuf("bell", size=13, tone=tone)
+            if pix is not None:
+                self.events_img.set_from_pixbuf(pix)
+            else:
+                self.events_img.set_from_icon_name("preferences-system-notifications-symbolic", Gtk.IconSize.MENU)
+
+    def _refresh_locale_ui(self) -> None:
+        if hasattr(self, "files_btn"):
+            self.files_btn.set_label(_t("menu_files", "Arquivos"))
+        if hasattr(self, "term_btn"):
+            self.term_btn.set_label(_t("menu_terminal", "Terminal"))
+        if hasattr(self, "audio_btn"):
+            self.audio_btn.set_tooltip_text(_t("audio_tip", "Som & Mixer por Programa (role o scroll ou clique)"))
+        if hasattr(self, "events_btn"):
+            n = getattr(self, "_pending_events", 0)
+            self.events_btn.set_tooltip_text(_t("events_tip_n", n=n) if n > 0 else _t("events_tip", "Zona de Eventos & Respostas da Savia"))
+        if hasattr(self, "clock_label"):
+            self._update_clock()
+        if hasattr(self, "aios_tray_btn"):
+            self._poll_agent_status()
 
     def _apply_theme(self) -> bool:
         mode = read_theme()
@@ -935,16 +1495,17 @@ class SaviaTopBar(Gtk.Window):
         css = CSS_LIGHT if mode == "light" else CSS_DARK
         self.css_prov.load_from_data(css.encode("utf-8"))
         self._refresh_bar_icons()
+        self._refresh_locale_ui()
         return True
 
     def _test_open_first_tray(self) -> bool:
-        probe = Path("/tmp/saviaos-test-menu")
+        probe = Path("/tmp/aios-test-menu")
         if probe.exists():
             try:
                 target = probe.read_text(encoding="utf-8").strip().lower()
                 probe.unlink(missing_ok=True)
                 mapping = {
-                    "saviaos": (self.brand_btn, self._menu_savia),
+                    "aios": (self.brand_btn, self._menu_aios),
                     "files": (self.files_btn, self._menu_files),
                     "terminal": (self.term_btn, self._menu_terminal),
                 }
@@ -958,7 +1519,7 @@ class SaviaTopBar(Gtk.Window):
             first = next(iter(self.tray_items.values()))
             first.open_dropdown(None)
         else:
-            self.popup_under_button(self.saviaos_tray_btn, self._build_menu(self._menu_agent()), align_right=True)
+            self.popup_under_button(self.aios_tray_btn, self._build_menu(self._menu_agent()), align_right=True)
         return True
 
     def _add_menu_button(self, parent: Gtk.Box, text: str, builder, extra_class: str = "", icon_widget: Gtk.Image | None = None) -> Gtk.Button:
@@ -1045,34 +1606,37 @@ class SaviaTopBar(Gtk.Window):
         else:
             menu.popup_at_widget(btn, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, event)
 
-    def _menu_savia(self) -> list:
+    def _menu_aios(self) -> list:
         is_dark = read_theme() == "dark"
-        next_label = "Modo Claro" if is_dark else "Modo Escuro"
+        next_label = _t("light_mode", "Modo Claro") if is_dark else _t("dark_mode", "Modo Escuro")
         return [
-            ("Ajustes", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
-            ("Aplicativos", lambda: run_bg(["/usr/local/bin/savia-launchpad"]), "apps", "default"),
-            ("Chat", lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
+            (_t("menu_settings", "Ajustes"), lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
+            (_t("menu_inbox", "Inbox & Contatos"), lambda: run_bg(["/usr/local/bin/savia-hud", "--inbox"]), "sparkles", "accent"),
+            (_t("menu_mcp", "Conectores MCP"), lambda: run_bg(["/usr/local/bin/savia-hud", "--settings=mcp"]), "layers", "accent"),
+            (_t("menu_apps", "Aplicativos"), lambda: run_bg(["/usr/local/bin/savia-launchpad"]), "apps", "default"),
+            (_t("menu_tasks", "Gerenciador de Tarefas"), lambda: run_bg(["/usr/local/bin/savia-hud", "--tasks"]), "activity", "default"),
+            (_t("menu_chat", "Chat"), lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
             None,
             (next_label, lambda: run_bg(["/usr/local/bin/savia-theme", "toggle"]), "sun" if is_dark else "moon", "default"),
             None,
-            ("Reiniciar", lambda: run_bg(["systemctl", "reboot"]), "restart", "default"),
-            ("Desligar", lambda: run_bg(["systemctl", "poweroff"]), "power", "danger"),
+            (_t("restart", "Reiniciar"), lambda: run_bg(["systemctl", "reboot"]), "restart", "default"),
+            (_t("shutdown", "Desligar"), lambda: run_bg(["systemctl", "poweroff"]), "power", "danger"),
         ]
 
     def _menu_files(self) -> list:
         return [
-            ("Documentos", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "accent"),
-            ("Downloads", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=downloads"]), "download", "default"),
-            ("Recentes", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=recent"]), "clock", "default"),
-            ("Pasta Pessoal", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=home"]), "home", "default"),
+            (_t("documents", "Documentos"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=documentos"]), "folder", "accent"),
+            (_t("downloads", "Downloads"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=downloads"]), "download", "default"),
+            (_t("recent", "Recentes"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=recent"]), "clock", "default"),
+            (_t("home_folder", "Pasta Pessoal"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=home"]), "home", "default"),
             None,
-            ("Lixeira", lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "danger"),
+            (_t("trash", "Lixeira"), lambda: run_bg(["/usr/local/bin/savia-hud", "--files=trash"]), "trash", "danger"),
         ]
 
     def _menu_terminal(self) -> list:
         return [
-            ("Novo Terminal", lambda: run_bg(["foot"]), "terminal", "default"),
-            ("Savia CLI", lambda: run_bg(["foot", "-T", "Savia CLI", "-e", "/usr/local/bin/saviaos"]), "cli", "accent"),
+            (_t("new_terminal", "Novo Terminal"), lambda: run_bg(["foot"]), "terminal", "default"),
+            (_t("savia_cli", "Savia CLI"), lambda: run_bg(["foot", "-T", "Savia CLI", "-e", "/usr/local/bin/saviaos"]), "cli", "accent"),
         ]
 
     def _fetch_runs(self) -> dict:
@@ -1082,24 +1646,51 @@ class SaviaTopBar(Gtk.Window):
         except Exception:
             return {"running": 0, "runs": []}
 
+    def _fetch_inbox(self) -> dict:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:7777/api/inbox", timeout=0.8) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception:
+            return {"pending_count": 0, "messages": [], "notifyd_active": False}
+
     def _poll_agent_status(self) -> bool:
         d = self._fetch_runs()
         busy = int(d.get("running", 0)) > 0
-        ctx = self.saviaos_tray_btn.get_style_context()
+        ctx = self.aios_tray_btn.get_style_context()
         ctx.add_class("agent-busy") if busy else ctx.remove_class("agent-busy")
-        self.saviaos_tray_btn.set_tooltip_text(
-            f"Savia · {d.get('running')} em andamento" if busy else "Savia · Nenhuma execução ativa"
+        self.aios_tray_btn.set_tooltip_text(
+            _t("agent_tip_busy", n=d.get("running")) if busy else _t("agent_tip_idle", "Savia · Nenhuma execução ativa")
         )
+        inb = self._fetch_inbox()
+        pending = int(inb.get("pending_count", 0))
+        prev = getattr(self, "_pending_events", -1)
+        self._pending_events = pending
+        if hasattr(self, "events_badge"):
+            ev_ctx = self.events_btn.get_style_context()
+            if pending > 0:
+                self.events_badge.set_text(str(pending) if pending <= 99 else "99+")
+                self.events_badge.show()
+                ev_ctx.add_class("ev-has-pending")
+            else:
+                self.events_badge.hide()
+                ev_ctx.remove_class("ev-has-pending")
+            self.events_btn.set_tooltip_text(
+                _t("events_tip_n", n=pending) if pending > 0 else _t("events_tip", "Zona de Eventos & Respostas da Savia")
+            )
+            if (prev <= 0) != (pending <= 0):
+                self._refresh_bar_icons()
         return True
 
     def _menu_agent(self) -> list:
         d = self._fetch_runs()
         running = int(d.get("running", 0))
         runs = d.get("runs", [])[:4]
-        header = (
-            f"{running} {'execução em andamento' if running == 1 else 'execuções em andamento'}"
-            if running > 0 else "Nenhuma execução ativa"
-        )
+        if running == 1:
+            header = _t("agent_run_one", "1 execução em andamento")
+        elif running > 1:
+            header = _t("agent_run_many", n=running)
+        else:
+            header = _t("agent_no_runs", "Nenhuma execução ativa")
         entries = [(header, None, "activity", "accent" if running > 0 else "muted")]
         if runs:
             entries.append(None)
@@ -1112,10 +1703,11 @@ class SaviaTopBar(Gtk.Window):
                 entries.append((title, lambda run_id=rid: run_bg(["/usr/local/bin/savia-hud", "--run", run_id]), ic, tn))
         entries.extend([
             None,
-            ("Abrir Chat", lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
-            ("Áudio", lambda: run_bg(["/usr/local/bin/savia-hud", "--voice"]), "mic", "default"),
+            (_t("open_chat", "Abrir Chat"), lambda: run_bg(["/usr/local/bin/savia-hud"]), "sparkles", "accent"),
+            (_t("menu_inbox", "Inbox & Contatos"), lambda: run_bg(["/usr/local/bin/savia-hud", "--inbox"]), "layers", "accent"),
+            (_t("audio", "Áudio"), lambda: run_bg(["/usr/local/bin/savia-hud", "--voice"]), "mic", "default"),
             None,
-            ("Ajustes", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
+            (_t("menu_settings", "Ajustes"), lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
         ])
         return entries
 
@@ -1149,7 +1741,33 @@ class SaviaTopBar(Gtk.Window):
             self._audio_icon_name = "volume-high"
         self._refresh_bar_icons()
 
+    def _toggle_events_popover(self) -> None:
+        if self.audio_popover is not None:
+            self.audio_popover._close()
+            self.audio_popover = None
+            self.audio_btn.get_style_context().remove_class("menu-open")
+        if self.events_popover is not None:
+            self.events_popover._close()
+            self.events_popover = None
+            self.events_btn.get_style_context().remove_class("menu-open")
+        else:
+            self.events_btn.get_style_context().add_class("menu-open")
+            def on_close():
+                self.events_popover = None
+                self.events_btn.get_style_context().remove_class("menu-open")
+            self.events_popover = EventsPopover(self, on_close)
+
+    def _on_events_click(self, _w, ev) -> bool:
+        if ev.button in (1, 3):
+            self._toggle_events_popover()
+            return True
+        return False
+
     def _toggle_audio_popover(self) -> None:
+        if self.events_popover is not None:
+            self.events_popover._close()
+            self.events_popover = None
+            self.events_btn.get_style_context().remove_class("menu-open")
         if self.audio_popover is not None:
             self.audio_popover._close()
             self.audio_popover = None
@@ -1180,22 +1798,20 @@ class SaviaTopBar(Gtk.Window):
             return True
         return False
 
-    def _on_saviaos_tray_click(self, _w, ev) -> bool:
+    def _on_aios_tray_click(self, _w, ev) -> bool:
         if ev.button in (1, 3):
-            self.popup_under_button(self.saviaos_tray_btn, self._build_menu(self._menu_agent()), align_right=True, event=ev)
+            self.popup_under_button(self.aios_tray_btn, self._build_menu(self._menu_agent()), align_right=True, event=ev)
             return True
         return False
 
     def _on_clock_click(self, _w, ev) -> bool:
         if ev.button in (1, 3):
             now = datetime.now()
-            dias = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
-            meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
-            full_date = f"{dias[now.weekday()]}, {now.day} de {meses[now.month - 1]} de {now.year}"
+            full_date = savia_i18n.format_clock_full(now) if savia_i18n else now.strftime("%Y-%m-%d")
             entries = [
                 (full_date, None, "calendar", "muted"),
                 None,
-                ("Ajustes do Sistema...", lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
+                (_t("system_settings_dots", "Ajustes do Sistema..."), lambda: run_bg(["/usr/local/bin/savia-hud", "--settings"]), "settings", "default"),
             ]
             self.popup_under_button(self.clock_btn, self._build_menu(entries), align_right=True, event=ev)
             return True
@@ -1203,9 +1819,10 @@ class SaviaTopBar(Gtk.Window):
 
     def _update_clock(self) -> bool:
         now = datetime.now()
-        dias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
-        meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
-        self.clock_label.set_text(f"{dias[now.weekday()]} {now.day} {meses[now.month - 1]}  {now.strftime('%H:%M')}")
+        if savia_i18n:
+            self.clock_label.set_text(savia_i18n.format_clock_short(now))
+        else:
+            self.clock_label.set_text(now.strftime("%a %H:%M"))
         return True
 
     # ---- StatusNotifierWatcher D-Bus Host ----
@@ -1232,7 +1849,7 @@ class SaviaTopBar(Gtk.Window):
             "/org/freedesktop/DBus", None, Gio.DBusSignalFlags.NONE,
             self._on_name_owner_changed,
         )
-        # Descobre SNIs que ja estavam abertos antes do savia-topbar iniciar
+        # Descobre SNIs que ja estavam abertos antes do aios-topbar iniciar
         GLib.idle_add(self._discover_existing_snis)
 
     def _discover_existing_snis(self) -> bool:
@@ -1315,5 +1932,5 @@ class SaviaTopBar(Gtk.Window):
 
 
 if __name__ == "__main__":
-    SaviaTopBar()
+    AiosTopBar()
     Gtk.main()
